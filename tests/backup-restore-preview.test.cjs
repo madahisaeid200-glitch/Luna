@@ -18,6 +18,7 @@ const input = {
 };
 const parent = { appendChild(node) { this.panel = node; } };
 const trigger = { parentNode: parent };
+let paragraphCount = 0;
 const document = {
   getElementById(id) { return id === 'downloadFullBackup' ? trigger : null; },
   createElement(tag) {
@@ -30,10 +31,7 @@ const document = {
       textContent: ''
     };
     if (tag === 'input') return input;
-    if (tag === 'p' && !document._paragraphMade) {
-      document._paragraphMade = true;
-      return status;
-    }
+    if (tag === 'p') return ++paragraphCount === 2 ? status : node;
     if (tag === 'pre') return preview;
     return node;
   }
