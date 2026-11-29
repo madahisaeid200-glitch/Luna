@@ -1,0 +1,156 @@
+(function(root){
+  'use strict';
+  const RECOVERY_DB='luna-restore-recovery';
+  const IMAGE_DB='luna-image-library';
+  const IMAGE_STORE='images';
+  const JOURNAL_KEY='active';
+  const PROFILE_KEY='lunaCharacterProfile';
+  const EPISODES_KEY='lunaEpisodes';
+
+  function requestResult(request){
+    return new Promise((resolve,reject)=>{
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('IndexedDB request failed.'));
+    });
+  }
+  function transactionDone(tx){
+    return new Promise((resolve,reject)=>{
+      tx.oncomplete=()=>resolve();
+      tx.onabort=()=>reject(tx.error||new Error('IndexedDB transaction aborted.'));
+      tx.onerror=()=>reject(tx.error||new Error('IndexedDB transaction failed.'));
+    });
+  }
+  function openImageDb(){
+    return new Promise((resolve,reject)=>{
+      let request;
+      try{request=indexedDB.open(IMAGE_DB,1);}catch(error){reject(error);return;}
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains(IMAGE_STORE))db.createObjectStore(IMAGE_STORE,{keyPath:'id',autoIncrement:true});
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('Could not open image library.'));
+      request.onblocked=()=>reject(new Error('Image library is blocked by another tab.'));
+    });
+  }
+  function openRecoveryDb(){
+    return new Promise((resolve,reject)=>{
+      let request;
+      try{request=indexedDB.open(RECOVERY_DB,1);}catch(error){reject(error);return;}
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'id',autoIncrement:true});
+        if(!db.objectStoreNames.contains('journal'))db.createObjectStore('journal',{keyPath:'key'});
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('Could not open recovery database.'));
+      request.onblocked=()=>reject(new Error('Recovery database upgrade is blocked by another tab.'));
+    });
+  }
+  async function withStore(db,storeName,mode,work){
+    const tx=db.transaction(storeName,mode);
+    const done=transactionDone(tx);
+    let result;
+    try{result=await work(tx.objectStore(storeName),tx);await done;return result;}
+    catch(error){try{tx.abort();}catch(_){}try{await done;}catch(_){}throw error;}
+  }
+  function clone(value){return value===undefined?undefined:JSON.parse(JSON.stringify(value));}
+  function makeLock(){
+    return {runExclusive(callback){
+      if(!navigator.locks||typeof navigator.locks.request!=='function')return Promise.reject(new Error('This browser does not support Web Locks; restore and recovery are disabled to prevent concurrent writes.'));
+      return navigator.locks.request('luna-restore-operation-v1',{mode:'exclusive'},callback);
+    }};
+  }
+  function create(){
+    if(!root||!root.indexedDB||!root.localStorage)throw new Error('Browser storage is unavailable.');
+    const lock=makeLock();
+    const live={
+      async readSnapshot(){
+        const profileRaw=localStorage.getItem(PROFILE_KEY);
+        const episodesRaw=localStorage.getItem(EPISODES_KEY);
+        const db=await openImageDb();
+        try{
+          const imageRows=await withStore(db,IMAGE_STORE,'readonly',store=>new Promise((resolve,reject)=>{
+            const rows=[];const request=store.openCursor();
+            request.onerror=()=>reject(request.error||new Error('Image cursor failed.'));
+            request.onsuccess=()=>{const cursor=request.result;if(!cursor){resolve(rows);return;}rows.push(clone(cursor.value));cursor.continue();};
+          }));
+          return {profileRaw,episodesRaw,imageRows};
+        }finally{db.close();}
+      },
+      async replaceImages(rows){
+        const db=await openImageDb();
+        try{return await withStore(db,IMAGE_STORE,'readwrite',store=>{
+          store.clear();
+          rows.forEach(row=>store.add({dataUrl:row.dataUrl,meta:clone(row.meta),createdAt:row.createdAt}));
+        });}finally{db.close();}
+      },
+      async restoreImageSnapshot(rows){
+        const db=await openImageDb();
+        try{return await withStore(db,IMAGE_STORE,'readwrite',store=>{
+          store.clear();
+          rows.forEach(row=>store.put(clone(row)));
+        });}finally{db.close();}
+      },
+      async writeProfileRaw(value){if(value===null)localStorage.removeItem(PROFILE_KEY);else localStorage.setItem(PROFILE_KEY,value);},
+      async writeEpisodesRaw(value){if(value===null)localStorage.removeItem(EPISODES_KEY);else localStorage.setItem(EPISODES_KEY,value);}
+    };
+    const recovery={
+      async saveSnapshot(snapshot){
+        const db=await openRecoveryDb();
+        try{return String(await withStore(db,'snapshots','readwrite',store=>requestResult(store.add(clone(snapshot)))));}
+        finally{db.close();}
+      },
+      async readSnapshot(id){
+        const db=await openRecoveryDb();
+        try{return await withStore(db,'snapshots','readonly',store=>requestResult(store.get(Number(id))));}
+        finally{db.close();}
+      },
+      async writeJournal(journal){
+        const db=await openRecoveryDb();
+        try{return await withStore(db,'journal','readwrite',store=>requestResult(store.put({key:JOURNAL_KEY,...clone(journal)})));}
+        finally{db.close();}
+      },
+      async readJournal(){
+        const db=await openRecoveryDb();
+        try{return await withStore(db,'journal','readonly',store=>requestResult(store.get(JOURNAL_KEY)));}
+        finally{db.close();}
+      },
+      async cleanup(snapshotId){
+        const db=await openRecoveryDb();
+        try{
+          const tx=db.transaction(['snapshots','journal'],'readwrite');
+          const done=transactionDone(tx);
+          const snapshots=tx.objectStore('snapshots'),journalStore=tx.objectStore('journal');
+          snapshots.delete(Number(snapshotId));
+          const get=journalStore.get(JOURNAL_KEY);
+          get.onsuccess=()=>{if(get.result&&String(get.result.snapshotId)===String(snapshotId))journalStore.delete(JOURNAL_KEY);};
+          get.onerror=()=>{try{tx.abort();}catch(_){}};
+          await done;
+        }finally{db.close();}
+      }
+    };
+    const quota={
+      async preflight({snapshot,backup}){
+        if(!navigator.storage||typeof navigator.storage.estimate!=='function')throw new Error('Storage quota estimate is unavailable; restore is blocked before any write.');
+        const estimate=await navigator.storage.estimate();
+        if(!Number.isFinite(estimate.quota)||!Number.isFinite(estimate.usage))throw new Error('Browser returned no reliable storage quota; restore is blocked.');
+        const encoder=new TextEncoder();
+        const snapshotBytes=encoder.encode(JSON.stringify(snapshot)).byteLength;
+        const incomingBytes=encoder.encode(JSON.stringify(backup.data)).byteLength;
+        const reserve=Math.ceil((snapshotBytes+incomingBytes)*1.35)+1024*1024;
+        const free=Math.max(0,estimate.quota-estimate.usage);
+        if(free<reserve)throw new Error('Insufficient estimated storage headroom. Required reserve: '+reserve+' bytes; available: '+free+' bytes.');
+        return {requiredBytes:reserve,availableBytes:free};
+      }
+    };
+    async function validateBackup(backup){
+      if(!root.LunaBackupPreview||typeof root.LunaBackupPreview.inspectBackup!=='function')throw new Error('Backup validator is unavailable; restore is blocked.');
+      await root.LunaBackupPreview.inspectBackup(backup);
+    }
+    return {lock,live,recovery,quota,validateBackup};
+  }
+  const api={create,openRecoveryDb,openImageDb};
+  if(typeof module!=='undefined'&&module.exports)module.exports=api;
+  if(root)root.LunaRestoreAdapter=api;
+})(typeof window!=='undefined'?window:null);
