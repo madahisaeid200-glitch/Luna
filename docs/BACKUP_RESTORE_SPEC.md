@@ -159,7 +159,7 @@ The feature is not complete until backup and restore pass the entire acceptance 
 - The user can select a local JSON backup. The preview validates the format marker, schema version, required profile/episode/image fields, supported image data URL prefix, record counts, canonicalization identifier, and SHA-256 digest before displaying a summary.
 - The preview reports profile presence, episode/image counts, approximate encoded image bytes, source origin, backup timestamp, and duplicate episode IDs inside the archive.
 - Imported strings are displayed only through `textContent`; the selected file is never uploaded, evaluated, or written to localStorage or IndexedDB.
-- There is deliberately no restore/merge/replace action. The existing browser data is untouched. Conflict comparison against the live browser, pre-restore snapshot, atomic IndexedDB transaction, rollback, quota handling, and actual import remain unimplemented.
+- There is no restore/merge/replace execution action. The existing browser data is untouched. A read-only live-browser comparison and a separate replace-only impact-plan preview are available; neither performs writes. Pre-restore snapshot, atomic IndexedDB transaction, rollback, quota handling, and actual import remain unimplemented.
 - Added `tests/backup-restore-preview.test.cjs` and CI coverage for valid SHA-256, tampering, malformed image data, unsupported schema versions, duplicate IDs, and the explicit non-destructive preview result.
 - **Not yet verified:** real Android file-picker behavior, large-file memory behavior, and end-to-end file selection on the published Producer page. Passing Node tests is not a real-device test.
 
@@ -212,3 +212,13 @@ The comparison step is not authorization to write. The first restore implementat
 - The live-browser comparison now scans the IndexedDB image store with `openCursor()` and retains only record IDs/counts. It no longer calls `getAll()` or materializes image data URLs just to compare an archive.
 - This avoids a second full image-library allocation during comparison, which matters on mobile browsers.
 - A regression test fails if the comparison path calls `getAll()`, and verifies that only IDs/counts are returned.
+
+
+### Read-only replace-impact plan — 2026-11-29
+
+- Added a separate button that calculates the impact of a future replace-only restore using the already validated archive and a fresh read-only scan of current browser state.
+- The report identifies whether the profile would be replaced or cleared, the current/incoming episode and image counts, and the fact that imported images must receive fresh IndexedDB auto-increment keys rather than reusing source IDs.
+- The plan is blocked when the archive contains duplicate episode IDs or duplicate image source IDs. It lists the required safety dependencies: verified pre-restore snapshot, quota preflight, one IndexedDB image transaction, localStorage compensation, durable journal, and startup recovery.
+- The button only computes and displays a plan. It does not clear, add, replace, import, or write any profile, episode, image, journal, or backup data.
+- Regression tests cover duplicate-ID blockers, the fresh-key policy, required recovery dependencies, and readable line breaks in the plan report.
+- This is not a restore implementation and does not prove the plan can be committed safely. All design-gate requirements in Section 13 remain mandatory.
