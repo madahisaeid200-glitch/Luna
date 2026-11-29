@@ -54,7 +54,12 @@
     try{result=await work(tx.objectStore(storeName),tx);await done;return result;}
     catch(error){try{tx.abort();}catch(_){}try{await done;}catch(_){}throw error;}
   }
-  function clone(value){return value===undefined?undefined:JSON.parse(JSON.stringify(value));}
+  function clone(value){
+    if(typeof root.structuredClone==='function')return root.structuredClone(value);
+    if(value===null||typeof value!=='object')return value;
+    if(Array.isArray(value))return value.map(clone);
+    const copy={};Object.keys(value).forEach(key=>{copy[key]=clone(value[key]);});return copy;
+  }
   function makeLock(){
     return {runExclusive(callback){
       if(!navigator.locks||typeof navigator.locks.request!=='function')return Promise.reject(new Error('This browser does not support Web Locks; restore and recovery are disabled to prevent concurrent writes.'));
