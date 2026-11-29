@@ -269,3 +269,12 @@ The comparison step is not authorization to write. The first restore implementat
 - Image data URLs are counted directly, without constructing a second full JSON string or a second encoded byte buffer containing the entire image library. Profile, episode and per-image metadata JSON are still measured.
 - The reserve retains a 35% overhead margin plus 1 MiB. Missing quota APIs or insufficient headroom continue to fail closed before the snapshot or live writes.
 - Added a 2 MiB image-payload regression test that asserts the preflight does not stringify the whole backup object or image array.
+
+
+### Startup-gate execution and cross-tab boundary — 2026-11-29
+
+- The startup gate is loaded before the application scripts and sets the page body to inert/busy while journal recovery runs. This blocks normal user interaction, but it does **not** suspend JavaScript execution: subsequent application scripts still execute while the asynchronous recovery promise is pending.
+- Source audit of current startup paths found the Dashboard's initial render reads saved episodes and the Producer's automatic `restoreLatestLunaImage()` call reads the image library through a readonly transaction. The Producer also initializes/migrates the separate `lunaAiEndpoint` setting. No startup write to the restore-managed `lunaCharacterProfile`, `lunaEpisodes`, or image store was found in the inspected initialization paths. User-triggered profile/episode/image writes remain possible only after the gate releases the page.
+- This source audit is not a browser execution trace. Before enabling restore/import UI, add an explicit startup barrier that prevents restore-managed application initialization from observing state before recovery completes, and coordinate every restore-managed write across all open tabs with the same cross-tab exclusion protocol. The current Web Lock is acquired by restore/recovery coordinator calls; ordinary writes in an already-open tab do not yet acquire it.
+- The current adapter deliberately fails closed when Web Locks or StorageManager quota estimation is unavailable. Such browsers remain blocked at startup rather than bypassing recovery checks.
+- No restore execution UI exists, so the new snapshot/journal/rollback path cannot yet be initiated from a selected archive. No live user data was modified by these additions.
