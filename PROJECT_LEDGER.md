@@ -386,3 +386,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Exposed the read-only state reader to the test harness and added a regression assertion that `getAll()` is never called during comparison.
 - Syntax checks pass locally through the GitHub file retrieval harness. CI for commit `be82d55ba9659962f8273cd8d9d00e7bebb1069c` was queued at the time of this ledger update; do not report the new test as CI-passing until that run completes.
 - No restore writes were added. Real Android browser testing remains outstanding.
+
+
+### 2026-11-29 — Read-only restore impact plan
+
+- Added a distinct “پیش‌نمایش اثر بازیابی (بدون اجرا)” action after a backup passes schema/SHA-256 validation.
+- The plan is explicitly replace-only: it shows current vs incoming profile/episode/image counts, treats a null incoming profile as a clear operation, and requires fresh IndexedDB auto-increment keys for imported images.
+- Duplicate episode IDs and duplicate image source IDs in the archive block the plan. The report lists the pre-restore snapshot, quota preflight, IndexedDB transaction, localStorage compensation, durable journal, and startup recovery requirements.
+- No restore writes or destructive controls were added. The plan is informational only and cannot be used to claim restore readiness.
+- Added regression coverage for duplicate ID blockers, fresh image-key policy, required recovery components, and actual newline rendering.
+- Latest code head at this ledger entry: 28eecf9603347281c32d2bd8eded383c2ce7b3f5. CI run #482 static/QA tests completed successfully, including the new restore-plan tests; Preview Worker health/auth was still running at the time of the check. Confirm all four jobs before describing the full run as passed.
+- PR #37 remains draft and unmerged. Real Android download/file-picker testing, independent digest verification from an actual downloaded file, and implementation/fault-testing of the restore journal remain outstanding.
