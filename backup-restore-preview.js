@@ -228,7 +228,7 @@
         ...(plan.blockers.length?plan.blockers.map(x=>'مانع: '+x):[]),
         'این گزارش فقط محاسبه است؛ هیچ داده‌ای حذف، جایگزین یا بازیابی نشده است.'
       ];
-      preview.textContent+='\\n\\n'+lines.join('\\n');
+      preview.textContent+='\n\n'+lines.join('\n');
       status.textContent=plan.canProceed?'پیش‌نمایش اثر محاسبه شد؛ این مرحله هیچ تغییری در داده‌ها نمی‌دهد.':'طرح بازیابی به دلیل تعارض شناسه‌ها مسدود شد؛ داده‌ها تغییر نکردند.';
     }catch(error){status.textContent='پیش‌نمایش اثر ناموفق بود: '+(error&&error.message?error.message:String(error));}
     finally{planButton.disabled=false;}
