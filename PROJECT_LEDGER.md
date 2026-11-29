@@ -378,3 +378,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added a 30 MiB pre-read confirmation to the backup-file picker. If the user declines, File.text() is not called and the full JSON is not loaded into memory.
 - Added regression coverage using a 31 MiB fake file and an assertion that its text() method is never invoked after declining.
 - This is a warning, not a memory cap; accepted large-file preview still needs real Android/browser memory testing.
+
+
+### 2026-11-29 — Memory-safe live comparison
+
+- Changed the restore-preview comparison's live IndexedDB inspection from `getAll()` to an `openCursor()` scan that collects only image record IDs and a count. Image data URLs are not copied into memory for an ID-overlap report.
+- Exposed the read-only state reader to the test harness and added a regression assertion that `getAll()` is never called during comparison.
+- Syntax checks pass locally through the GitHub file retrieval harness. CI for commit `be82d55ba9659962f8273cd8d9d00e7bebb1069c` was queued at the time of this ledger update; do not report the new test as CI-passing until that run completes.
+- No restore writes were added. Real Android browser testing remains outstanding.
