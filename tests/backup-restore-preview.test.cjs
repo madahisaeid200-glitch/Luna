@@ -7,7 +7,7 @@ const { TextEncoder } = require('node:util');
 const source = fs.readFileSync('backup-restore-preview.js', 'utf8');
 let changeHandler;
 const status = { textContent: '', setAttribute() {} };
-const preview = { textContent: '' };
+const preview = { textContent: '', style: {} };
 const input = {
   files: [],
   setAttribute() {},
