@@ -47,7 +47,7 @@ global.indexedDB={open(name,version){const req={result:null,error:null,onupgrade
 const local=new Map([['lunaCharacterProfile','{"name":"old"}'],['lunaEpisodes','[{"id":1}]']]);
 global.localStorage={getItem:k=>local.has(k)?local.get(k):null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
 Object.defineProperty(global,'navigator',{configurable:true,writable:true,value:{locks:{request:async(_name,_opts,fn)=>fn()},storage:{estimate:async()=>({quota:100000000,usage:1000})}}});
-global.crypto=webcrypto;
+Object.defineProperty(global,'crypto',{configurable:true,writable:true,value:webcrypto});
 global.LunaBackupPreview={inspectBackup:async backup=>{if(!backup||!backup.data)throw new Error('bad archive');}};
 const adapterApi=require('../restore-browser-adapter.js');
 const {create}=require('../restore-engine-core.js');
