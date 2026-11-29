@@ -109,8 +109,29 @@ const {create}=require('../restore-engine-core.js');
   assert.equal(await adapter.recovery.readJournal(),undefined);
 
   const quotaAdapter=adapterApi.create();
+  {
+    const largeBackup={data:{characterProfile:{name:'LUNA'},episodes:[{id:1}],images:[{dataUrl:'data:image/png;base64,'+'A'.repeat(2*1024*1024),meta:{caption:'شخصیت 🎬'},createdAt:'2026-11-29',sourceId:1}]}};
+    const originalStringify=JSON.stringify;
+    JSON.stringify=function(value,...args){
+      assert.notEqual(value,largeBackup.data,'Quota preflight must not stringify the entire backup data object');
+      assert.notEqual(value,largeBackup.data.images,'Quota preflight must not stringify the full image array');
+      return originalStringify(value,...args);
+    };
+    try{
+      global.navigator.storage.estimate=async()=>({quota:100000000,usage:1000});
+      const size=await quotaAdapter.quota.preflight({snapshot:before,backup:largeBackup});
+      assert.ok(size.incomingBytes>=2*1024*1024,'Image data URL bytes must be included in the quota estimate');
+      assert.ok(size.requiredBytes>size.incomingBytes,'The estimate must include conservative overhead and safety reserve');
+    }finally{JSON.stringify=originalStringify;}
+  }
   global.navigator.storage.estimate=async()=>({quota:1000,usage:990});
   await assert.rejects(()=>quotaAdapter.quota.preflight({snapshot:before,backup}),/Insufficient estimated storage headroom/);
+  {
+    const oldStorage=global.navigator.storage;
+    delete global.navigator.storage;
+    await assert.rejects(()=>quotaAdapter.quota.preflight({snapshot:before,backup}),/Storage quota estimate is unavailable/);
+    global.navigator.storage=oldStorage;
+  }
   const noLock=adapterApi.create();
   const oldLocks=global.navigator.locks;delete global.navigator.locks;
   await assert.rejects(()=>noLock.lock.runExclusive(()=>true),/Web Locks/);
