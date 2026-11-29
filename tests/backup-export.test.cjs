@@ -136,6 +136,7 @@ async function runExport({ profile, episodes, rows = [], dbMode = 'populated', c
     console
   };
   vm.runInNewContext(exporter, context, { timeout: 3000 });
+  await new Promise(resolve => setImmediate(resolve)); // Let the startup-ready promise release the gated exporter.
   assert.equal(typeof handler, 'function', 'Backup button must have a click handler');
   await handler();
   const json = downloadedBlob ? await downloadedBlob.text() : null;
