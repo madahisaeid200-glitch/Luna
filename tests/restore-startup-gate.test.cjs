@@ -28,12 +28,13 @@ for(const page of ['index.html','producer.html']){
   const adapterTag=html.indexOf('<script src="restore-browser-adapter.js"></script>',bodyStart);
   const gateTag=html.indexOf('<script src="restore-startup-gate.js"></script>',bodyStart);
   const firstInline=html.indexOf('<script>',gateTag+1);
-  const inlineEnd=html.indexOf('</script>',firstInline);
-  const appScript=html.slice(firstInline,inlineEnd);
+  const inlineScripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match=>match[1]);
   assert.ok(bodyStart>=0&&engineTag>bodyStart&&adapterTag>engineTag&&gateTag>adapterTag&&firstInline>gateTag,page+' must load recovery scripts before app code');
-  assert.match(appScript,/await window\.LunaRestoreStartupReady/,page+' must await recovery before executing application code');
-  assert.match(appScript,/status !== 'ready'/,page+' must fail closed when startup recovery is not ready');
-  assert.equal((html.match(/<script>/g)||[]).length,1,page+' must keep app initialization in one ordered inline script');
+  assert.equal(inlineScripts.length,page==='producer.html'?2:1,page+' must keep app initialization in ordered gated scripts');
+  inlineScripts.forEach((appScript,index)=>{
+    assert.match(appScript,/await window\.LunaRestoreStartupReady/,page+' script '+(index+1)+' must await recovery before executing');
+    assert.match(appScript,/status !== 'ready'/,page+' script '+(index+1)+' must fail closed when startup recovery is not ready');
+  });
 }
 const producerSource=fs.readFileSync(require('node:path').join(__dirname,'..','producer.html'),'utf8');
 const dashboardSource=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
