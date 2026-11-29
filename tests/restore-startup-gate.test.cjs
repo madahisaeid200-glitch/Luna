@@ -10,14 +10,14 @@ class Element{
   addEventListener(type,fn){this.listeners[type]=fn;}
   remove(){if(!this.parentNode)return;const p=this.parentNode;p.children=p.children.filter(x=>x!==this);this.parentNode=null;}
 }
-function fixture(recover){
+function fixture(recover,options={}){
   const body=new Element('body'),html=new Element('html');
   const doc={body,documentElement:html,readyState:'complete',createElement:tag=>new Element(tag),getElementById(id){
     const walk=node=>{if(node.id===id)return node;for(const child of node.children){const found=walk(child);if(found)return found;}return null;};
     return walk(html);
   }};
   let reloads=0,calls=0;
-  const win={document:doc,location:{reload(){reloads++;}},LunaRestoreAdapter:{create(){return {}}},LunaRestoreEngine:{create(){return {async recover(){calls++;return recover(calls);}}}}};
+  const win={document:doc,location:{reload(){reloads++;}},navigator:options.noLocks?{}:{locks:{request(_name,_opts,callback){return callback();}}},LunaRestoreAdapter:{create(){return {}},async readStartupJournal(){return options.journal||null;}},LunaRestoreEngine:{create(){return {async recover(){calls++;return recover(calls);}}}}};
   return {win,body,html,get reloads(){return reloads;},get calls(){return calls;}};
 }
 const fs=require('node:fs');
@@ -65,6 +65,19 @@ for(const page of ['index.html','producer.html']){
     await new Promise(resolve=>setTimeout(resolve,0));
     assert.equal(f.calls,2);
     assert.equal(f.body.inert,false,'Successful retry must release the page');
+  }
+  {
+    const f=fixture(()=>({status:'ready',action:'none'}),{noLocks:true});
+    const result=await gate.start(f.win);
+    assert.deepEqual(result,{status:'ready',action:'none'});
+    assert.equal(f.calls,0,'Clean startup without Web Locks must not attempt an unlocked recovery');
+    assert.equal(f.body.inert,false);
+  }
+  {
+    const f=fixture(()=>({status:'ready',action:'none'}),{noLocks:true,journal:{state:'applying',snapshotId:'1'}});
+    const result=await gate.start(f.win);
+    assert.equal(result.status,'blocked','Pending journal without Web Locks must remain fail-closed');
+    assert.equal(f.body.inert,true);
   }
   console.log('RESTORE_STARTUP_GATE: PASS (ready, committed, rollback/reload, fail-closed and retry)');
 })().catch(error=>{console.error('RESTORE_STARTUP_GATE_FAILED:',error);process.exitCode=1;});
