@@ -89,6 +89,25 @@ const {create}=require('../restore-engine-core.js');
   assert.equal(restored.imageRows[0].dataUrl,backup.data.images[0].dataUrl);
   assert.equal(await adapter.recovery.readJournal(),undefined);
 
+  const recoverySnapshot=await adapter.live.readSnapshot();
+  const recoveryId=await adapter.recovery.saveSnapshot(recoverySnapshot);
+  await adapter.recovery.writeJournal({version:1,state:'applying',snapshotId:recoveryId,createdAt:'simulated-interruption'});
+  await adapter.live.replaceImages([{dataUrl:'data:image/png;base64,cGFydGlhbA==',meta:{label:'partial'},createdAt:'partial'}]);
+  await adapter.live.writeProfileRaw('{"name":"partial"}');
+  await adapter.live.writeEpisodesRaw('[{"id":99}]');
+  const recovered=await engine.recover();
+  assert.deepEqual(recovered,{status:'ready',action:'rolled-back'});
+  assert.deepEqual(await adapter.live.readSnapshot(),recoverySnapshot,'Startup recovery must restore the exact pre-interruption browser snapshot');
+  assert.equal(await adapter.recovery.readJournal(),undefined);
+
+  const committedSnapshot=await adapter.live.readSnapshot();
+  const committedId=await adapter.recovery.saveSnapshot(committedSnapshot);
+  await adapter.recovery.writeJournal({version:1,state:'committed',snapshotId:committedId,createdAt:'simulated-commit'});
+  const finalized=await engine.recover();
+  assert.deepEqual(finalized,{status:'ready',action:'finalized-committed'});
+  assert.deepEqual(await adapter.live.readSnapshot(),committedSnapshot,'Committed recovery cleanup must not roll back committed data');
+  assert.equal(await adapter.recovery.readJournal(),undefined);
+
   const quotaAdapter=adapterApi.create();
   global.navigator.storage.estimate=async()=>({quota:1000,usage:990});
   await assert.rejects(()=>quotaAdapter.quota.preflight({snapshot:before,backup}),/Insufficient estimated storage headroom/);
