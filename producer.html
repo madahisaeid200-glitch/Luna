@@ -82,6 +82,10 @@
 </section>
 </main><footer>LUNA Studio · Episode Producer Beta</footer>
 <script>
+(async function(){
+  const __lunaStartupResult = await window.LunaRestoreStartupReady;
+  if (!__lunaStartupResult || __lunaStartupResult.status !== 'ready') return;
+
 const LUNA_RENDER_SHOT_COUNT=6; // Six independently generated scenes for short episodes; long plans are capped here to protect free quotas.
 const el=id=>document.getElementById(id);let lunaAccessToken='';try{lunaAccessToken=sessionStorage.getItem('lunaAccessToken')||'';}catch(e){}let fa=true;let lastDraft='';let lastDraftIsAi=false;let lastProductionPack='';let lastDirectorPlan=null;
 const characterDefaults={lunaName:'LUNA',lunaLook:'Adult 27-year-old elegant European woman, long glossy chestnut-brown hair, hazel eyes, refined natural facial features, realistic skin texture, graceful natural proportions, understated luxury styling.',lunaPersonality:'Confident, warm, witty, romantic, playful, stylish, affectionate.',leoName:'LEO',leoLook:'Adult 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing.',leoPersonality:'Charming, affectionate, confident, slightly overconfident, adorably chaotic, romantic.',style:'Photorealistic live-action luxury European fashion editorial, premium natural fabrics, tasteful neutral colors, natural cinematic lighting, realistic skin pores and hair strands, physically accurate anatomy, vertical 9:16, no logos or text.'};
@@ -1226,8 +1230,9 @@ el('autoProduce').onclick=async()=>{
 };
 
 el('language').onclick=()=>{fa=!fa;setUi()};setUi();
-</script>
-<script>
+
+;
+
 // Independent connection-test handler: remains available even if another
 // producer feature throws during initialization.
 (function(){
@@ -1267,9 +1272,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }finally{button.disabled=false;}
   },{capture:true});
 })();
-</script>
 
-<script>
+;
+
 // Independent voice button handler; does not rely on the main producer initializer.
 (function(){
   const button=document.getElementById('generateVoice');
@@ -1317,9 +1322,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }
   },{capture:true});
 })();
-</script>
 
-<script>
+;
+
 // Independent diagnostic export: works even if the main producer script fails.
 (function(){
   const button=document.getElementById('downloadDiagnostic');
@@ -1353,8 +1358,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }
   },{capture:true});
 })();
-</script>
-\n<script>
+
+;
+
 (function(){
  const b=document.getElementById('copyDiagnostic');if(!b)return;
  b.addEventListener('click',async()=>{
@@ -1365,9 +1371,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   catch(e){const t=document.createElement('textarea');t.value=value;t.readOnly=true;t.style.cssText='position:fixed;inset:10px;width:calc(100% - 20px);height:65vh;z-index:99999;background:white;color:#111;padding:12px;border:2px solid #9b6b8d;border-radius:12px';document.body.appendChild(t);t.focus();t.select();b.textContent='متن گزارش انتخاب شد؛ کپی را بزن';}
  });
 })();
-</script>
 
-<script>
+;
+
 (function(){
   const button=document.getElementById('downloadFullBackup');
   if(!button)return;
@@ -1568,6 +1574,8 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
       button.textContent=oldLabel;
     }
   });
+})();
+
 })();
 </script>
 
