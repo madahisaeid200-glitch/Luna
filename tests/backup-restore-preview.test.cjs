@@ -39,7 +39,7 @@ const document = {
 };
 const context = {
   document,
-  window: { crypto: webcrypto, TextEncoder },
+  window: { crypto: webcrypto, TextEncoder, confirm: () => false },
   crypto: webcrypto,
   TextEncoder,
   Uint8Array,
@@ -127,11 +127,21 @@ function canonical(value) {
   assert.match(status.textContent, /فایل سالم/);
   assert.match(preview.textContent, /هیچ داده‌ای بازیابی یا جایگزین نشده/);
 
+  let largeFileRead = false;
+  input.files = [{
+    size: 31 * 1024 * 1024,
+    text: async () => { largeFileRead = true; return JSON.stringify(backup); }
+  }];
+  await changeHandler();
+  assert.equal(largeFileRead, false, 'Declining large-file preflight must happen before reading file bytes');
+  assert.match(status.textContent, /لغو شد/);
+
   input.files = [{ text: async () => '{broken json' }];
   await changeHandler();
   assert.match(status.textContent, /ناموفق/);
 
   console.log('BACKUP_RESTORE_PREVIEW: PASS (schema, SHA-256, malformed payload, duplicate IDs, file preview)');
+  console.log('BACKUP_RESTORE_FILE_PREFLIGHT: PASS (large file declined before text allocation)');
   console.log('BACKUP_RESTORE_COMPARE: PASS (profile, episode ID conflicts, duplicate IDs, image source ID overlap)');
   console.log('BACKUP_RESTORE_NON_DESTRUCTIVE: PASS (preview only; no storage writes or import controls)');
 })().catch(error => {
