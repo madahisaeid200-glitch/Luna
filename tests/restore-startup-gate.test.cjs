@@ -28,7 +28,7 @@ for(const page of ['index.html','producer.html']){
   const adapterTag=html.indexOf('<script src="restore-browser-adapter.js"></script>',bodyStart);
   const gateTag=html.indexOf('<script src="restore-startup-gate.js"></script>',bodyStart);
   const firstInline=html.indexOf('<script>',gateTag+1);
-  const inlineScripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)].map(match=>match[1]);
+  const inlineScripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
   assert.ok(bodyStart>=0&&engineTag>bodyStart&&adapterTag>engineTag&&gateTag>adapterTag&&firstInline>gateTag,page+' must load recovery scripts before app code');
   assert.equal(inlineScripts.length,page==='producer.html'?2:1,page+' must keep app initialization in ordered gated scripts');
   inlineScripts.forEach((appScript,index)=>{
