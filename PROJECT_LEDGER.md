@@ -458,3 +458,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The previous known green run #576 was for older commit `d3efe89a60bed061da994f72c511c33eca39741b`; it does not validate these new changes.
 - PR #37 remains open, draft, and unmerged. Main was not changed. No restore/import UI exists; no live user data was modified.
 - Remaining: verify CI; add stale-tab/version handshake before future restore activation; run real browser/Android download, digest, IndexedDB transaction/quota and interruption tests; verify recovery across a separate browser profile/device. Do not enable destructive restore or merge yet.
+
+### 2026-11-29 — Startup barrier and write-lock CI verification
+
+- Current tested code head: `878e84bfb14e4b5fea13cf36e0188a84896043c2`.
+- GitHub Actions run #613 (`46257772927`) passed all four jobs: static/QA, Preview Worker health/auth, Production Worker health/auth (read-only), and Cloudflare secret-binding name audit. Duplicate run #612 on the same head also passed all four jobs.
+- Static/QA explicitly passed Producer inline-script parsing, screenplay/voice synchronization, visual-QA parser, Wan pre-QA locks, full backup exporter/integrity, non-destructive restore preview, restore core/adapter, and startup-gate tests including hard boot barrier and managed-write coordination.
+- Two intermediate CI failures were harness mismatches caused by consolidating app scripts behind the startup barrier and making the exporter await startup. The Producer was split into a gated app bootstrap plus a separately testable gated exporter, and the exporter test now awaits the ready promise. The green runs validate these corrections.
+- PR #37 remains open, draft, unmerged; main unchanged. No restore/import UI exists, no live user data was modified. Real Android/browser backup download and restore tests remain outstanding.
