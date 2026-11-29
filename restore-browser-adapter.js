@@ -135,18 +135,51 @@
         }finally{db.close();}
       }
     };
+    function utf8Bytes(value){
+      const textValue=String(value==null?'':value);
+      let bytes=0;
+      for(let i=0;i<textValue.length;i++){
+        const code=textValue.charCodeAt(i);
+        if(code<0x80)bytes++;
+        else if(code<0x800)bytes+=2;
+        else if(code>=0xD800&&code<=0xDBFF&&i+1<textValue.length){
+          const next=textValue.charCodeAt(i+1);
+          if(next>=0xDC00&&next<=0xDFFF){bytes+=4;i++;}
+          else bytes+=3;
+        }else bytes+=3;
+      }
+      return bytes;
+    }
+    function jsonBytes(value){
+      const encoded=JSON.stringify(value);
+      return encoded===undefined?0:utf8Bytes(encoded);
+    }
+    function imageRowsBytes(rows,includeSourceId){
+      return (rows||[]).reduce((total,row)=>{
+        if(!row||typeof row!=='object')throw new Error('Image record is invalid during quota preflight.');
+        return total+utf8Bytes(row.dataUrl||'')+jsonBytes(row.meta)+utf8Bytes(row.createdAt||'')+
+          (includeSourceId?jsonBytes(row.sourceId):jsonBytes(row.id))+96;
+      },0);
+    }
+    function snapshotBytes(snapshot){
+      return utf8Bytes(snapshot.profileRaw||'')+utf8Bytes(snapshot.episodesRaw||'')+imageRowsBytes(snapshot.imageRows,false)+512;
+    }
+    function backupBytes(backup){
+      const data=backup.data;
+      return jsonBytes(data.characterProfile)+jsonBytes(data.episodes)+imageRowsBytes(data.images,true)+512;
+    }
     const quota={
       async preflight({snapshot,backup}){
         if(!navigator.storage||typeof navigator.storage.estimate!=='function')throw new Error('Storage quota estimate is unavailable; restore is blocked before any write.');
         const estimate=await navigator.storage.estimate();
         if(!Number.isFinite(estimate.quota)||!Number.isFinite(estimate.usage))throw new Error('Browser returned no reliable storage quota; restore is blocked.');
-        const encoder=new TextEncoder();
-        const snapshotBytes=encoder.encode(JSON.stringify(snapshot)).byteLength;
-        const incomingBytes=encoder.encode(JSON.stringify(backup.data)).byteLength;
-        const reserve=Math.ceil((snapshotBytes+incomingBytes)*1.35)+1024*1024;
+        // Count image data URLs without JSON.stringify/UTF-8 allocating a second copy of the full image library.
+        const snapshotSize=snapshotBytes(snapshot);
+        const incomingSize=backupBytes(backup);
+        const reserve=Math.ceil((snapshotSize+incomingSize)*1.35)+1024*1024;
         const free=Math.max(0,estimate.quota-estimate.usage);
         if(free<reserve)throw new Error('Insufficient estimated storage headroom. Required reserve: '+reserve+' bytes; available: '+free+' bytes.');
-        return {requiredBytes:reserve,availableBytes:free};
+        return {requiredBytes:reserve,availableBytes:free,snapshotBytes:snapshotSize,incomingBytes:incomingSize};
       }
     };
     async function validateBackup(backup){
