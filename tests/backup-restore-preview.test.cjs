@@ -178,6 +178,7 @@ function canonical(value) {
   await planHandler();
   assert.match(preview.textContent, /پیش‌نمایش اثر بازیابی/);
   assert.match(preview.textContent, /هیچ داده‌ای حذف، جایگزین یا بازیابی نشده است/);
+  assert.ok(!preview.textContent.includes('\\n'), 'Restore plan output must not show escaped backslash-n text');
   const cleanBackup = structuredClone(backup);
   cleanBackup.data.episodes = [cleanBackup.data.episodes[0]];
   cleanBackup.data.images.push({ sourceId: 9, dataUrl: 'data:image/png;base64,YWJj', meta: {}, createdAt: '2026-11-29T00:00:00.000Z' });
