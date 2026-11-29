@@ -39,7 +39,7 @@
       try{request=indexedDB.open(RECOVERY_DB,1);}catch(error){reject(error);return;}
       request.onupgradeneeded=()=>{
         const db=request.result;
-        if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'id',autoIncrement:true});
+        if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{autoIncrement:true});
         if(!db.objectStoreNames.contains('journal'))db.createObjectStore('journal',{keyPath:'key'});
       };
       request.onsuccess=()=>resolve(request.result);
