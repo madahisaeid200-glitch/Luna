@@ -371,3 +371,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - CI initially exposed a missing event-listener method in the Node DOM test shim; the shim was corrected. The next code-head run passed all four quality gates.
 - PR #37 remains open, draft, and unmerged. Real Android file selection/download and independent digest inspection remain unverified.
 - Added a restore-engine design gate: replace-only first release, verified pre-restore snapshot, durable journal states, atomic IndexedDB image transaction, exact localStorage rollback, startup recovery on both Producer and Dashboard, and fail-closed quota/rollback behavior. No destructive restore button until this protocol is implemented and fault-tested.
+
+
+### 2026-11-29 — Large backup preview memory preflight
+
+- Added a 30 MiB pre-read confirmation to the backup-file picker. If the user declines, File.text() is not called and the full JSON is not loaded into memory.
+- Added regression coverage using a 31 MiB fake file and an assertion that its text() method is never invoked after declining.
+- This is a warning, not a memory cap; accepted large-file preview still needs real Android/browser memory testing.
