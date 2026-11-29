@@ -233,3 +233,14 @@ The comparison step is not authorization to write. The first restore implementat
 - The coordinator requires an adapter-provided exclusive lock for both restore and startup recovery; a browser adapter must use a cross-tab mechanism such as the Web Locks API and fail closed when unavailable.
 - Added `tests/restore-engine-core.test.cjs` and CI checks for successful commit, localStorage write failure and verified rollback, retained recovery-required state on rollback failure, snapshot read-back failure before live writes, quota preflight failure, duplicate-ID rejection, pending-journal blocking, interrupted-startup rollback, and committed-journal cleanup.
 - **Integration boundary:** this is the tested coordinator core only. No IndexedDB recovery-database adapter exists yet; the module is not loaded by Producer or Dashboard; startup gating, cross-tab exclusion, real quota accounting, and browser/device crash tests are not implemented. Therefore no user-facing restore execution control is enabled and this does not constitute end-to-end restore readiness.
+
+
+### Browser storage adapter — implementation scaffold (2026-11-29)
+
+- Added `restore-browser-adapter.js` as a browser-only adapter for the existing journaled restore coordinator.
+- It uses a separate IndexedDB database, `luna-restore-recovery`, with a snapshot store and a singleton active-journal store. The existing image library remains in `luna-image-library/images`.
+- Image replacement and rollback each clear/repopulate the image store inside one readwrite IndexedDB transaction. Imported images receive fresh auto-increment keys; rollback restores the exact prior rows and keys.
+- The adapter preserves the exact raw localStorage values for `lunaCharacterProfile` and `lunaEpisodes`, and stores full pre-restore image rows in the recovery snapshot.
+- It verifies storage headroom conservatively and fails closed if `navigator.storage.estimate()` or Web Locks is unavailable. It delegates archive validation to the already-loaded non-destructive backup validator.
+- Cleanup removes the snapshot and matching journal in one recovery-database transaction.
+- **Important: this is not yet wired into either page.** No restore button is enabled, no startup recovery gate runs, and no live browser data has been read or changed by this adapter. The next gate is browser-level adapter testing, followed by startup ordering/inert-page integration and forced-interruption tests. The feature remains disabled and the PR remains draft.
