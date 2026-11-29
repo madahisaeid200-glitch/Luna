@@ -37,9 +37,46 @@ const document = {
     return node;
   }
 };
+let imageGetAllCalls = 0;
+const imageRows = [{ id: 9, dataUrl: 'LARGE_BASE64_MUST_NOT_BE_READ', meta: {}, createdAt: 'now' }, { id: 12, dataUrl: 'ANOTHER_LARGE_PAYLOAD', meta: {}, createdAt: 'now' }];
+const indexedDB = {
+  open() {
+    const request = { result: null };
+    const db = {
+      objectStoreNames: { contains: name => name === 'images' },
+      close() { this.closed = true; },
+      transaction() {
+        return {
+          objectStore() {
+            return {
+              getAll() { imageGetAllCalls++; throw new Error('getAll must not be used by the comparison scan'); },
+              openCursor() {
+                const cursorRequest = {};
+                let index = 0;
+                const step = () => queueMicrotask(() => {
+                  if (index >= imageRows.length) { cursorRequest.result = null; cursorRequest.onsuccess?.(); return; }
+                  const row = imageRows[index++];
+                  cursorRequest.result = { value: { id: row.id }, continue: step };
+                  cursorRequest.onsuccess?.();
+                });
+                step();
+                return cursorRequest;
+              }
+            };
+          }
+        };
+      }
+    };
+    request.result = db;
+    queueMicrotask(() => request.onsuccess?.());
+    return request;
+  }
+};
 const context = {
   document,
-  window: { crypto: webcrypto, TextEncoder, confirm: () => false },
+  localStorage: { getItem() { return null; } },
+  indexedDB,
+  window: { crypto: webcrypto, TextEncoder, confirm: () => false, indexedDB },
   crypto: webcrypto,
   TextEncoder,
   Uint8Array,
@@ -89,6 +126,11 @@ function canonical(value) {
   };
 
   const valid = await api.inspectBackup(backup);
+  const currentState = await api.readCurrentState();
+  assert.deepEqual(Array.from(currentState.episodes.map(x => x.id)), [1, 2, 3], 'Missing episode storage must use dashboard seed IDs');
+  assert.equal(currentState.imageCount, 2);
+  assert.deepEqual(Array.from(currentState.imageIds), [9, 12]);
+  assert.equal(imageGetAllCalls, 0, 'Current-state comparison must scan IDs without getAll image payload allocation');
   assert.equal(valid.episodes, 2);
   assert.equal(valid.images, 1);
   assert.equal(valid.hasProfile, true);
