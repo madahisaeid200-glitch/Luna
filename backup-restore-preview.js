@@ -77,22 +77,32 @@
   function readCurrentImages(){
     return new Promise((resolve,reject)=>{
       if(!('indexedDB' in window)){reject(new Error('IndexedDB در این مرورگر در دسترس نیست.'));return;}
-      let req,absent=false,settled=false;
-      const finish=(error,value)=>{if(settled)return;settled=true;if(error)reject(error);else resolve(value);};
+      let req,absent=false,settled=false,dbRef=null,txRef=null;
+      const imageIds=[];
+      const finish=(error,value)=>{if(settled)return;settled=true;if(dbRef)dbRef.close();if(error)reject(error);else resolve(value);};
       try{req=indexedDB.open('luna-image-library',1);}catch(error){finish(error);return;}
       req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images')){absent=true;req.transaction.abort();}};
       req.onerror=()=>{if(absent)finish(null,{imageCount:0,imageIds:[]});else finish(req.error||new Error('خواندن کتابخانه تصاویر ناموفق بود.'));};
       req.onblocked=()=>finish(new Error('کتابخانه تصاویر در تب دیگری قفل شده است.'));
       req.onsuccess=()=>{
-        const db=req.result;
+        const db=req.result;dbRef=db;
         if(settled){db.close();return;}
-        if(!db.objectStoreNames.contains('images')){db.close();finish(new Error('فروشگاه تصاویر پیدا نشد.'));return;}
-        let tx;
-        try{tx=db.transaction('images','readonly');}catch(error){db.close();finish(error);return;}
-        const get=tx.objectStore('images').getAll();
-        get.onsuccess=()=>{const rows=get.result||[];finish(null,{imageCount:rows.length,imageIds:rows.map(row=>row.id).filter(x=>x!==undefined)});};
-        get.onerror=()=>{db.close();finish(get.error||new Error('خواندن تصاویر ناموفق بود.'));};
-        tx.oncomplete=()=>db.close();tx.onabort=()=>{db.close();finish(tx.error||new Error('خواندن تصاویر لغو شد.'));};
+        if(!db.objectStoreNames.contains('images')){finish(new Error('فروشگاه تصاویر پیدا نشد.'));return;}
+        try{
+          txRef=db.transaction('images','readonly');
+          const store=txRef.objectStore('images');
+          const cursorRequest=store.openCursor();
+          let count=0;
+          cursorRequest.onsuccess=()=>{
+            const cursor=cursorRequest.result;
+            if(!cursor){finish(null,{imageCount:count,imageIds});return;}
+            count++;
+            if(cursor.value&&cursor.value.id!==undefined)imageIds.push(cursor.value.id);
+            cursor.continue();
+          };
+          cursorRequest.onerror=()=>finish(cursorRequest.error||new Error('خواندن شناسه تصاویر ناموفق بود.'));
+          txRef.onabort=()=>finish(txRef.error||new Error('خواندن تصاویر لغو شد.'));
+        }catch(error){finish(error);}
       };
     });
   }
@@ -123,7 +133,7 @@
     const imageBytes=backup.data.images.reduce((sum,img)=>sum+img.dataUrl.length,0);
     return {episodes:ids.length,images:backup.data.images.length,hasProfile:backup.data.characterProfile!==null,duplicateEpisodeIds:[...new Set(duplicates)],imageBytes,createdAt:typeof backup.createdAt==='string'?backup.createdAt:'نامشخص',source:typeof backup.source?.origin==='string'?backup.source.origin:'نامشخص'};
   }
-  const api={canonical,inspectBackup,compareSnapshot};
+  const api={canonical,inspectBackup,compareSnapshot,readCurrentState};
   window.LunaBackupPreview=api;
   let selectedBackup=null;
   input.addEventListener('change',async()=>{
