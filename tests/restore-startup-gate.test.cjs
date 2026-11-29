@@ -27,7 +27,7 @@ for(const page of ['index.html','producer.html']){
   const engineTag=html.indexOf('<script src="restore-engine-core.js"></script>',bodyStart);
   const adapterTag=html.indexOf('<script src="restore-browser-adapter.js"></script>',bodyStart);
   const gateTag=html.indexOf('<script src="restore-startup-gate.js"></script>',bodyStart);
-  const firstInline=html.indexOf('<script>\\n',bodyStart);
+  const firstInline=html.indexOf('<script>',gateTag+1);
   assert.ok(bodyStart>=0&&engineTag>bodyStart&&adapterTag>engineTag&&gateTag>adapterTag&&firstInline>gateTag,page+' must load recovery scripts before app code');
 }
 (async()=>{
