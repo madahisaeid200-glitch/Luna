@@ -235,12 +235,11 @@ The comparison step is not authorization to write. The first restore implementat
 - **Integration boundary:** this is the tested coordinator core only. No IndexedDB recovery-database adapter exists yet; the module is not loaded by Producer or Dashboard; startup gating, cross-tab exclusion, real quota accounting, and browser/device crash tests are not implemented. Therefore no user-facing restore execution control is enabled and this does not constitute end-to-end restore readiness.
 
 
-### Browser storage adapter — implementation scaffold (2026-11-29)
+### Browser recovery adapter and automated transaction tests — 2026-11-29
 
-- Added `restore-browser-adapter.js` as a browser-only adapter for the existing journaled restore coordinator.
-- It uses a separate IndexedDB database, `luna-restore-recovery`, with a snapshot store and a singleton active-journal store. The existing image library remains in `luna-image-library/images`.
-- Image replacement and rollback each clear/repopulate the image store inside one readwrite IndexedDB transaction. Imported images receive fresh auto-increment keys; rollback restores the exact prior rows and keys.
-- The adapter preserves the exact raw localStorage values for `lunaCharacterProfile` and `lunaEpisodes`, and stores full pre-restore image rows in the recovery snapshot.
-- It verifies storage headroom conservatively and fails closed if `navigator.storage.estimate()` or Web Locks is unavailable. It delegates archive validation to the already-loaded non-destructive backup validator.
-- Cleanup removes the snapshot and matching journal in one recovery-database transaction.
-- **Important: this is not yet wired into either page.** No restore button is enabled, no startup recovery gate runs, and no live browser data has been read or changed by this adapter. The next gate is browser-level adapter testing, followed by startup ordering/inert-page integration and forced-interruption tests. The feature remains disabled and the PR remains draft.
+- Added `restore-browser-adapter.js`: separate durable recovery IndexedDB database, out-of-line auto-increment snapshot keys (keeps snapshot payload unchanged), singleton active journal, atomic image-store replace/rollback transactions, exact raw localStorage preservation, quota headroom preflight, and fail-closed Web Locks requirement.
+- Added `tests/restore-browser-adapter.test.cjs`, a Node IndexedDB transaction harness covering snapshot read-back shape, journal lifecycle, fresh image keys, exact image rollback, coordinator commit through the browser adapter, quota rejection, missing-lock rejection, and transaction abort preserving the previous image library.
+- A test initially exposed a real schema issue: an inline auto-increment keyPath was mutating the snapshot payload with an `id`, which would fail the coordinator's exact snapshot read-back comparison. The store now uses an out-of-line auto-increment key and the regression test verifies the snapshot stays unchanged.
+- CI runs #533 and #534 passed all four jobs at head `9e77f9100a6cf3f9fae1d85ff7118b382ce5405c`, including the new adapter integration harness.
+- A further transaction-abort regression test is now included at head `b4bd1b367c6b5539eb8cb029e0f06363de5015cc`; its CI is pending.
+- **Not yet wired:** no Producer/Dashboard startup gate, no active restore UI, and no production use of this adapter. Tests use a deterministic IndexedDB shim, not a real Android/Chrome browser. Real-device transaction/quota tests, startup recovery ordering, and cross-tab interruption tests remain required. No live user data has been modified.
