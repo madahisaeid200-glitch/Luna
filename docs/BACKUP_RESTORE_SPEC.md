@@ -162,3 +162,13 @@ The feature is not complete until backup and restore pass the entire acceptance 
 - There is deliberately no restore/merge/replace action. The existing browser data is untouched. Conflict comparison against the live browser, pre-restore snapshot, atomic IndexedDB transaction, rollback, quota handling, and actual import remain unimplemented.
 - Added `tests/backup-restore-preview.test.cjs` and CI coverage for valid SHA-256, tampering, malformed image data, unsupported schema versions, duplicate IDs, and the explicit non-destructive preview result.
 - **Not yet verified:** real Android file-picker behavior, large-file memory behavior, and end-to-end file selection on the published Producer page. Passing Node tests is not a real-device test.
+
+
+### Read-only live-browser comparison — 2026-11-29
+
+- After a backup passes schema and SHA-256 validation, the user can request a second, read-only comparison against the current browser profile, saved episode IDs, and IndexedDB image count/record IDs.
+- The comparison reports shared episode IDs, IDs found only in the backup or only in the browser, duplicate current episode IDs, whether the character profile differs, image source-ID overlap, and backup images without source IDs.
+- When `lunaEpisodes` is absent or null, comparison follows the dashboard behavior and uses its three bundled seed episode IDs (1, 2, 3).
+- IndexedDB is opened at the existing version and read through a readonly transaction. If the image database has never existed, the attempted implicit creation is aborted and reported as an empty library.
+- This comparison is informational only. It does not merge, import, replace, delete, or write browser data. Matching IDs do not prove that records are byte-identical.
+- Automated tests cover profile differences, shared and backup/current-only episode IDs, duplicate current IDs, and image source-ID overlap.
