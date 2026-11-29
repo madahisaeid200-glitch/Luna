@@ -99,7 +99,7 @@
   async function readCurrentState(){
     let profile=null,episodes;
     try{const raw=localStorage.getItem('lunaCharacterProfile');profile=raw===null?null:JSON.parse(raw);}catch(error){throw new Error('پروفایل فعلی قابل خواندن نیست: '+error.message);}
-    try{const raw=localStorage.getItem('lunaEpisodes');episodes=raw===null?[]:JSON.parse(raw);}catch(error){throw new Error('فهرست قسمت‌های فعلی قابل خواندن نیست: '+error.message);}
+    try{const raw=localStorage.getItem('lunaEpisodes');const parsed=raw===null?null:JSON.parse(raw);episodes=parsed||[1,2,3].map(id=>({id}));}catch(error){throw new Error('فهرست قسمت‌های فعلی قابل خواندن نیست: '+error.message);}
     if(!Array.isArray(episodes))throw new Error('ساختار قسمت‌های فعلی معتبر نیست.');
     const images=await readCurrentImages();
     return {profile,episodes,imageCount:images.imageCount,imageIds:images.imageIds};
