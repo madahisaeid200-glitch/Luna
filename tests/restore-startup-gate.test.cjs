@@ -20,6 +20,16 @@ function fixture(recover){
   const win={document:doc,location:{reload(){reloads++;}},LunaRestoreAdapter:{create(){return {}}},LunaRestoreEngine:{create(){return {async recover(){calls++;return recover(calls);}}}}};
   return {win,body,html,get reloads(){return reloads;},get calls(){return calls;}};
 }
+const fs=require('node:fs');
+for(const page of ['index.html','producer.html']){
+  const html=fs.readFileSync(require('node:path').join(__dirname,'..',page),'utf8');
+  const bodyStart=html.indexOf('<body>');
+  const engineTag=html.indexOf('<script src="restore-engine-core.js"></script>',bodyStart);
+  const adapterTag=html.indexOf('<script src="restore-browser-adapter.js"></script>',bodyStart);
+  const gateTag=html.indexOf('<script src="restore-startup-gate.js"></script>',bodyStart);
+  const firstInline=html.indexOf('<script>\\n',bodyStart);
+  assert.ok(bodyStart>=0&&engineTag>bodyStart&&adapterTag>engineTag&&gateTag>adapterTag&&firstInline>gateTag,page+' must load recovery scripts before app code');
+}
 (async()=>{
   {
     const f=fixture(()=>({status:'ready',action:'none'}));
