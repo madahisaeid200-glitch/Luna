@@ -182,6 +182,9 @@ function canonical(value) {
   const cleanBackup = structuredClone(backup);
   cleanBackup.data.episodes = [cleanBackup.data.episodes[0]];
   cleanBackup.data.images.push({ sourceId: 9, dataUrl: 'data:image/png;base64,YWJj', meta: {}, createdAt: '2026-11-29T00:00:00.000Z' });
+  const duplicateEpisodePlan = api.buildReplacePlan(backup, currentState);
+  assert.equal(duplicateEpisodePlan.canProceed, false, 'Duplicate imported episode IDs must block the replace plan');
+  assert.ok(duplicateEpisodePlan.blockers.some(x => x.includes('شناسه قسمت تکراری')));
   const blockedPlan = api.buildReplacePlan(cleanBackup, currentState);
   assert.equal(blockedPlan.canProceed, false, 'Duplicate imported image source IDs must block the replace plan');
   assert.ok(blockedPlan.blockers.some(x => x.includes('شناسه مبدأ تصویر تکراری')));
