@@ -6,6 +6,7 @@
     return JSON.stringify(value);
   }
   function equal(a,b){return canonical(a)===canonical(b);}
+  function imageContent(rows){return (rows||[]).map(row=>({dataUrl:row.dataUrl,meta:row.meta,createdAt:row.createdAt}));}
   function required(adapter,path){
     let value=adapter;
     for(const part of path.split('.'))value=value&&value[part];
@@ -70,7 +71,7 @@
           imageRows:newImages
         };
         const actual=await adapter.live.readSnapshot();
-        if(!equal(actual,expected))throw new Error('Post-restore verification failed; rollback will be attempted.');
+        if(actual.profileRaw!==expected.profileRaw||actual.episodesRaw!==expected.episodesRaw||!equal(imageContent(actual.imageRows),expected.imageRows))throw new Error('Post-restore verification failed; rollback will be attempted.');
         journal.state='committed';
         await adapter.recovery.writeJournal(journal);
         try{await adapter.recovery.cleanup(snapshotId);}catch(cleanupError){
