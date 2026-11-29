@@ -133,3 +133,11 @@ Design a non-destructive backup/export specification and tests first. Do not mod
 - Automated regression tests cover valid and tampered digests, malformed image payloads, unsupported versions, duplicate episode IDs, and the no-write preview behavior.
 - **Still open:** real Android file-picker/download verification; comparison with live browser records; verified pre-restore snapshot; merge/replace semantics; atomic IndexedDB import; rollback and quota-failure behavior; cross-profile/device recovery.
 - Do not mark LUNA-001 resolved or merge the backup PR until the real-device export checks and restore acceptance matrix are complete.
+
+
+### Read-only live-browser comparison — 2026-11-29
+
+- Backup validation preview now has an optional comparison action that reads the current profile and episode IDs from localStorage and image count/IDs from IndexedDB using a readonly transaction.
+- It reports conflicts and overlaps without changing current data. Missing episode storage is treated like the dashboard's bundled seed list; a never-created image database is treated as empty without leaving a new database behind.
+- Automated regression coverage now includes profile difference, shared and one-sided episode IDs, duplicate current episode IDs, and image source-ID overlap.
+- This is not restore. No writes or merge/replace controls are enabled; same IDs do not prove identical record contents.
