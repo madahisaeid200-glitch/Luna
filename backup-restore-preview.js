@@ -186,7 +186,7 @@
         '',
         'هیچ داده‌ای تغییر نکرده است؛ این گزارش اجازه یا اجرای بازیابی نیست.'
       ];
-      preview.textContent+='\\n\\n'+lines.join('\\n');
+      preview.textContent+='\n\n'+lines.join('\n');
       status.textContent='مقایسه انجام شد؛ اطلاعات مرورگر فقط خوانده شد و تغییری نکرد.';
     }catch(error){status.textContent='مقایسه انجام نشد: '+(error&&error.message?error.message:String(error));}
     finally{compareButton.disabled=false;}
