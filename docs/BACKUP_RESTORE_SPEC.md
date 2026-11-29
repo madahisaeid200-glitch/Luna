@@ -172,3 +172,29 @@ The feature is not complete until backup and restore pass the entire acceptance 
 - IndexedDB is opened at the existing version and read through a readonly transaction. If the image database has never existed, the attempted implicit creation is aborted and reported as an empty library.
 - This comparison is informational only. It does not merge, import, replace, delete, or write browser data. Matching IDs do not prove that records are byte-identical.
 - Automated tests cover profile differences, shared and backup/current-only episode IDs, duplicate current IDs, and image source-ID overlap.
+
+
+## 13. Restore-engine safety architecture — design gate (2026-11-29)
+
+The comparison step is not authorization to write. The first restore implementation must be **replace-only**; merge is deferred because episode IDs and image auto-increment keys can collide or change ordering.
+
+### Required preconditions
+1. Parse and validate the entire archive, verify SHA-256, and reject unknown fields/schema versions before touching storage.
+2. Show the live-browser comparison and explicit replace summary (profile, episode count/IDs, image count, and estimated bytes).
+3. Estimate storage headroom where the browser exposes it; treat estimates as advisory and still handle quota errors.
+4. Persist a complete pre-restore recovery snapshot of the old profile raw value, old episode raw value, and all old image records. Read it back and verify counts/digest before any live write. If snapshot persistence or verification fails, abort with live data unchanged.
+5. Persist a durable journal state before starting live writes.
+
+### Two-store commit and recovery protocol
+- Browser data lives in localStorage and IndexedDB; there is no transaction spanning both. Do not claim atomicity across them.
+- Use a durable journal with explicit states such as prepared, applying, and committed. Store the previous localStorage values and a pointer/digest to the verified image snapshot.
+- Apply the new image library in one IndexedDB readwrite transaction (clear old image rows, then add validated new rows in archive order without carrying old auto-increment primary keys). The transaction must abort as a unit on any request/quota error.
+- Only after the image transaction commits, set/remove the profile and episode localStorage keys according to the archive. Then persist the committed journal state.
+- On startup of both Producer and Dashboard, inspect the journal before allowing edits. If state is prepared or applying, restore the old image snapshot and exact previous localStorage raw values, verify the rollback, and only then clear the journal. If state is committed, finalize cleanup without rolling back.
+- If automatic rollback cannot be verified, retain the journal, block further restore attempts, and show a recovery-required state. Never silently clear an unresolved journal.
+- Snapshot/journal storage must be independently readable and quota-checked. A failed snapshot write must happen before any live data mutation. A snapshot that cannot be read back and verified is not a valid rollback point.
+
+### Explicit non-goals for first release
+- No merge mode, partial import, silent conflict resolution, automatic overwrite, or restore of diagnostics/Worker secrets.
+- No claim of atomic cross-store transactions. The journal protocol provides crash recovery/compensation; it must be tested under forced tab close, transaction abort, quota failure, and localStorage write failure.
+- No production restore button until the recovery snapshot, journal recovery on both pages, image transaction, and rollback acceptance tests are implemented and pass on real browsers/devices.
