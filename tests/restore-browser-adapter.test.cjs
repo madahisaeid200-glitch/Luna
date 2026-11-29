@@ -74,6 +74,9 @@ const {create}=require('../restore-engine-core.js');
   assert.notEqual(afterReplace.imageRows[0].id,before.imageRows[0].id);
   await adapter.live.restoreImageSnapshot(before.imageRows);
   assert.deepEqual((await adapter.live.readSnapshot()).imageRows,before.imageRows);
+  const stableImages=(await adapter.live.readSnapshot()).imageRows;
+  await assert.rejects(()=>adapter.live.replaceImages([{dataUrl:'data:image/png;base64,eA==',meta:{notCloneable:()=>{}},createdAt:'bad'}]));
+  assert.deepEqual((await adapter.live.readSnapshot()).imageRows,stableImages,'An IndexedDB clone failure must abort the clear-and-replace transaction without losing old images');
 
   const backup={format:'luna-browser-backup',schemaVersion:1,data:{characterProfile:{name:'restored'},episodes:[{id:9}],images:[{sourceId:3,dataUrl:'data:image/png;base64,aW1n',meta:{label:'incoming'},createdAt:'new'}]}};
   const engine=create(adapter);
