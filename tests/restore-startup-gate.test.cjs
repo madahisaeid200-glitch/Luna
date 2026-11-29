@@ -31,7 +31,7 @@ for(const page of ['index.html','producer.html']){
   const inlineEnd=html.indexOf('</script>',firstInline);
   const appScript=html.slice(firstInline,inlineEnd);
   assert.ok(bodyStart>=0&&engineTag>bodyStart&&adapterTag>engineTag&&gateTag>adapterTag&&firstInline>gateTag,page+' must load recovery scripts before app code');
-  assert.match(appScript,/await window\\.LunaRestoreStartupReady/,page+' must await recovery before executing application code');
+  assert.match(appScript,/await window\.LunaRestoreStartupReady/,page+' must await recovery before executing application code');
   assert.match(appScript,/status !== 'ready'/,page+' must fail closed when startup recovery is not ready');
   assert.equal((html.match(/<script>/g)||[]).length,1,page+' must keep app initialization in one ordered inline script');
 }
