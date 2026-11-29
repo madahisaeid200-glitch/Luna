@@ -35,6 +35,14 @@ for(const page of ['index.html','producer.html']){
   assert.match(appScript,/status !== 'ready'/,page+' must fail closed when startup recovery is not ready');
   assert.equal((html.match(/<script>/g)||[]).length,1,page+' must keep app initialization in one ordered inline script');
 }
+const producerSource=fs.readFileSync(require('node:path').join(__dirname,'..','producer.html'),'utf8');
+const dashboardSource=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+assert.match(producerSource,/withAppWrite\(\(\)=>localStorage\.setItem\('lunaCharacterProfile'/,'Character profile saves must acquire the shared restore lock');
+assert.match(producerSource,/withAppWrite\(\(\)=>localStorage\.removeItem\('lunaCharacterProfile'/,'Character profile resets must acquire the shared restore lock');
+assert.match(producerSource,/withAppWrite\(\(\)=>\{let arr;[\s\S]*?localStorage\.setItem\('lunaEpisodes'/,'Producer episode saves must acquire the shared restore lock');
+assert.match(producerSource,/withAppWrite\(async\(\)=>\{const db=await openLunaImageDb\(\)/,'Image-library writes must acquire the shared restore lock');
+assert.match(dashboardSource,/withAppWrite\(\(\)=>\{let current;[\s\S]*?localStorage\.setItem\('lunaEpisodes'/,'Dashboard episode saves must acquire the shared restore lock');
+assert.match(dashboardSource,/withAppWrite\(\(\)=>localStorage\.removeItem\('lunaEpisodes'/,'Dashboard episode resets must acquire the shared restore lock');
 (async()=>{
   {
     const f=fixture(()=>({status:'ready',action:'none'}));
