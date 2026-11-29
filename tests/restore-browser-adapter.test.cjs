@@ -21,8 +21,8 @@ class FakeTransaction{
       finally{tx.pending--;tx.maybeComplete();}
     });return req;};
     return {
-      add(value){return request(()=>{const v=copy(value);let key=v[store.keyPath];if(key===undefined){if(!store.autoIncrement)throw new Error('Key required');key=store.nextKey++;v[store.keyPath]=key;}if(store.records.has(key))throw new Error('ConstraintError');store.records.set(key,v);return key;});},
-      put(value){return request(()=>{const v=copy(value);let key=v[store.keyPath];if(key===undefined){if(!store.autoIncrement)throw new Error('Key required');key=store.nextKey++;v[store.keyPath]=key;}store.records.set(key,v);return key;});},
+      add(value){return request(()=>{const v=copy(value);let key=store.keyPath?v[store.keyPath]:undefined;if(key===undefined){if(!store.autoIncrement)throw new Error('Key required');key=store.nextKey++;if(store.keyPath)v[store.keyPath]=key;}if(store.records.has(key))throw new Error('ConstraintError');store.records.set(key,v);return key;});},
+      put(value){return request(()=>{const v=copy(value);let key=store.keyPath?v[store.keyPath]:undefined;if(key===undefined){if(!store.autoIncrement)throw new Error('Key required');key=store.nextKey++;if(store.keyPath)v[store.keyPath]=key;}store.records.set(key,v);return key;});},
       get(key){return request(()=>copy(store.records.get(key)));},
       delete(key){return request(()=>store.records.delete(key));},
       clear(){return request(()=>store.records.clear());},
