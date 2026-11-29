@@ -101,7 +101,9 @@ jobs:
 
           const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
-          assert.ok(scripts.length >= 5, 'Expected the producer inline scripts to be present');
+          assert.ok(scripts.length === 1, 'Expected one startup-gated producer application script');
+          assert.ok(scripts[0].includes('await window.LunaRestoreStartupReady'),
+            'Producer application script must wait for startup recovery before initialization');
           scripts.forEach((source, index) => {
             try { new Function(source); }
             catch (error) { throw new Error('Inline script ' + (index + 1) + ' has a syntax error: ' + error.message); }
