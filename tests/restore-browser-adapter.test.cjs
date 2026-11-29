@@ -46,7 +46,7 @@ global.window=global;
 global.indexedDB={open(name,version){const req={result:null,error:null,onupgradeneeded:null,onsuccess:null,onerror:null,onblocked:null};queueMicrotask(()=>{try{let db=new FakeDb(name);if(!databases.has(name)||databases.get(name).size===0){req.result=db;if(req.onupgradeneeded)req.onupgradeneeded({target:req});}else req.result=db;if(req.onsuccess)req.onsuccess({target:req});}catch(error){req.error=error;if(req.onerror)req.onerror({target:req});}});return req;}};
 const local=new Map([['lunaCharacterProfile','{"name":"old"}'],['lunaEpisodes','[{"id":1}]']]);
 global.localStorage={getItem:k=>local.has(k)?local.get(k):null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
-global.navigator={locks:{request:async(_name,_opts,fn)=>fn()},storage:{estimate:async()=>({quota:100000000,usage:1000})}};
+Object.defineProperty(global,'navigator',{configurable:true,writable:true,value:{locks:{request:async(_name,_opts,fn)=>fn()},storage:{estimate:async()=>({quota:100000000,usage:1000})}}});
 global.crypto=webcrypto;
 global.LunaBackupPreview={inspectBackup:async backup=>{if(!backup||!backup.data)throw new Error('bad archive');}};
 const adapterApi=require('../restore-browser-adapter.js');
