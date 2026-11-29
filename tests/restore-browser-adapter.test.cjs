@@ -1,0 +1,97 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {webcrypto}=require('node:crypto');
+
+function copy(value){return value===undefined?undefined:structuredClone(value);}
+const databases=new Map();
+class FakeTransaction{
+  constructor(db,names,mode){
+    this.db=db;this.mode=mode;this.names=Array.isArray(names)?names:[names];this.pending=0;this.aborted=false;this.finished=false;
+    this.before=new Map();
+    if(mode==='readwrite')this.names.forEach(name=>this.before.set(name,new Map([...db.stores.get(name).records].map(([k,v])=>[k,copy(v)]))));
+    setTimeout(()=>this.maybeComplete(),0);
+  }
+  objectStore(name){
+    if(!this.names.includes(name))throw new Error('Store not in transaction: '+name);
+    const store=this.db.stores.get(name),tx=this;
+    const request=(action)=>{const req={result:undefined,error:null,onsuccess:null,onerror:null};tx.pending++;queueMicrotask(()=>{
+      if(tx.aborted)return;
+      try{req.result=action();if(req.onsuccess)req.onsuccess({target:req});}
+      catch(error){req.error=error;if(req.onerror)req.onerror({target:req});tx.abort();}
+      finally{tx.pending--;tx.maybeComplete();}
+    });return req;};
+    return {
+      add(value){return request(()=>{const v=copy(value);let key=v[store.keyPath];if(key===undefined){if(!store.autoIncrement)throw new Error('Key required');key=store.nextKey++;v[store.keyPath]=key;}if(store.records.has(key))throw new Error('ConstraintError');store.records.set(key,v);return key;});},
+      put(value){return request(()=>{const v=copy(value);let key=v[store.keyPath];if(key===undefined){if(!store.autoIncrement)throw new Error('Key required');key=store.nextKey++;v[store.keyPath]=key;}store.records.set(key,v);return key;});},
+      get(key){return request(()=>copy(store.records.get(key)));},
+      delete(key){return request(()=>store.records.delete(key));},
+      clear(){return request(()=>store.records.clear());},
+      openCursor(){const req={result:null,error:null,onsuccess:null,onerror:null};tx.pending++;const keys=[...store.records.keys()].sort((a,b)=>a-b);let i=0;
+        const advance=()=>queueMicrotask(()=>{if(tx.aborted)return;const key=keys[i++];if(key===undefined){req.result=null;if(req.onsuccess)req.onsuccess({target:req});tx.pending--;tx.maybeComplete();return;}
+          const cursor={key,value:copy(store.records.get(key)),continue(){advance();}};
+          req.result=cursor;if(req.onsuccess)req.onsuccess({target:req});
+        });advance();return req;}
+    };
+  }
+  abort(){if(this.finished||this.aborted)return;this.aborted=true;if(this.mode==='readwrite')this.before.forEach((records,name)=>{this.db.stores.get(name).records=records;});queueMicrotask(()=>{this.finished=true;if(this.onabort)this.onabort({target:this});});}
+  maybeComplete(){if(this.finished||this.aborted||this.pending!==0)return;setTimeout(()=>{if(this.finished||this.aborted||this.pending!==0)return;this.finished=true;if(this.oncomplete)this.oncomplete({target:this});},0);}
+}
+class FakeDb{
+  constructor(name){this.name=name;this.stores=databases.get(name)||new Map();databases.set(name,this.stores);this.objectStoreNames={contains:n=>this.stores.has(n)};}
+  createObjectStore(name,opts){if(this.stores.has(name))throw new Error('Store exists');this.stores.set(name,{keyPath:opts.keyPath,autoIncrement:!!opts.autoIncrement,nextKey:1,records:new Map()});return this.stores.get(name);}
+  transaction(names,mode){return new FakeTransaction(this,names,mode);}
+  close(){}
+}
+global.window=global;
+global.indexedDB={open(name,version){const req={result:null,error:null,onupgradeneeded:null,onsuccess:null,onerror:null,onblocked:null};queueMicrotask(()=>{try{let db=new FakeDb(name);if(!databases.has(name)||databases.get(name).size===0){req.result=db;if(req.onupgradeneeded)req.onupgradeneeded({target:req});}else req.result=db;if(req.onsuccess)req.onsuccess({target:req});}catch(error){req.error=error;if(req.onerror)req.onerror({target:req});}});return req;}};
+const local=new Map([['lunaCharacterProfile','{"name":"old"}'],['lunaEpisodes','[{"id":1}]']]);
+global.localStorage={getItem:k=>local.has(k)?local.get(k):null,setItem:(k,v)=>local.set(k,String(v)),removeItem:k=>local.delete(k)};
+global.navigator={locks:{request:async(_name,_opts,fn)=>fn()},storage:{estimate:async()=>({quota:100000000,usage:1000})}};
+global.crypto=webcrypto;
+global.LunaBackupPreview={inspectBackup:async backup=>{if(!backup||!backup.data)throw new Error('bad archive');}};
+const adapterApi=require('../restore-browser-adapter.js');
+const {create}=require('../restore-engine-core.js');
+
+(async()=>{
+  const adapter=adapterApi.create();
+  await adapter.live.replaceImages([{dataUrl:'data:image/png;base64,b2xk',meta:{label:'old'},createdAt:'old-time'}]);
+  const before=await adapter.live.readSnapshot();
+  assert.equal(before.profileRaw,'{"name":"old"}');
+  assert.equal(before.episodesRaw,'[{"id":1}]');
+  assert.equal(before.imageRows.length,1);
+  const id=await adapter.recovery.saveSnapshot(before);
+  assert.equal(typeof id,'string');
+  assert.deepEqual(await adapter.recovery.readSnapshot(id),before);
+  await adapter.recovery.writeJournal({version:1,state:'prepared',snapshotId:id});
+  assert.equal((await adapter.recovery.readJournal()).state,'prepared');
+  await adapter.recovery.cleanup(id);
+  assert.equal(await adapter.recovery.readJournal(),undefined);
+  assert.equal(await adapter.recovery.readSnapshot(id),undefined);
+
+  await adapter.live.replaceImages([{dataUrl:'data:image/png;base64,bmV3',meta:{label:'new'},createdAt:'new-time'}]);
+  const afterReplace=await adapter.live.readSnapshot();
+  assert.equal(afterReplace.imageRows.length,1);
+  assert.notEqual(afterReplace.imageRows[0].id,before.imageRows[0].id);
+  await adapter.live.restoreImageSnapshot(before.imageRows);
+  assert.deepEqual((await adapter.live.readSnapshot()).imageRows,before.imageRows);
+
+  const backup={format:'luna-browser-backup',schemaVersion:1,data:{characterProfile:{name:'restored'},episodes:[{id:9}],images:[{sourceId:3,dataUrl:'data:image/png;base64,aW1n',meta:{label:'incoming'},createdAt:'new'}]}};
+  const engine=create(adapter);
+  const result=await engine.restore(backup);
+  assert.deepEqual(result,{status:'committed'});
+  const restored=await adapter.live.readSnapshot();
+  assert.equal(restored.profileRaw,JSON.stringify(backup.data.characterProfile));
+  assert.equal(restored.episodesRaw,JSON.stringify(backup.data.episodes));
+  assert.equal(restored.imageRows.length,1);
+  assert.equal(restored.imageRows[0].dataUrl,backup.data.images[0].dataUrl);
+  assert.equal(await adapter.recovery.readJournal(),undefined);
+
+  const quotaAdapter=adapterApi.create();
+  global.navigator.storage.estimate=async()=>({quota:1000,usage:990});
+  await assert.rejects(()=>quotaAdapter.quota.preflight({snapshot:before,backup}),/Insufficient estimated storage headroom/);
+  const noLock=adapterApi.create();
+  const oldLocks=global.navigator.locks;delete global.navigator.locks;
+  await assert.rejects(()=>noLock.lock.runExclusive(()=>true),/Web Locks/);
+  global.navigator.locks=oldLocks;
+  console.log('RESTORE_BROWSER_ADAPTER: PASS (durable snapshot/journal, atomic image replace/rollback, engine commit, quota and lock fail-closed)');
+})().catch(error=>{console.error('RESTORE_BROWSER_ADAPTER_FAILED:',error);process.exitCode=1;});
