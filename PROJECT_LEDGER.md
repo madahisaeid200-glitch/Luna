@@ -329,3 +329,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - These tests execute the actual embedded exporter in a Node browser shim. They are not a real Android browser download, do not inspect a file saved by the user's browser, and do not validate mobile storage limits or cross-device restore.
 - PR #37 remains draft and unmerged. Real populated-browser export and independent digest verification from the downloaded file remain required before merge; restore remains design-only.
 
+
+
+
+### 2026-11-29 — PR #37 reconciliation and early memory preflight
+
+- Reconciled the backup-export branch with current `main` by creating a two-parent merge commit; the merge tree retained all six PR-specific paths and incorporated the four newer main-branch documentation updates. The main branch itself was not changed.
+- Current PR head at this checkpoint: `a16e954ede52fbda83abcb264c660a852a913576`. GitHub reports PR #37 open, draft, `mergeable_state=clean`, and the branch is 0 commits behind `main`.
+- Updated `producer.html` to scan IndexedDB image records with a cursor and estimate backup size before calling `getAll()`. If the estimate exceeds 30 MiB, the user is asked before the full image payload is loaded into memory. The exact final serialized size check remains as a second guard.
+- Extended `tests/backup-export.test.cjs` with an oversized-image case that declines the preflight prompt and asserts that `getAll()` was never called. Latest quality-gate run for this checkpoint passed all four jobs, including static/QA and the new `BACKUP_PREFLIGHT` regression.
+- This is an early-allocation safeguard, not a proof of low memory use on Android. Cursor scanning, the later full payload, canonical serialization, WebCrypto digest, and Blob creation still require real-device measurement.
+- Real populated-browser download, inspection of the saved JSON, independent SHA-256 recomputation from that file, mobile quota/memory behavior, and restore on a separate browser/device remain unverified. Keep PR #37 draft and unmerged.
