@@ -278,3 +278,11 @@ The comparison step is not authorization to write. The first restore implementat
 - This source audit is not a browser execution trace. Before enabling restore/import UI, add an explicit startup barrier that prevents restore-managed application initialization from observing state before recovery completes, and coordinate every restore-managed write across all open tabs with the same cross-tab exclusion protocol. The current Web Lock is acquired by restore/recovery coordinator calls; ordinary writes in an already-open tab do not yet acquire it.
 - The current adapter deliberately fails closed when Web Locks or StorageManager quota estimation is unavailable. Such browsers remain blocked at startup rather than bypassing recovery checks.
 - No restore execution UI exists, so the new snapshot/journal/rollback path cannot yet be initiated from a selected archive. No live user data was modified by these additions.
+
+
+### Clean startup on browsers without Web Locks — 2026-11-29
+
+- Startup now performs a read-only journal probe when the browser does not expose Web Locks. If no journal exists, the page may proceed because restore/recovery writes remain unavailable in that browser.
+- If any journal exists, startup remains blocked: the browser cannot safely acquire the required cross-tab exclusion to finalize or roll back the operation.
+- This is not a general Web Locks fallback and does not enable restore in unsupported browsers. It only avoids blocking a clean browser profile with no pending recovery record.
+- Regression coverage verifies both clean no-lock startup and fail-closed behavior when a journal is present. The new head has not yet produced a GitHub Actions run at the time of this note.
