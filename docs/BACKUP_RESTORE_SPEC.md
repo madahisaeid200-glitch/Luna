@@ -253,3 +253,11 @@ The comparison step is not authorization to write. The first restore implementat
 - Added startup-gate tests for clean startup, committed cleanup, rollback/reload, failure/retry, and static script-order checks on both pages.
 - CI run #550 passed all four jobs at head `81acfa6ea37f1f7b84fa34d0d35fef9443e64d7c`.
 - **Boundary:** this is first integration of startup recovery, not activation of restore/import. No restore button or import workflow exists. The gate can only recover a journal created by a future restore action or test harness. Real Android Chrome tests, interrupted-transaction browser tests, and end-to-end restore acceptance remain outstanding. The feature PR stays draft/unmerged.
+
+
+### End-to-end adapter recovery contract tests — 2026-11-29
+
+- Extended the browser-adapter harness to seed a durable `applying` journal, simulate partial image/profile/episode writes, run the actual coordinator recovery path, and assert the exact pre-interruption snapshot is restored and the journal is cleaned.
+- Added the committed-journal path and verified that recovery finalizes cleanup without rolling back committed data.
+- CI runs #554 (push) and #555 (pull request) passed all four jobs at code head `14081385db34950a9b8d767fcb5aec271203275e`.
+- These tests exercise the real adapter/coordinator contract against a deterministic IndexedDB shim; they are not a substitute for Android Chrome or real-device quota/interruption testing.
