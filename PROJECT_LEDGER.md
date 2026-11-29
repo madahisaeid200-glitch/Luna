@@ -397,3 +397,13 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added regression coverage for duplicate ID blockers, fresh image-key policy, required recovery components, and actual newline rendering.
 - Latest code head at this ledger entry: 28eecf9603347281c32d2bd8eded383c2ce7b3f5. CI run #482 static/QA tests completed successfully, including the new restore-plan tests; Preview Worker health/auth was still running at the time of the check. Confirm all four jobs before describing the full run as passed.
 - PR #37 remains draft and unmerged. Real Android download/file-picker testing, independent digest verification from an actual downloaded file, and implementation/fault-testing of the restore journal remain outstanding.
+
+
+### 2026-11-29 — Journaled restore coordinator core
+
+- Added `restore-engine-core.js` as a browser-independent, adapter-driven replace-only restore coordinator. It is not wired into either page and does not write user data by itself.
+- Protocol: validate and reject duplicate IDs; quota preflight; persist full old-state snapshot and verify read-back; write `prepared` then `applying` journal; replace images through a single adapter transaction; set exact profile/episode raw values; verify target; mark `committed`; clean up.
+- Failure after journal persistence invokes compensating rollback. Rollback restores image rows including original keys, restores exact localStorage raw values, verifies the entire snapshot, and only then clears the journal. Unverified rollback retains `recovery-required`; a pending journal blocks a new restore. Startup recovery rolls back interrupted states and finalizes committed state.
+- Added core tests for commit, localStorage write failure, rollback success/failure, snapshot corruption, quota preflight, duplicate episode/image source IDs, pending-journal block, interrupted recovery, and committed cleanup.
+- Initial CI run exposed that duplicate-ID validation was not yet called by the coordinator; fixed before the latest branch head. The newest workflow run at head `2a2f80542373dcca3785c29dc8bb8abae831267f` reported all four jobs completed successfully; confirm workflow run completion/conclusion before claiming the entire suite is green.
+- Integration gaps remain explicit: no IndexedDB recovery database adapter, no script inclusion/startup gate on Producer or Dashboard, no cross-tab lock, no browser quota implementation, and no real browser crash/fault-injection test. No restore execution button was added. PR #37 remains draft/unmerged.
