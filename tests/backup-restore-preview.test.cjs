@@ -94,6 +94,21 @@ function canonical(value) {
   assert.deepEqual(Array.from(valid.duplicateEpisodeIds), ['1']);
   assert.ok(valid.imageBytes > 0);
 
+  const comparison = api.compareSnapshot(backup, {
+    profile: null,
+    episodes: [{ id: 1 }, { id: 3 }, { id: 3 }],
+    imageCount: 2,
+    imageIds: [9, 12]
+  });
+  assert.equal(comparison.currentEpisodes, 3);
+  assert.equal(comparison.currentImages, 2);
+  assert.equal(comparison.profileDiffers, true);
+  assert.deepEqual(Array.from(comparison.episodeIdsInBoth), ['1']);
+  assert.deepEqual(Array.from(comparison.episodeIdsOnlyInBackup), []);
+  assert.deepEqual(Array.from(comparison.episodeIdsOnlyInCurrent), ['3']);
+  assert.deepEqual(Array.from(comparison.duplicateCurrentEpisodeIds), ['3']);
+  assert.deepEqual(Array.from(comparison.imageSourceIdsInBoth), ['9']);
+
   const tampered = structuredClone(backup);
   tampered.data.episodes[0].en = 'Tampered';
   await assert.rejects(() => api.inspectBackup(tampered), /SHA-256/);
@@ -116,6 +131,7 @@ function canonical(value) {
   assert.match(status.textContent, /ناموفق/);
 
   console.log('BACKUP_RESTORE_PREVIEW: PASS (schema, SHA-256, malformed payload, duplicate IDs, file preview)');
+  console.log('BACKUP_RESTORE_COMPARE: PASS (profile, episode ID conflicts, duplicate IDs, image source ID overlap)');
   console.log('BACKUP_RESTORE_NON_DESTRUCTIVE: PASS (preview only; no storage writes or import controls)');
 })().catch(error => {
   console.error('BACKUP_RESTORE_PREVIEW_TEST_FAILED:', error);
