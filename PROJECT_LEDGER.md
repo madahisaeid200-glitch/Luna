@@ -438,3 +438,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Web Locks and StorageManager quota estimate are fail-closed requirements in the current adapter. A browser lacking either capability will not be allowed through the startup gate.
 - No restore execution UI exists; users cannot initiate a journaled import from the selected backup yet. Automated IndexedDB coverage still uses a deterministic shim, not real Android Chrome. Actual browser download/selection, real IndexedDB transaction/quota behavior, interruption/recovery on device, and cross-device restore remain unverified. No live user data was modified.
 - PR #37 remains draft/unmerged; do not merge or enable destructive restore until cross-tab write coordination, startup barrier, real-browser acceptance, and downloaded-file digest verification are complete.
+
+
+### 2026-11-29 — Web Locks compatibility correction
+
+- Audited the startup gate and found that browsers without Web Locks were blocked even when no recovery journal existed.
+- Added a read-only startup journal probe for that case: no journal permits clean startup; a present journal keeps the page blocked because recovery cannot safely run without cross-tab exclusion.
+- Added regression tests for both branches. This does not enable restore or recovery in browsers without Web Locks.
+- Commits: adapter `676f9eb0749544e2842e0b9001df187f41d23f60`, startup gate `4c4d6b1224b579a12acf6d7fcbe089aac84bfd51`, tests `621ca44cc3700ca504b9ff7bbea8efddb65f4814`.
+- The latest head has no reported GitHub Actions run yet; do not mark CI green until a run is observed. PR #37 remains open, draft, and unmerged.
