@@ -27,6 +27,7 @@ const document = {
       children: [],
       style: {},
       setAttribute() {},
+      addEventListener() {},
       appendChild(child) { this.children.push(child); },
       textContent: ''
     };
