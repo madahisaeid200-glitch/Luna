@@ -84,5 +84,5 @@
   }
   const api={start};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
-  if(root&&root.document&&root.document.body)start(root);
+  if(root&&root.document&&root.document.body)root.LunaRestoreStartupReady=start(root);
 })(typeof window!=='undefined'?window:null);
