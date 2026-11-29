@@ -151,3 +151,9 @@ Design a non-destructive backup/export specification and tests first. Do not mod
 - Replace image rows in one IndexedDB readwrite transaction; apply localStorage profile/episode values only after that transaction commits.
 - Both Producer and Dashboard must recover an interrupted journal before allowing edits. Unverified rollback must remain visible and block further restore.
 - Force-test quota errors, tab closure at each journal phase, IDB transaction abort, and localStorage write failure. No restore button until all pass.
+
+
+### Large archive preview memory guard — 2026-11-29
+
+- The file picker now asks before reading backups larger than 30 MiB. Declining stops before File.text() allocates the file contents.
+- Automated test covers a 31 MiB archive and confirms no read occurs after decline. This is not a hard cap; real-device memory behavior remains open.
