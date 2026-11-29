@@ -100,6 +100,13 @@ const backup={
     assert.equal(adapter.inspect().snapshots.length,0);
   }
   {
+    const adapter=makeAdapter();
+    await adapter.recovery.saveSnapshot(adapter.inspect().live);
+    await adapter.recovery.writeJournal({version:1,state:'recovery-required',snapshotId:'snap-1'});
+    await assert.rejects(()=>create(adapter).restore(backup),/recovery journal already exists/);
+    assert.equal(adapter.inspect().liveWriteCount,0,'A new restore must not start while a recovery journal is pending');
+  }
+  {
     const adapter=makeAdapter({quotaFail:true});
     await assert.rejects(()=>create(adapter).restore(backup),/quota preflight failed/);
     assert.equal(adapter.inspect().liveWriteCount,0);
