@@ -19,7 +19,9 @@
   compareButton.type='button';compareButton.disabled=true;compareButton.textContent='مقایسه با اطلاعات فعلی این مرورگر';
   const preview=document.createElement('pre');
   preview.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0 0';
-  panel.appendChild(heading);panel.appendChild(explanation);panel.appendChild(input);panel.appendChild(status);panel.appendChild(compareButton);panel.appendChild(preview);
+  const planButton=document.createElement('button');
+  planButton.type='button';planButton.disabled=true;planButton.textContent='پیش‌نمایش اثر بازیابی (بدون اجرا)';
+  panel.appendChild(heading);panel.appendChild(explanation);panel.appendChild(input);panel.appendChild(status);panel.appendChild(compareButton);panel.appendChild(planButton);panel.appendChild(preview);
   trigger.parentNode.appendChild(panel);
 
   const PROFILE_FIELDS=['lunaName','lunaLook','lunaPersonality','leoName','leoLook','leoPersonality','style'];
@@ -133,11 +135,29 @@
     const imageBytes=backup.data.images.reduce((sum,img)=>sum+img.dataUrl.length,0);
     return {episodes:ids.length,images:backup.data.images.length,hasProfile:backup.data.characterProfile!==null,duplicateEpisodeIds:[...new Set(duplicates)],imageBytes,createdAt:typeof backup.createdAt==='string'?backup.createdAt:'نامشخص',source:typeof backup.source?.origin==='string'?backup.source.origin:'نامشخص'};
   }
-  const api={canonical,inspectBackup,compareSnapshot,readCurrentState};
+  function buildReplacePlan(backup,current){
+    const episodeIds=backup.data.episodes.map(x=>String(x.id));
+    const duplicateEpisodeIds=[...new Set(episodeIds.filter((id,index)=>episodeIds.indexOf(id)!==index))];
+    const sourceIds=backup.data.images.filter(x=>x.sourceId!==undefined).map(x=>String(x.sourceId));
+    const duplicateImageSourceIds=[...new Set(sourceIds.filter((id,index)=>sourceIds.indexOf(id)!==index))];
+    const blockers=[];
+    if(duplicateEpisodeIds.length)blockers.push('شناسه قسمت تکراری در فایل: '+duplicateEpisodeIds.join(', '));
+    if(duplicateImageSourceIds.length)blockers.push('شناسه مبدأ تصویر تکراری در فایل: '+duplicateImageSourceIds.join(', '));
+    return {
+      mode:'replace-only',canProceed:blockers.length===0,blockers,
+      current:{profilePresent:current.profile!==null,episodes:current.episodes.length,images:current.imageCount},
+      incoming:{profilePresent:backup.data.characterProfile!==null,episodes:backup.data.episodes.length,images:backup.data.images.length},
+      actions:{profile:backup.data.characterProfile===null?'clear':'replace',episodes:'replace-all',images:'replace-all'},
+      imageIdPolicy:'new-auto-increment-keys',
+      imagesWithoutSourceId:backup.data.images.filter(x=>x.sourceId===undefined).length,
+      requirements:['verified-pre-restore-backup','quota-preflight','single-indexeddb-image-transaction','localstorage-compensation','durable-restore-journal','startup-recovery']
+    };
+  }
+  const api={canonical,inspectBackup,compareSnapshot,readCurrentState,buildReplacePlan};
   window.LunaBackupPreview=api;
   let selectedBackup=null;
   input.addEventListener('change',async()=>{
-    selectedBackup=null;compareButton.disabled=true;preview.textContent='';
+    selectedBackup=null;compareButton.disabled=true;planButton.disabled=true;preview.textContent='';
     const file=input.files&&input.files[0];
     if(!file){status.textContent='فایلی انتخاب نشده است.';return;}
     if(Number(file.size)>30*1024*1024&&typeof window.confirm==='function'&&!window.confirm('حجم فایل بیش از ۳۰ مگابایت است. خواندن و بررسی آن ممکن است حافظه گوشی را مصرف کند. ادامه می‌دهی؟')){status.textContent='بررسی فایل بزرگ لغو شد؛ هیچ داده‌ای خوانده یا تغییر داده نشد.';return;}
@@ -146,7 +166,7 @@
       const raw=await file.text();
       const backup=JSON.parse(raw);
       const result=await inspectBackup(backup);
-      selectedBackup=backup;compareButton.disabled=false;
+      selectedBackup=backup;compareButton.disabled=false;planButton.disabled=false;
       const lines=[
         'اعتبار فایل: تأیید شد (SHA-256)',
         'تاریخ پشتیبان: '+result.createdAt,
@@ -190,5 +210,27 @@
       status.textContent='مقایسه انجام شد؛ اطلاعات مرورگر فقط خوانده شد و تغییری نکرد.';
     }catch(error){status.textContent='مقایسه انجام نشد: '+(error&&error.message?error.message:String(error));}
     finally{compareButton.disabled=false;}
+  });
+  planButton.addEventListener('click',async()=>{
+    if(!selectedBackup)return;
+    planButton.disabled=true;status.textContent='در حال محاسبه پیش‌نمایش اثر بازیابی…';
+    try{
+      const current=await readCurrentState();
+      const plan=buildReplacePlan(selectedBackup,current);
+      const lines=[
+        'پیش‌نمایش اثر بازیابی — حالت جایگزینی کامل',
+        'پروفایل فعلی: '+(plan.current.profilePresent?'وجود دارد':'خالی')+' ← '+(plan.incoming.profilePresent?'جایگزین می‌شود':'پاک می‌شود'),
+        'قسمت‌ها: '+plan.current.episodes+' فعلی ← '+plan.incoming.episodes+' ورودی (جایگزینی کامل)',
+        'تصاویر: '+plan.current.images+' فعلی ← '+plan.incoming.images+' ورودی (جایگزینی کامل)',
+        'شناسه تصاویر واردشده: کلیدهای جدید خودکار IndexedDB؛ شناسه‌های قدیمی دوباره استفاده نمی‌شوند.',
+        'پیش‌نیازهای ایمنی: پشتیبان قبل از بازیابی، بررسی سهمیه، تراکنش اتمی تصاویر، جبران localStorage، دفتر ثبت پایدار و بازیابی پس از راه‌اندازی مجدد.',
+        'وضعیت طرح: '+(plan.canProceed?'از نظر شناسه‌های تکراری مانعی شناسایی نشد':'مسدود؛ ابتدا موارد زیر باید اصلاح شوند.'),
+        ...(plan.blockers.length?plan.blockers.map(x=>'مانع: '+x):[]),
+        'این گزارش فقط محاسبه است؛ هیچ داده‌ای حذف، جایگزین یا بازیابی نشده است.'
+      ];
+      preview.textContent+='\\n\\n'+lines.join('\\n');
+      status.textContent=plan.canProceed?'پیش‌نمایش اثر محاسبه شد؛ این مرحله هیچ تغییری در داده‌ها نمی‌دهد.':'طرح بازیابی به دلیل تعارض شناسه‌ها مسدود شد؛ داده‌ها تغییر نکردند.';
+    }catch(error){status.textContent='پیش‌نمایش اثر ناموفق بود: '+(error&&error.message?error.message:String(error));}
+    finally{planButton.disabled=false;}
   });
 })();
