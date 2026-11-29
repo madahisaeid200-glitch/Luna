@@ -10,7 +10,7 @@ const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
 const exporter = scripts.at(-1);
 assert.ok(exporter.includes("downloadFullBackup"), 'Full-backup exporter script must be present');
 
-function makeIndexedDB({ rows = [], mode = 'populated' } = {}) {
+function makeIndexedDB({ rows = [], mode = 'populated', metrics = { getAllCalls: 0 } } = {}) {
   const db = {
     objectStoreNames: { contains: name => mode !== 'absent' && name === 'images' },
     close() { this.closed = true; },
@@ -19,12 +19,31 @@ function makeIndexedDB({ rows = [], mode = 'populated' } = {}) {
         objectStore() {
           return {
             getAll() {
+              metrics.getAllCalls++;
               const request = {};
               queueMicrotask(() => {
                 request.result = rows;
                 request.onsuccess?.();
                 queueMicrotask(() => tx.oncomplete?.());
               });
+              return request;
+            },
+            openCursor() {
+              const request = {};
+              const step = index => queueMicrotask(() => {
+                if (index >= rows.length) {
+                  request.result = null;
+                  request.onsuccess?.();
+                  queueMicrotask(() => tx.oncomplete?.());
+                  return;
+                }
+                request.result = {
+                  value: rows[index],
+                  continue() { step(index + 1); }
+                };
+                request.onsuccess?.();
+              });
+              step(0);
               return request;
             }
           };
@@ -49,7 +68,7 @@ function makeIndexedDB({ rows = [], mode = 'populated' } = {}) {
   };
 }
 
-async function runExport({ profile, episodes, rows = [], dbMode = 'populated' } = {}) {
+async function runExport({ profile, episodes, rows = [], dbMode = 'populated', confirmResult = true } = {}) {
   let handler;
   let downloadedBlob = null;
   let downloadAnchor = null;
@@ -71,7 +90,7 @@ async function runExport({ profile, episodes, rows = [], dbMode = 'populated' } 
   store.set('lunaAiEndpoint', 'https://private-worker.example');
   store.set('lunaDiagnostics', JSON.stringify([{ secretDiagnostic: 'must-not-export' }]));
 
-  const indexedDB = makeIndexedDB({ rows, mode: dbMode });
+  const metrics = { getAllCalls: 0, confirmCalls: 0 };\n  const indexedDB = makeIndexedDB({ rows, mode: dbMode, metrics });
   const document = {
     getElementById(id) {
       if (id === 'downloadFullBackup') return button;
@@ -96,7 +115,7 @@ async function runExport({ profile, episodes, rows = [], dbMode = 'populated' } 
   };
   const context = {
     document,
-    window: { crypto: webcrypto, TextEncoder, indexedDB, confirm: () => true },
+    window: { crypto: webcrypto, TextEncoder, indexedDB, confirm: () => { metrics.confirmCalls++; return confirmResult; } },
     indexedDB,
     crypto: webcrypto,
     TextEncoder,
@@ -119,7 +138,7 @@ async function runExport({ profile, episodes, rows = [], dbMode = 'populated' } 
   assert.equal(typeof handler, 'function', 'Backup button must have a click handler');
   await handler();
   const json = downloadedBlob ? await downloadedBlob.text() : null;
-  return { backup: json ? JSON.parse(json) : null, raw: json, status: status.textContent, downloaded: !!downloadedBlob, anchor: downloadAnchor, appendedAnchor, removedAnchor, revokedUrl };
+  return { backup: json ? JSON.parse(json) : null, raw: json, status: status.textContent, downloaded: !!downloadedBlob, anchor: downloadAnchor, appendedAnchor, removedAnchor, revokedUrl, metrics };
 }
 
 function canonical(value) {
@@ -176,6 +195,15 @@ function canonical(value) {
   assert.equal(empty.backup.counts.images, 0);
   assert.equal(empty.backup.data.characterProfile, null);
 
+  const oversized = await runExport({
+    profile, episodes,
+    rows: [{ id: 99, dataUrl: 'data:image/png;base64,' + 'A'.repeat(31 * 1024 * 1024), meta: {}, createdAt: '2026-11-29T00:00:00.000Z' }],
+    confirmResult: false
+  });
+  assert.equal(oversized.downloaded, false, 'Oversized backup must stop when the user declines');
+  assert.equal(oversized.metrics.confirmCalls, 1, 'Large-backup warning must appear');
+  assert.equal(oversized.metrics.getAllCalls, 0, 'Preflight must warn before loading all image records into memory');
+
   const malformedEpisodes = await runExport({
     episodes: [{ ...episodes[0], unexpectedSecret: 'reject-me' }],
     dbMode: 'absent'
@@ -192,7 +220,7 @@ function canonical(value) {
   console.log('BACKUP_EXPORT: PASS (populated data, empty project, seed fallback)');
   console.log('BACKUP_INTEGRITY: PASS (independent SHA-256 recomputation)');
   console.log('BACKUP_PRIVACY: PASS (session token, Worker endpoint, diagnostics excluded)');
-  console.log('BACKUP_FAIL_CLOSED: PASS (unknown episode field and malformed image rejected)');
+  console.log('BACKUP_FAIL_CLOSED: PASS (unknown episode field and malformed image rejected)');\n  console.log('BACKUP_PREFLIGHT: PASS (large export warned before getAll payload allocation)');
 })().catch(error => {
   console.error('BACKUP_EXPORT_TEST_FAILED:', error);
   process.exitCode = 1;
