@@ -351,3 +351,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - CI caught two test-harness DOM mock gaps during development; both were corrected. The product preview code passed syntax validation and its regression suite on the latest run.
 - Latest known branch head for this implementation before this ledger update: `20f5a1dc5ec3bd0bd0f17d1353faf234f536128f`. Static/QA, production auth, and preview auth checks completed successfully on that commit; Cloudflare binding audit had one duplicate check-run still in progress at the last poll.
 - PR #37 remains draft and unmerged. The actual restore engine is still not implemented: live-data conflict inspection, verified pre-restore snapshot, transactional IndexedDB writes, rollback, quota-failure handling, and cross-browser recovery remain required. Real Android file selection and downloaded-file inspection are also still unverified.
+
+
+### 2026-11-29 — Read-only comparison with current browser data
+
+- Added a second step to the backup preview: after SHA-256/schema validation, the user can compare the archive with the currently open browser's saved character profile, episode IDs, and IndexedDB image count/IDs.
+- The comparison reports profile difference, shared/backup-only/current-only episode IDs, duplicate IDs in current browser storage, source-ID overlap for images, and backup images lacking a source ID.
+- If the dashboard episode key is absent or null, the comparison mirrors the dashboard's three bundled seed IDs (1, 2, 3). IndexedDB reads are readonly; an absent database is not persisted.
+- Added regression assertions for profile difference, episode ID intersections and differences, duplicate current IDs, and image source-ID overlap. The existing CI step already executes this test file.
+- No restore/import/write path was added. This remains a dry-run comparison; same IDs do not establish byte-for-byte record equality. Actual restore still needs a recoverable cross-store transaction/journal strategy, quota and rollback tests, and real-device acceptance.
