@@ -54,7 +54,15 @@
       running=true;ui.retry.disabled=true;ui.retry.style.display='none';
       ui.message.textContent='در حال بررسی گزارش بازیابی و حفاظت از اطلاعات این مرورگر…';
       try{
-        const result=await engine.recover();
+        let result;
+        const lockApi=win.navigator&&win.navigator.locks;
+        if(!lockApi||typeof lockApi.request!=='function'){
+          const journal=await win.LunaRestoreAdapter.readStartupJournal();
+          if(journal)throw new Error('این مرورگر قفل بین‌زبانه‌ای ندارد و گزارش بازیابی نیمه‌تمام وجود دارد؛ برای جلوگیری از نوشتن هم‌زمان، صفحه مسدود می‌ماند.');
+          result={status:'ready',action:'none'};
+        }else{
+          result=await engine.recover();
+        }
         if(!result||result.status!=='ready')throw new Error('وضعیت بازیابی قابل تأیید نیست؛ دسترسی به صفحه مسدود باقی می‌ماند.');
         if(result.action==='rolled-back'){
           ui.message.textContent='یک عملیات نیمه‌تمام شناسایی و اطلاعات قبلی با موفقیت بازگردانی شد. صفحه اکنون برای بارگذاری دوباره آماده می‌شود…';
