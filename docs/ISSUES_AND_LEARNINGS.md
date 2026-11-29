@@ -124,3 +124,12 @@ Design a non-destructive backup/export specification and tests first. Do not mod
 - The output is versioned JSON with SHA-256 integrity metadata; the digest uses recursively sorted object keys.
 - The access token is never read. Diagnostics and Worker endpoint are excluded by default.
 - **Status remains OPEN.** Code review and static/runtime checks are still pending; no claim of successful real-data backup is made.
+
+
+## LUNA-001 — restore preview checkpoint (2026-11-29)
+
+- The browser-local backup export now has an adjacent **validation-only** file picker and preview. It checks schema version, required data shapes, counts, canonicalization metadata, and SHA-256 before showing archive metadata and duplicate episode IDs.
+- The preview is intentionally non-destructive: no file upload, no evaluation of imported text, and no localStorage/IndexedDB writes.
+- Automated regression tests cover valid and tampered digests, malformed image payloads, unsupported versions, duplicate episode IDs, and the no-write preview behavior.
+- **Still open:** real Android file-picker/download verification; comparison with live browser records; verified pre-restore snapshot; merge/replace semantics; atomic IndexedDB import; rollback and quota-failure behavior; cross-profile/device recovery.
+- Do not mark LUNA-001 resolved or merge the backup PR until the real-device export checks and restore acceptance matrix are complete.
