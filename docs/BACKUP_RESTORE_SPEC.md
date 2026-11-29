@@ -261,3 +261,11 @@ The comparison step is not authorization to write. The first restore implementat
 - Added the committed-journal path and verified that recovery finalizes cleanup without rolling back committed data.
 - CI runs #554 (push) and #555 (pull request) passed all four jobs at code head `14081385db34950a9b8d767fcb5aec271203275e`.
 - These tests exercise the real adapter/coordinator contract against a deterministic IndexedDB shim; they are not a substitute for Android Chrome or real-device quota/interruption testing.
+
+
+### Memory-safe quota preflight review — 2026-11-29
+
+- Replaced whole-object `JSON.stringify(snapshot)` / `JSON.stringify(backup.data)` sizing with incremental UTF-8 byte counting.
+- Image data URLs are counted directly, without constructing a second full JSON string or a second encoded byte buffer containing the entire image library. Profile, episode and per-image metadata JSON are still measured.
+- The reserve retains a 35% overhead margin plus 1 MiB. Missing quota APIs or insufficient headroom continue to fail closed before the snapshot or live writes.
+- Added a 2 MiB image-payload regression test that asserts the preflight does not stringify the whole backup object or image array.
