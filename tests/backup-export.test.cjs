@@ -116,7 +116,7 @@ async function runExport({ profile, episodes, rows = [], dbMode = 'populated', c
   };
   const context = {
     document,
-    window: { crypto: webcrypto, TextEncoder, indexedDB, confirm: () => { metrics.confirmCalls++; return confirmResult; } },
+    window: { crypto: webcrypto, TextEncoder, indexedDB, LunaRestoreStartupReady: Promise.resolve({ status: 'ready' }), confirm: () => { metrics.confirmCalls++; return confirmResult; } },
     indexedDB,
     crypto: webcrypto,
     TextEncoder,
