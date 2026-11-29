@@ -62,13 +62,21 @@
   }
   function makeLock(){
     return {runExclusive(callback){
-      if(!navigator.locks||typeof navigator.locks.request!=='function')return Promise.reject(new Error('This browser does not support Web Locks; restore and recovery are disabled to prevent concurrent writes.'));
-      return navigator.locks.request('luna-restore-operation-v1',{mode:'exclusive'},callback);
+      const lockApi=root.navigator&&root.navigator.locks;
+      if(!lockApi||typeof lockApi.request!=='function')return Promise.reject(new Error('This browser does not support Web Locks; restore and recovery are disabled to prevent concurrent writes.'));
+      return lockApi.request('luna-restore-operation-v1',{mode:'exclusive'},callback);
     }};
   }
   function create(){
     if(!root||!root.indexedDB||!root.localStorage)throw new Error('Browser storage is unavailable.');
     const lock=makeLock();
+    async function withAppWrite(callback){
+      if(typeof callback!=='function')throw new TypeError('A managed-write callback is required.');
+      const lockApi=root.navigator&&root.navigator.locks;
+      // Without Web Locks, restore/recovery is disabled; normal app writes remain available.
+      if(!lockApi||typeof lockApi.request!=='function')return callback();
+      return lockApi.request('luna-restore-operation-v1',{mode:'exclusive'},callback);
+    }
     const live={
       async readSnapshot(){
         const profileRaw=localStorage.getItem(PROFILE_KEY);
@@ -170,8 +178,9 @@
     }
     const quota={
       async preflight({snapshot,backup}){
-        if(!navigator.storage||typeof navigator.storage.estimate!=='function')throw new Error('Storage quota estimate is unavailable; restore is blocked before any write.');
-        const estimate=await navigator.storage.estimate();
+        const storageApi=root.navigator&&root.navigator.storage;
+        if(!storageApi||typeof storageApi.estimate!=='function')throw new Error('Storage quota estimate is unavailable; restore is blocked before any write.');
+        const estimate=await storageApi.estimate();
         if(!Number.isFinite(estimate.quota)||!Number.isFinite(estimate.usage))throw new Error('Browser returned no reliable storage quota; restore is blocked.');
         // Count image data URLs without JSON.stringify/UTF-8 allocating a second copy of the full image library.
         const snapshotSize=snapshotBytes(snapshot);
@@ -186,7 +195,7 @@
       if(!root.LunaBackupPreview||typeof root.LunaBackupPreview.inspectBackup!=='function')throw new Error('Backup validator is unavailable; restore is blocked.');
       await root.LunaBackupPreview.inspectBackup(backup);
     }
-    return {lock,live,recovery,quota,validateBackup,readStartupJournal:recovery.readJournal};
+    return {lock,live,recovery,quota,validateBackup,withAppWrite,readStartupJournal:recovery.readJournal};
   }
   const api={create,openRecoveryDb,openImageDb};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
