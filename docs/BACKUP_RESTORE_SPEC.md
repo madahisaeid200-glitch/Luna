@@ -205,3 +205,10 @@ The comparison step is not authorization to write. The first restore implementat
 - Before calling File.text(), the preview checks the selected file's reported size. Files larger than 30 MiB require an explicit confirmation; declining exits before allocating/reading the file contents.
 - This mirrors the export-side warning but is not a hard memory cap. Accepted large files still require real-device memory testing, and browsers may report file size differently or have lower practical limits.
 - Regression coverage asserts that declining a 31 MiB file does not call its text() method.
+
+
+### Read-only comparison memory safeguard — 2026-11-29
+
+- The live-browser comparison now scans the IndexedDB image store with `openCursor()` and retains only record IDs/counts. It no longer calls `getAll()` or materializes image data URLs just to compare an archive.
+- This avoids a second full image-library allocation during comparison, which matters on mobile browsers.
+- A regression test fails if the comparison path calls `getAll()`, and verifies that only IDs/counts are returned.
