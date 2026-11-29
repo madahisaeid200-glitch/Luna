@@ -338,6 +338,11 @@ jobs:
       - name: Test full browser backup export and integrity
         run: node tests/backup-export.test.cjs
 
+      - name: Test non-destructive backup restore preview
+        run: |
+          node --check backup-restore-preview.js
+          node tests/backup-restore-preview.test.cjs
+
 
   preview-worker-auth-smoke:
     name: Preview Worker health and auth (no AI quota)
