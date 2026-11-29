@@ -447,3 +447,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added regression tests for both branches. This does not enable restore or recovery in browsers without Web Locks.
 - Commits: adapter `676f9eb0749544e2842e0b9001df187f41d23f60`, startup gate `4c4d6b1224b579a12acf6d7fcbe089aac84bfd51`, tests `621ca44cc3700ca504b9ff7bbea8efddb65f4814`.
 - The latest head has no reported GitHub Actions run yet; do not mark CI green until a run is observed. PR #37 remains open, draft, and unmerged.
+
+
+### 2026-11-29 — Hard startup barrier and shared managed-write lock
+
+- Corrected a critical startup race: the gate now exposes `window.LunaRestoreStartupReady`; both Dashboard and Producer run their application initialization inside one async bootstrap and await a `ready` recovery result before reading managed state. A blocked/reload-required result does not initialize the app.
+- Added adapter `withAppWrite(callback)`, using the same exclusive `luna-restore-operation-v1` Web Lock as restore/recovery. Routed Producer profile save/reset, Producer episode save, Dashboard episode save/reset, and IndexedDB image-library writes through this lock. Dashboard episode IDs are computed from current storage inside the lock.
+- Extended regression tests to check the awaited boot barrier, each managed write path, shared lock name/mode, and ordinary-write behavior when Web Locks are unavailable (restore remains disabled in that case).
+- GitHub Actions run #594 exposed an outdated workflow assertion expecting at least five inline scripts after the intentional consolidation to one gated script. Updated the workflow assertion; the next run is #596 and was queued at this checkpoint. Do not claim the current head green until all four jobs finish successfully.
+- The previous known green run #576 was for older commit `d3efe89a60bed061da994f72c511c33eca39741b`; it does not validate these new changes.
+- PR #37 remains open, draft, and unmerged. Main was not changed. No restore/import UI exists; no live user data was modified.
+- Remaining: verify CI; add stale-tab/version handshake before future restore activation; run real browser/Android download, digest, IndexedDB transaction/quota and interruption tests; verify recovery across a separate browser profile/device. Do not enable destructive restore or merge yet.
