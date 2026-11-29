@@ -198,3 +198,10 @@ The comparison step is not authorization to write. The first restore implementat
 - No merge mode, partial import, silent conflict resolution, automatic overwrite, or restore of diagnostics/Worker secrets.
 - No claim of atomic cross-store transactions. The journal protocol provides crash recovery/compensation; it must be tested under forced tab close, transaction abort, quota failure, and localStorage write failure.
 - No production restore button until the recovery snapshot, journal recovery on both pages, image transaction, and rollback acceptance tests are implemented and pass on real browsers/devices.
+
+
+### Large-file preview memory preflight — 2026-11-29
+
+- Before calling File.text(), the preview checks the selected file's reported size. Files larger than 30 MiB require an explicit confirmation; declining exits before allocating/reading the file contents.
+- This mirrors the export-side warning but is not a hard memory cap. Accepted large files still require real-device memory testing, and browsers may report file size differently or have lower practical limits.
+- Regression coverage asserts that declining a 31 MiB file does not call its text() method.
