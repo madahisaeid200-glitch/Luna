@@ -64,7 +64,7 @@
     validateImages(backup.data.images);
     if(!backup.integrity||backup.integrity.algorithm!=='SHA-256'||backup.integrity.canonicalization!=='recursive-sorted-object-keys-v1'||typeof backup.integrity.payloadDigest!=='string'||! /^[a-f0-9]{64}$/i.test(backup.integrity.payloadDigest))throw new Error('اطلاعات کنترل سلامت SHA-256 معتبر نیست.');
     if(!window.crypto||!crypto.subtle||!window.TextEncoder)throw new Error('قابلیت SHA-256 در این مرورگر در دسترس نیست.');
-    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(backup.data)))).map(x=>x.toString(16).padStart(2,'0')).join('');
+    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(backup.data))))).map(x=>x.toString(16).padStart(2,'0')).join('');
     if(digest.toLowerCase()!==backup.integrity.payloadDigest.toLowerCase())throw new Error('امضای SHA-256 مطابقت ندارد؛ فایل تغییر کرده یا آسیب دیده است.');
     if(!backup.counts||backup.counts.episodes!==backup.data.episodes.length||backup.counts.images!==backup.data.images.length)throw new Error('تعداد قسمت‌ها یا تصاویر با محتوای فایل مطابقت ندارد.');
     const ids=backup.data.episodes.map(x=>String(x.id));
