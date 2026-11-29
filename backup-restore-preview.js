@@ -15,9 +15,11 @@
   input.type='file';input.accept='.json,application/json';input.setAttribute('aria-label','انتخاب فایل پشتیبان LUNA');
   const status=document.createElement('p');
   status.setAttribute('role','status');status.textContent='هنوز فایلی انتخاب نشده است.';
+  const compareButton=document.createElement('button');
+  compareButton.type='button';compareButton.disabled=true;compareButton.textContent='مقایسه با اطلاعات فعلی این مرورگر';
   const preview=document.createElement('pre');
   preview.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;margin:8px 0 0';
-  panel.appendChild(heading);panel.appendChild(explanation);panel.appendChild(input);panel.appendChild(status);panel.appendChild(preview);
+  panel.appendChild(heading);panel.appendChild(explanation);panel.appendChild(input);panel.appendChild(status);panel.appendChild(compareButton);panel.appendChild(preview);
   trigger.parentNode.appendChild(panel);
 
   const PROFILE_FIELDS=['lunaName','lunaLook','lunaPersonality','leoName','leoLook','leoPersonality','style'];
@@ -53,6 +55,55 @@
       if(img.sourceId!==undefined&&!(typeof img.sourceId==='string'||typeof img.sourceId==='number'))throw new Error('شناسه منبع تصویر شماره '+(i+1)+' معتبر نیست.');
     }
   }
+  function compareSnapshot(backup,current){
+    const backupEpisodeIds=backup.data.episodes.map(x=>String(x.id));
+    const currentEpisodeIds=current.episodes.map(x=>String(x.id));
+    const backupSet=new Set(backupEpisodeIds),currentSet=new Set(currentEpisodeIds);
+    const backupImageIds=backup.data.images.map(x=>x.sourceId).filter(x=>x!==undefined).map(String);
+    const currentImageIds=new Set(current.imageIds.map(String));
+    return {
+      currentEpisodes:currentEpisodeIds.length,
+      currentImages:current.imageCount,
+      currentProfilePresent:current.profile!==null,
+      profileDiffers:canonical(backup.data.characterProfile)!==canonical(current.profile),
+      episodeIdsInBoth:[...backupSet].filter(x=>currentSet.has(x)),
+      episodeIdsOnlyInBackup:[...backupSet].filter(x=>!currentSet.has(x)),
+      episodeIdsOnlyInCurrent:[...currentSet].filter(x=>!backupSet.has(x)),
+      duplicateCurrentEpisodeIds:[...new Set(currentEpisodeIds.filter((id,i)=>currentEpisodeIds.indexOf(id)!==i))],
+      imageSourceIdsInBoth:[...new Set(backupImageIds.filter(id=>currentImageIds.has(id)))],
+      backupImagesWithoutSourceId:backup.data.images.filter(x=>x.sourceId===undefined).length
+    };
+  }
+  function readCurrentImages(){
+    return new Promise((resolve,reject)=>{
+      if(!('indexedDB' in window)){reject(new Error('IndexedDB در این مرورگر در دسترس نیست.'));return;}
+      let req,absent=false,settled=false;
+      const finish=(error,value)=>{if(settled)return;settled=true;if(error)reject(error);else resolve(value);};
+      try{req=indexedDB.open('luna-image-library',1);}catch(error){finish(error);return;}
+      req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images')){absent=true;req.transaction.abort();}};
+      req.onerror=()=>{if(absent)finish(null,{imageCount:0,imageIds:[]});else finish(req.error||new Error('خواندن کتابخانه تصاویر ناموفق بود.'));};
+      req.onblocked=()=>finish(new Error('کتابخانه تصاویر در تب دیگری قفل شده است.'));
+      req.onsuccess=()=>{
+        const db=req.result;
+        if(settled){db.close();return;}
+        if(!db.objectStoreNames.contains('images')){db.close();finish(new Error('فروشگاه تصاویر پیدا نشد.'));return;}
+        let tx;
+        try{tx=db.transaction('images','readonly');}catch(error){db.close();finish(error);return;}
+        const get=tx.objectStore('images').getAll();
+        get.onsuccess=()=>{const rows=get.result||[];finish(null,{imageCount:rows.length,imageIds:rows.map(row=>row.id).filter(x=>x!==undefined)});};
+        get.onerror=()=>{db.close();finish(get.error||new Error('خواندن تصاویر ناموفق بود.'));};
+        tx.oncomplete=()=>db.close();tx.onabort=()=>{db.close();finish(tx.error||new Error('خواندن تصاویر لغو شد.'));};
+      };
+    });
+  }
+  async function readCurrentState(){
+    let profile=null,episodes;
+    try{const raw=localStorage.getItem('lunaCharacterProfile');profile=raw===null?null:JSON.parse(raw);}catch(error){throw new Error('پروفایل فعلی قابل خواندن نیست: '+error.message);}
+    try{const raw=localStorage.getItem('lunaEpisodes');episodes=raw===null?[]:JSON.parse(raw);}catch(error){throw new Error('فهرست قسمت‌های فعلی قابل خواندن نیست: '+error.message);}
+    if(!Array.isArray(episodes))throw new Error('ساختار قسمت‌های فعلی معتبر نیست.');
+    const images=await readCurrentImages();
+    return {profile,episodes,imageCount:images.imageCount,imageIds:images.imageIds};
+  }
   async function inspectBackup(backup){
     if(!backup||typeof backup!=='object'||Array.isArray(backup))throw new Error('ساختار فایل JSON معتبر نیست.');
     if(backup.format!=='luna-browser-backup'||backup.schemaVersion!==1)throw new Error('این فایل، نسخه پشتیبان پشتیبانی‌شده LUNA (نسخه ۱) نیست.');
@@ -72,10 +123,11 @@
     const imageBytes=backup.data.images.reduce((sum,img)=>sum+img.dataUrl.length,0);
     return {episodes:ids.length,images:backup.data.images.length,hasProfile:backup.data.characterProfile!==null,duplicateEpisodeIds:[...new Set(duplicates)],imageBytes,createdAt:typeof backup.createdAt==='string'?backup.createdAt:'نامشخص',source:typeof backup.source?.origin==='string'?backup.source.origin:'نامشخص'};
   }
-  const api={canonical,inspectBackup};
+  const api={canonical,inspectBackup,compareSnapshot};
   window.LunaBackupPreview=api;
+  let selectedBackup=null;
   input.addEventListener('change',async()=>{
-    preview.textContent='';
+    selectedBackup=null;compareButton.disabled=true;preview.textContent='';
     const file=input.files&&input.files[0];
     if(!file){status.textContent='فایلی انتخاب نشده است.';return;}
     status.textContent='در حال خواندن و بررسی فایل…';
@@ -83,6 +135,7 @@
       const raw=await file.text();
       const backup=JSON.parse(raw);
       const result=await inspectBackup(backup);
+      selectedBackup=backup;compareButton.disabled=false;
       const lines=[
         'اعتبار فایل: تأیید شد (SHA-256)',
         'تاریخ پشتیبان: '+result.createdAt,
@@ -100,5 +153,31 @@
     }catch(error){
       status.textContent='بررسی فایل ناموفق بود: '+(error&&error.message?error.message:String(error));
     }
+  });
+  compareButton.addEventListener('click',async()=>{
+    if(!selectedBackup)return;
+    compareButton.disabled=true;status.textContent='در حال خواندن فقط-خواندنی اطلاعات فعلی مرورگر…';
+    try{
+      const current=await readCurrentState();
+      const diff=compareSnapshot(selectedBackup,current);
+      const lines=[
+        'مقایسه فقط-خواندنی با مرورگر فعلی',
+        'قسمت‌های فعلی ذخیره‌شده: '+diff.currentEpisodes,
+        'تصاویر فعلی: '+diff.currentImages,
+        'پروفایل فعلی: '+(diff.currentProfilePresent?'وجود دارد':'خالی'),
+        'پروفایل با فایل متفاوت است: '+(diff.profileDiffers?'بله':'خیر'),
+        'شناسه قسمت‌های مشترک: '+(diff.episodeIdsInBoth.join(', ')||'ندارد'),
+        'شناسه‌های فقط در فایل: '+(diff.episodeIdsOnlyInBackup.join(', ')||'ندارد'),
+        'شناسه‌های فقط در مرورگر: '+(diff.episodeIdsOnlyInCurrent.join(', ')||'ندارد'),
+        'شناسه‌های تکراری در مرورگر: '+(diff.duplicateCurrentEpisodeIds.join(', ')||'ندارد'),
+        'شناسه تصاویر مشترک با فایل: '+diff.imageSourceIdsInBoth.length,
+        'تصاویر فایل بدون شناسه مبدأ: '+diff.backupImagesWithoutSourceId,
+        '',
+        'هیچ داده‌ای تغییر نکرده است؛ این گزارش اجازه یا اجرای بازیابی نیست.'
+      ];
+      preview.textContent+='\\n\\n'+lines.join('\\n');
+      status.textContent='مقایسه انجام شد؛ اطلاعات مرورگر فقط خوانده شد و تغییری نکرد.';
+    }catch(error){status.textContent='مقایسه انجام نشد: '+(error&&error.message?error.message:String(error));}
+    finally{compareButton.disabled=false;}
   });
 })();
