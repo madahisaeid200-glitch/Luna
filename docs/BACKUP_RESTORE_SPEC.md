@@ -222,3 +222,13 @@ The comparison step is not authorization to write. The first restore implementat
 - The button only computes and displays a plan. It does not clear, add, replace, import, or write any profile, episode, image, journal, or backup data.
 - Regression tests cover duplicate-ID blockers, the fresh-key policy, required recovery dependencies, and readable line breaks in the plan report.
 - This is not a restore implementation and does not prove the plan can be committed safely. All design-gate requirements in Section 13 remain mandatory.
+
+
+## 14. Journaled restore coordinator core — 2026-11-29
+
+- Added `restore-engine-core.js`, a browser-independent coordinator that defines the replace-only restore and startup-recovery protocol against explicit storage adapters.
+- Restore validates the archive, rejects duplicate episode and image source IDs, captures the live profile/episode raw values and full image rows, runs quota preflight, persists the snapshot, and reads it back for exact verification before writing a journal or touching live data.
+- The coordinator persists `prepared` then `applying`, replaces images through one adapter transaction, updates the two localStorage raw values, verifies the resulting state (ignoring newly generated IndexedDB primary keys for imported images), then marks `committed`.
+- Any failure after the journal is written triggers compensating rollback and exact snapshot verification. If rollback cannot be verified, the coordinator retains a `recovery-required` journal and refuses another restore. Startup recovery rolls back `prepared`, `applying`, `rolling-back`, or `recovery-required` states; `committed` journals are finalized without rollback.
+- Added `tests/restore-engine-core.test.cjs` and CI checks for successful commit, localStorage write failure and verified rollback, retained recovery-required state on rollback failure, snapshot read-back failure before live writes, quota preflight failure, duplicate-ID rejection, pending-journal blocking, interrupted-startup rollback, and committed-journal cleanup.
+- **Integration boundary:** this is the tested coordinator core only. No IndexedDB recovery-database adapter exists yet; the module is not loaded by Producer or Dashboard; startup gating, cross-tab exclusion, real quota accounting, and browser/device crash tests are not implemented. Therefore no user-facing restore execution control is enabled and this does not constitute end-to-end restore readiness.
