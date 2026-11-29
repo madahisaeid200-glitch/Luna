@@ -55,6 +55,8 @@
       return {status:'ready',action:'rolled-back'};
     }
     async function restore(backup){
+      const pendingJournal=await adapter.recovery.readJournal();
+      if(pendingJournal)throw new Error('A recovery journal already exists; run startup recovery before another restore.');
       await adapter.validateBackup(backup);
       assertNoDuplicateIds(backup);
       const snapshot=await adapter.live.readSnapshot();
