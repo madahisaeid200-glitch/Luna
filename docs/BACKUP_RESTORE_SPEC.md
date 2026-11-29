@@ -286,3 +286,12 @@ The comparison step is not authorization to write. The first restore implementat
 - If any journal exists, startup remains blocked: the browser cannot safely acquire the required cross-tab exclusion to finalize or roll back the operation.
 - This is not a general Web Locks fallback and does not enable restore in unsupported browsers. It only avoids blocking a clean browser profile with no pending recovery record.
 - Regression coverage verifies both clean no-lock startup and fail-closed behavior when a journal is present. The new head has not yet produced a GitHub Actions run at the time of this note.
+
+
+### Hard startup barrier and managed-write coordination — 2026-11-29
+
+- `restore-startup-gate.js` now publishes its completion promise as `window.LunaRestoreStartupReady`. The Dashboard and Producer each keep application initialization in one ordered async bootstrap that awaits this promise before reading restore-managed profile, episode, or image data. A blocked or reload-required recovery result prevents application initialization; body `inert` remains an interaction safeguard, not the execution barrier.
+- The browser adapter exposes `withAppWrite(callback)`, which uses the same `luna-restore-operation-v1` exclusive Web Lock as restore/recovery. Producer profile save/reset, Producer episode save, Dashboard episode save/reset, and the IndexedDB image-library write path now acquire this lock. Dashboard episode IDs are recalculated from storage inside the lock to avoid stale-tab lost updates.
+- In browsers without Web Locks, ordinary app writes remain available only because restore/recovery is disabled there; startup still performs a read-only journal probe and blocks if a journal exists. This is not a lock fallback.
+- Regression tests now assert the startup promise barrier, each managed write path's use of the shared lock, adapter lock name/mode, and no-lock normal-write behavior. The CI run for the current code head is pending at the time of this note.
+- Limitation: an already-open stale tab running older code does not know about this lock. Before any restore execution UI is introduced, add a stale-tab/version handshake or require all old tabs to reload, then validate this behavior in real browsers. No restore UI exists and no live user data has been changed.
