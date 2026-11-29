@@ -141,3 +141,13 @@ Design a non-destructive backup/export specification and tests first. Do not mod
 - It reports conflicts and overlaps without changing current data. Missing episode storage is treated like the dashboard's bundled seed list; a never-created image database is treated as empty without leaving a new database behind.
 - Automated regression coverage now includes profile difference, shared and one-sided episode IDs, duplicate current episode IDs, and image source-ID overlap.
 - This is not restore. No writes or merge/replace controls are enabled; same IDs do not prove identical record contents.
+
+
+### Restore safety design gate — 2026-11-29
+
+- First restore release is replace-only; merge is deferred.
+- A complete old-state snapshot must be durably stored and read-back verified before live mutation.
+- Use a journal with prepared/applying/committed states because localStorage and IndexedDB cannot share one transaction.
+- Replace image rows in one IndexedDB readwrite transaction; apply localStorage profile/episode values only after that transaction commits.
+- Both Producer and Dashboard must recover an interrupted journal before allowing edits. Unverified rollback must remain visible and block further restore.
+- Force-test quota errors, tab closure at each journal phase, IDB transaction abort, and localStorage write failure. No restore button until all pass.
