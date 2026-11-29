@@ -85,7 +85,6 @@
 (async function(){
   const __lunaStartupResult = await window.LunaRestoreStartupReady;
   if (!__lunaStartupResult || __lunaStartupResult.status !== 'ready') return;
-
 const LUNA_RENDER_SHOT_COUNT=6; // Six independently generated scenes for short episodes; long plans are capped here to protect free quotas.
 const el=id=>document.getElementById(id);let lunaAccessToken='';try{lunaAccessToken=sessionStorage.getItem('lunaAccessToken')||'';}catch(e){}let fa=true;let lastDraft='';let lastDraftIsAi=false;let lastProductionPack='';let lastDirectorPlan=null;
 const characterDefaults={lunaName:'LUNA',lunaLook:'Adult 27-year-old elegant European woman, long glossy chestnut-brown hair, hazel eyes, refined natural facial features, realistic skin texture, graceful natural proportions, understated luxury styling.',lunaPersonality:'Confident, warm, witty, romantic, playful, stylish, affectionate.',leoName:'LEO',leoLook:'Adult 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing.',leoPersonality:'Charming, affectionate, confident, slightly overconfident, adorably chaotic, romantic.',style:'Photorealistic live-action luxury European fashion editorial, premium natural fabrics, tasteful neutral colors, natural cinematic lighting, realistic skin pores and hair strands, physically accurate anatomy, vertical 9:16, no logos or text.'};
@@ -1373,7 +1372,12 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
 })();
 
 ;
-
+})();
+</script>
+<script>
+(async function(){
+  const __lunaExporterStartupResult = await window.LunaRestoreStartupReady;
+  if (!__lunaExporterStartupResult || __lunaExporterStartupResult.status !== 'ready') return;
 (function(){
   const button=document.getElementById('downloadFullBackup');
   if(!button)return;
@@ -1575,7 +1579,6 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }
   });
 })();
-
 })();
 </script>
 
