@@ -130,6 +130,7 @@
     selectedBackup=null;compareButton.disabled=true;preview.textContent='';
     const file=input.files&&input.files[0];
     if(!file){status.textContent='فایلی انتخاب نشده است.';return;}
+    if(Number(file.size)>30*1024*1024&&typeof window.confirm==='function'&&!window.confirm('حجم فایل بیش از ۳۰ مگابایت است. خواندن و بررسی آن ممکن است حافظه گوشی را مصرف کند. ادامه می‌دهی؟')){status.textContent='بررسی فایل بزرگ لغو شد؛ هیچ داده‌ای خوانده یا تغییر داده نشد.';return;}
     status.textContent='در حال خواندن و بررسی فایل…';
     try{
       const raw=await file.text();
