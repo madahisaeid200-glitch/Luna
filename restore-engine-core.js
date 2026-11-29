@@ -56,6 +56,7 @@
     }
     async function restore(backup){
       await adapter.validateBackup(backup);
+      assertNoDuplicateIds(backup);
       const snapshot=await adapter.live.readSnapshot();
       await adapter.quota.preflight({snapshot,backup});
       let snapshotId=null,journal=null,journalWritten=false;
