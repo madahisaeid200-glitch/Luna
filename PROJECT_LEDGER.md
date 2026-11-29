@@ -407,3 +407,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added core tests for commit, localStorage write failure, rollback success/failure, snapshot corruption, quota preflight, duplicate episode/image source IDs, pending-journal block, interrupted recovery, and committed cleanup.
 - Initial CI run exposed that duplicate-ID validation was not yet called by the coordinator; fixed before the latest branch head. The newest workflow run at head `2a2f80542373dcca3785c29dc8bb8abae831267f` reported all four jobs completed successfully; confirm workflow run completion/conclusion before claiming the entire suite is green.
 - Integration gaps remain explicit: no IndexedDB recovery database adapter, no script inclusion/startup gate on Producer or Dashboard, no cross-tab lock, no browser quota implementation, and no real browser crash/fault-injection test. No restore execution button was added. PR #37 remains draft/unmerged.
+
+
+### 2026-11-29 — Exclusive-operation guard and CI confirmation
+
+- The restore coordinator now requires an explicit `lock.runExclusive` adapter method and runs both restore and startup recovery under that exclusive section. The future browser adapter must use a cross-tab lock (Web Locks API) and fail closed if it cannot obtain one.
+- Latest CI run #512 for code head `ef6d609f5725a14a0371c82574708e03da3dd6b7` completed successfully across all four jobs: static/QA (including restore-engine core tests), Preview Worker health/auth, Production Worker health/auth, and Cloudflare secret-binding name audit.
+- The current branch advanced after the CI run through documentation-only commits; the next CI run must be checked after any further edits. PR #37 remains draft and unmerged.
+- No browser persistence adapter, page startup recovery gate, cross-tab browser lock implementation, or user-facing restore control has been added yet. The tested coordinator is not connected to real user data.
