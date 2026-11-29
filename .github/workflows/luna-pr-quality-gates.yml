@@ -348,6 +348,8 @@ jobs:
           node --check restore-browser-adapter.js
           node tests/restore-engine-core.test.cjs
           node tests/restore-browser-adapter.test.cjs
+          node --check restore-startup-gate.js
+          node tests/restore-startup-gate.test.cjs
 
 
   preview-worker-auth-smoke:
