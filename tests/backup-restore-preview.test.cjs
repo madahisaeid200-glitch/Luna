@@ -19,6 +19,7 @@ const input = {
 const parent = { appendChild(node) { this.panel = node; } };
 const trigger = { parentNode: parent };
 let paragraphCount = 0;
+let compareHandler;
 const document = {
   getElementById(id) { return id === 'downloadFullBackup' ? trigger : null; },
   createElement(tag) {
@@ -27,7 +28,7 @@ const document = {
       children: [],
       style: {},
       setAttribute() {},
-      addEventListener() {},
+      addEventListener(type, handler) { if (tag === 'button' && type === 'click') compareHandler = handler; },
       appendChild(child) { this.children.push(child); },
       textContent: ''
     };
@@ -168,6 +169,10 @@ function canonical(value) {
   await changeHandler();
   assert.match(status.textContent, /فایل سالم/);
   assert.match(preview.textContent, /هیچ داده‌ای بازیابی یا جایگزین نشده/);
+  assert.equal(typeof compareHandler, 'function', 'Comparison button must have a click handler');
+  await compareHandler();
+  assert.ok(preview.textContent.includes('\n\n'), 'Comparison output must use actual line breaks');
+  assert.ok(!preview.textContent.includes('\\n'), 'Comparison output must not show escaped backslash-n text');
 
   let largeFileRead = false;
   input.files = [{
