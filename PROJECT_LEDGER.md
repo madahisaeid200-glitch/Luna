@@ -360,3 +360,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - If the dashboard episode key is absent or null, the comparison mirrors the dashboard's three bundled seed IDs (1, 2, 3). IndexedDB reads are readonly; an absent database is not persisted.
 - Added regression assertions for profile difference, episode ID intersections and differences, duplicate current IDs, and image source-ID overlap. The existing CI step already executes this test file.
 - No restore/import/write path was added. This remains a dry-run comparison; same IDs do not establish byte-for-byte record equality. Actual restore still needs a recoverable cross-store transaction/journal strategy, quota and rollback tests, and real-device acceptance.
+
+
+### 2026-11-29 — Live-browser comparison and restore safety design gate
+
+- Added a read-only comparison action to the local backup preview. It compares current profile presence/content, saved episode IDs (including dashboard seed fallback IDs when storage is absent/null), current image count and IndexedDB IDs, backup source-ID overlap, and duplicate episode IDs.
+- The comparison uses readonly IndexedDB access and makes no localStorage or IndexedDB writes. It does not authorize or perform restore.
+- Added regression coverage for profile difference, shared and one-sided episode IDs, duplicate current IDs, and image source-ID overlap.
+- CI on code head `7dccd37cca3e628fa6c58fb334b39017ee67f204`: static/QA tests, Preview Worker health/auth, Production Worker health/auth, and Cloudflare binding-name audit all completed successfully. Logs explicitly show `BACKUP_RESTORE_PREVIEW: PASS`, `BACKUP_RESTORE_COMPARE: PASS`, and `BACKUP_RESTORE_NON_DESTRUCTIVE: PASS`.
+- CI initially exposed a missing event-listener method in the Node DOM test shim; the shim was corrected. The next code-head run passed all four quality gates.
+- PR #37 remains open, draft, and unmerged. Real Android file selection/download and independent digest inspection remain unverified.
+- Added a restore-engine design gate: replace-only first release, verified pre-restore snapshot, durable journal states, atomic IndexedDB image transaction, exact localStorage rollback, startup recovery on both Producer and Dashboard, and fail-closed quota/rollback behavior. No destructive restore button until this protocol is implemented and fault-tested.
