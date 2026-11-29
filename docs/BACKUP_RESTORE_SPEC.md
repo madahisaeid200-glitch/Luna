@@ -1,6 +1,6 @@
 # LUNA Browser Backup & Restore Specification
 
-> Status: EXPORT IMPLEMENTED IN REVIEW — browser backup export is implemented on a feature branch; real-browser download and populated-data verification are still pending. Restore remains design only.
+> Status: EXPORT IMPLEMENTED IN REVIEW; NON-DESTRUCTIVE RESTORE PREVIEW IMPLEMENTED — real-browser download and populated-data verification are still pending. No import or restore writes are enabled.
 
 ## 1. Goals
 
@@ -151,3 +151,14 @@ The feature is not complete until backup and restore pass the entire acceptance 
 - Acceptance test requires an empty project export to succeed with zero image records. A never-created IndexedDB database is now treated as an empty image library: the implicit database creation is aborted and the exporter returns an empty array without persisting a database.
 - An existing database with a missing `images` store, blocked open, read error, malformed record, or aborted read transaction still fails closed.
 - Static source patch only; browser verification of absent-database behavior remains required.
+
+
+## 12. Non-destructive restore preview — 2026-11-29
+
+- Added `backup-restore-preview.js`, loaded by Producer after the full-backup export control.
+- The user can select a local JSON backup. The preview validates the format marker, schema version, required profile/episode/image fields, supported image data URL prefix, record counts, canonicalization identifier, and SHA-256 digest before displaying a summary.
+- The preview reports profile presence, episode/image counts, approximate encoded image bytes, source origin, backup timestamp, and duplicate episode IDs inside the archive.
+- Imported strings are displayed only through `textContent`; the selected file is never uploaded, evaluated, or written to localStorage or IndexedDB.
+- There is deliberately no restore/merge/replace action. The existing browser data is untouched. Conflict comparison against the live browser, pre-restore snapshot, atomic IndexedDB transaction, rollback, quota handling, and actual import remain unimplemented.
+- Added `tests/backup-restore-preview.test.cjs` and CI coverage for valid SHA-256, tampering, malformed image data, unsupported schema versions, duplicate IDs, and the explicit non-destructive preview result.
+- **Not yet verified:** real Android file-picker behavior, large-file memory behavior, and end-to-end file selection on the published Producer page. Passing Node tests is not a real-device test.
