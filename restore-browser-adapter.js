@@ -186,7 +186,7 @@
       if(!root.LunaBackupPreview||typeof root.LunaBackupPreview.inspectBackup!=='function')throw new Error('Backup validator is unavailable; restore is blocked.');
       await root.LunaBackupPreview.inspectBackup(backup);
     }
-    return {lock,live,recovery,quota,validateBackup};
+    return {lock,live,recovery,quota,validateBackup,readStartupJournal:recovery.readJournal};
   }
   const api={create,openRecoveryDb,openImageDb};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
