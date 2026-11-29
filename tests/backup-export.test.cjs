@@ -90,7 +90,8 @@ async function runExport({ profile, episodes, rows = [], dbMode = 'populated', c
   store.set('lunaAiEndpoint', 'https://private-worker.example');
   store.set('lunaDiagnostics', JSON.stringify([{ secretDiagnostic: 'must-not-export' }]));
 
-  const metrics = { getAllCalls: 0, confirmCalls: 0 };\n  const indexedDB = makeIndexedDB({ rows, mode: dbMode, metrics });
+  const metrics = { getAllCalls: 0, confirmCalls: 0 };
+  const indexedDB = makeIndexedDB({ rows, mode: dbMode, metrics });
   const document = {
     getElementById(id) {
       if (id === 'downloadFullBackup') return button;
