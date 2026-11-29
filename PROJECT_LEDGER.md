@@ -340,3 +340,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Extended `tests/backup-export.test.cjs` with an oversized-image case that declines the preflight prompt and asserts that `getAll()` was never called. Latest quality-gate run for this checkpoint passed all four jobs, including static/QA and the new `BACKUP_PREFLIGHT` regression.
 - This is an early-allocation safeguard, not a proof of low memory use on Android. Cursor scanning, the later full payload, canonical serialization, WebCrypto digest, and Blob creation still require real-device measurement.
 - Real populated-browser download, inspection of the saved JSON, independent SHA-256 recomputation from that file, mobile quota/memory behavior, and restore on a separate browser/device remain unverified. Keep PR #37 draft and unmerged.
+
+
+### 2026-11-29 — Non-destructive backup validation preview
+
+- Added `backup-restore-preview.js` and wired it into Producer immediately after the full-backup download control.
+- The new local-file preview validates the versioned backup structure, strict profile/episode/image record shapes, counts, canonicalization identifier, and SHA-256 digest. It displays metadata, record counts, approximate image bytes, and duplicate episode IDs.
+- The preview does not upload the selected file, execute imported content, or write to localStorage/IndexedDB. It has no import, merge, or replace control.
+- Added `tests/backup-restore-preview.test.cjs` and a dedicated CI step. Latest static job logs show both `BACKUP_RESTORE_PREVIEW: PASS` and `BACKUP_RESTORE_NON_DESTRUCTIVE: PASS`; the exporter regression tests also passed.
+- CI caught two test-harness DOM mock gaps during development; both were corrected. The product preview code passed syntax validation and its regression suite on the latest run.
+- Latest known branch head for this implementation before this ledger update: `20f5a1dc5ec3bd0bd0f17d1353faf234f536128f`. Static/QA, production auth, and preview auth checks completed successfully on that commit; Cloudflare binding audit had one duplicate check-run still in progress at the last poll.
+- PR #37 remains draft and unmerged. The actual restore engine is still not implemented: live-data conflict inspection, verified pre-restore snapshot, transactional IndexedDB writes, rollback, quota-failure handling, and cross-browser recovery remain required. Real Android file selection and downloaded-file inspection are also still unverified.
