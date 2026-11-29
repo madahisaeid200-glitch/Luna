@@ -20,7 +20,7 @@
     if(new Set(imageIds).size!==imageIds.length)throw new Error('Duplicate image source IDs block restore.');
   }
   function create(adapter){
-    ['validateBackup','quota.preflight','live.readSnapshot','live.replaceImages','live.restoreImageSnapshot','live.writeProfileRaw','live.writeEpisodesRaw','live.readSnapshot','recovery.saveSnapshot','recovery.readSnapshot','recovery.writeJournal','recovery.readJournal','recovery.cleanup'].forEach(path=>required(adapter,path));
+    ['lock.runExclusive','validateBackup','quota.preflight','live.readSnapshot','live.replaceImages','live.restoreImageSnapshot','live.writeProfileRaw','live.writeEpisodesRaw','live.readSnapshot','recovery.saveSnapshot','recovery.readSnapshot','recovery.writeJournal','recovery.readJournal','recovery.cleanup'].forEach(path=>required(adapter,path));
     async function rollback(snapshot,journal){
       try{
         journal.state='rolling-back';
@@ -39,7 +39,7 @@
         return false;
       }
     }
-    async function recover(){
+    async function recoverUnlocked(){
       const journal=await adapter.recovery.readJournal();
       if(!journal)return {status:'ready',action:'none'};
       if(!journal||journal.version!==1||typeof journal.snapshotId!=='string')throw new Error('Unknown or malformed recovery journal; writes are blocked.');
@@ -54,7 +54,7 @@
       if(!restored)throw new Error('Automatic recovery could not be verified. The journal was retained and writes must remain blocked.');
       return {status:'ready',action:'rolled-back'};
     }
-    async function restore(backup){
+    async function restoreUnlocked(backup){
       const pendingJournal=await adapter.recovery.readJournal();
       if(pendingJournal)throw new Error('A recovery journal already exists; run startup recovery before another restore.');
       await adapter.validateBackup(backup);
@@ -100,7 +100,7 @@
         throw error;
       }
     }
-    return {restore,recover};
+    return {restore:backup=>adapter.lock.runExclusive(()=>restoreUnlocked(backup)),recover:()=>adapter.lock.runExclusive(()=>recoverUnlocked())};
   }
   const api={canonical,create,assertNoDuplicateIds};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
