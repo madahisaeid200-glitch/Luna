@@ -221,7 +221,8 @@ function canonical(value) {
   console.log('BACKUP_EXPORT: PASS (populated data, empty project, seed fallback)');
   console.log('BACKUP_INTEGRITY: PASS (independent SHA-256 recomputation)');
   console.log('BACKUP_PRIVACY: PASS (session token, Worker endpoint, diagnostics excluded)');
-  console.log('BACKUP_FAIL_CLOSED: PASS (unknown episode field and malformed image rejected)');\n  console.log('BACKUP_PREFLIGHT: PASS (large export warned before getAll payload allocation)');
+  console.log('BACKUP_FAIL_CLOSED: PASS (unknown episode field and malformed image rejected)');
+  console.log('BACKUP_PREFLIGHT: PASS (large export warned before getAll payload allocation)');
 })().catch(error => {
   console.error('BACKUP_EXPORT_TEST_FAILED:', error);
   process.exitCode = 1;
