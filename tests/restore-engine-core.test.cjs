@@ -89,6 +89,17 @@ const backup={
     assert.equal(adapter.inspect().journal,null);
   }
   {
+    const adapter=makeAdapter();
+    const duplicateEpisodeBackup=clone(backup);
+    duplicateEpisodeBackup.data.episodes.push(clone(duplicateEpisodeBackup.data.episodes[0]));
+    await assert.rejects(()=>create(adapter).restore(duplicateEpisodeBackup),/Duplicate episode IDs/);
+    const duplicateImageBackup=clone(backup);
+    duplicateImageBackup.data.images.push(clone(duplicateImageBackup.data.images[0]));
+    await assert.rejects(()=>create(adapter).restore(duplicateImageBackup),/Duplicate image source IDs/);
+    assert.equal(adapter.inspect().liveWriteCount,0);
+    assert.equal(adapter.inspect().snapshots.length,0);
+  }
+  {
     const adapter=makeAdapter({quotaFail:true});
     await assert.rejects(()=>create(adapter).restore(backup),/quota preflight failed/);
     assert.equal(adapter.inspect().liveWriteCount,0);
