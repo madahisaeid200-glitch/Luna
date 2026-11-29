@@ -12,6 +12,13 @@
     for(const part of path.split('.'))value=value&&value[part];
     if(typeof value!=='function')throw new Error('Restore adapter method missing: '+path);
   }
+  function assertNoDuplicateIds(backup){
+    if(!backup||!backup.data||!Array.isArray(backup.data.episodes)||!Array.isArray(backup.data.images))throw new Error('Validated backup data is missing.');
+    const episodeIds=backup.data.episodes.map(row=>String(row.id));
+    if(new Set(episodeIds).size!==episodeIds.length)throw new Error('Duplicate episode IDs block restore.');
+    const imageIds=backup.data.images.filter(row=>row.sourceId!==undefined).map(row=>String(row.sourceId));
+    if(new Set(imageIds).size!==imageIds.length)throw new Error('Duplicate image source IDs block restore.');
+  }
   function create(adapter){
     ['validateBackup','quota.preflight','live.readSnapshot','live.replaceImages','live.restoreImageSnapshot','live.writeProfileRaw','live.writeEpisodesRaw','live.readSnapshot','recovery.saveSnapshot','recovery.readSnapshot','recovery.writeJournal','recovery.readJournal','recovery.cleanup'].forEach(path=>required(adapter,path));
     async function rollback(snapshot,journal){
@@ -92,7 +99,7 @@
     }
     return {restore,recover};
   }
-  const api={canonical,create};
+  const api={canonical,create,assertNoDuplicateIds};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;
   if(root)root.LunaRestoreEngine=api;
 })(typeof window!=='undefined'?window:null);
