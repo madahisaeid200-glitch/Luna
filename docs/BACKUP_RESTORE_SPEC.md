@@ -243,3 +243,13 @@ The comparison step is not authorization to write. The first restore implementat
 - CI runs #533 and #534 passed all four jobs at head `9e77f9100a6cf3f9fae1d85ff7118b382ce5405c`, including the new adapter integration harness.
 - A further transaction-abort regression test is now included at head `b4bd1b367c6b5539eb8cb029e0f06363de5015cc`; its CI is pending.
 - **Not yet wired:** no Producer/Dashboard startup gate, no active restore UI, and no production use of this adapter. Tests use a deterministic IndexedDB shim, not a real Android/Chrome browser. Real-device transaction/quota tests, startup recovery ordering, and cross-tab interruption tests remain required. No live user data has been modified.
+
+
+### Startup recovery gate integration — 2026-11-29
+
+- Added `restore-startup-gate.js` and loaded the coordinator, browser adapter, and gate as the first scripts in both `index.html` and `producer.html`, before either page's application scripts.
+- The gate places the page body in an inert/busy state while it checks the durable journal. A clean state or committed journal cleanup releases the page. A verified rollback keeps the page blocked and reloads after DOM readiness so application memory is rebuilt from restored storage.
+- If recovery cannot be verified, required scripts are missing, or the browser lacks Web Locks, the page stays blocked and displays a retry path; it does not silently continue into potentially inconsistent data.
+- Added startup-gate tests for clean startup, committed cleanup, rollback/reload, failure/retry, and static script-order checks on both pages.
+- CI run #550 passed all four jobs at head `81acfa6ea37f1f7b84fa34d0d35fef9443e64d7c`.
+- **Boundary:** this is first integration of startup recovery, not activation of restore/import. No restore button or import workflow exists. The gate can only recover a journal created by a future restore action or test harness. Real Android Chrome tests, interrupted-transaction browser tests, and end-to-end restore acceptance remain outstanding. The feature PR stays draft/unmerged.
