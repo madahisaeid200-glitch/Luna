@@ -12,6 +12,7 @@ function makeAdapter(options={}){
   const snapshots=new Map();
   let journal=null,nextImageId=100,saveCount=0,liveWriteCount=0,episodeWrites=0;
   const adapter={
+    lock:{runExclusive:async task=>task()},
     validateBackup:async backup=>{if(!backup||!backup.data)throw new Error('invalid backup');},
     quota:{preflight:async()=>{if(options.quotaFail)throw new Error('quota preflight failed');}},
     live:{
