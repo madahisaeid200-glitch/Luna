@@ -20,6 +20,7 @@ const parent = { appendChild(node) { this.panel = node; } };
 const trigger = { parentNode: parent };
 let paragraphCount = 0;
 let compareHandler;
+let planHandler;
 const document = {
   getElementById(id) { return id === 'downloadFullBackup' ? trigger : null; },
   createElement(tag) {
@@ -28,7 +29,7 @@ const document = {
       children: [],
       style: {},
       setAttribute() {},
-      addEventListener(type, handler) { if (tag === 'button' && type === 'click') compareHandler = handler; },
+      addEventListener(type, handler) { if (tag === 'button' && type === 'click') { if (this.textContent.includes('مقایسه')) compareHandler = handler; else if (this.textContent.includes('پیش‌نمایش اثر')) planHandler = handler; } },
       appendChild(child) { this.children.push(child); },
       textContent: ''
     };
@@ -173,6 +174,23 @@ function canonical(value) {
   await compareHandler();
   assert.ok(preview.textContent.includes('\n\n'), 'Comparison output must use actual line breaks');
   assert.ok(!preview.textContent.includes('\\n'), 'Comparison output must not show escaped backslash-n text');
+  assert.equal(typeof planHandler, 'function', 'Restore impact preview must have a click handler');
+  await planHandler();
+  assert.match(preview.textContent, /پیش‌نمایش اثر بازیابی/);
+  assert.match(preview.textContent, /هیچ داده‌ای حذف، جایگزین یا بازیابی نشده است/);
+  const cleanBackup = structuredClone(backup);
+  cleanBackup.data.episodes = [cleanBackup.data.episodes[0]];
+  cleanBackup.data.images.push({ sourceId: 9, dataUrl: 'data:image/png;base64,YWJj', meta: {}, createdAt: '2026-11-29T00:00:00.000Z' });
+  const blockedPlan = api.buildReplacePlan(cleanBackup, currentState);
+  assert.equal(blockedPlan.canProceed, false, 'Duplicate imported image source IDs must block the replace plan');
+  assert.ok(blockedPlan.blockers.some(x => x.includes('شناسه مبدأ تصویر تکراری')));
+  cleanBackup.data.images.pop();
+  const safePlan = api.buildReplacePlan(cleanBackup, currentState);
+  assert.equal(safePlan.canProceed, true);
+  assert.equal(safePlan.mode, 'replace-only');
+  assert.equal(safePlan.actions.images, 'replace-all');
+  assert.equal(safePlan.imageIdPolicy, 'new-auto-increment-keys');
+  assert.ok(safePlan.requirements.includes('durable-restore-journal'));
 
   let largeFileRead = false;
   input.files = [{
@@ -190,6 +208,7 @@ function canonical(value) {
   console.log('BACKUP_RESTORE_PREVIEW: PASS (schema, SHA-256, malformed payload, duplicate IDs, file preview)');
   console.log('BACKUP_RESTORE_FILE_PREFLIGHT: PASS (large file declined before text allocation)');
   console.log('BACKUP_RESTORE_COMPARE: PASS (profile, episode ID conflicts, duplicate IDs, image source ID overlap)');
+  console.log('BACKUP_RESTORE_PLAN: PASS (replace-only impact preview, duplicate source-ID blocker, fresh IndexedDB keys)');
   console.log('BACKUP_RESTORE_NON_DESTRUCTIVE: PASS (preview only; no storage writes or import controls)');
 })().catch(error => {
   console.error('BACKUP_RESTORE_PREVIEW_TEST_FAILED:', error);
