@@ -415,3 +415,16 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Latest CI run #512 for code head `ef6d609f5725a14a0371c82574708e03da3dd6b7` completed successfully across all four jobs: static/QA (including restore-engine core tests), Preview Worker health/auth, Production Worker health/auth, and Cloudflare secret-binding name audit.
 - The current branch advanced after the CI run through documentation-only commits; the next CI run must be checked after any further edits. PR #37 remains draft and unmerged.
 - No browser persistence adapter, page startup recovery gate, cross-tab browser lock implementation, or user-facing restore control has been added yet. The tested coordinator is not connected to real user data.
+
+
+### 2026-11-29 — Browser recovery adapter, startup gate, and fault tests
+
+- Added `restore-browser-adapter.js` with a separate IndexedDB recovery database, out-of-line auto-increment snapshot keys, a singleton journal, full snapshot read-back, atomic image replacement/rollback transactions, exact localStorage raw-value writes, quota headroom preflight, and Web Locks fail-closed behavior.
+- Adapter tests uncovered a real snapshot schema issue: an inline auto-increment keyPath injected an `id` field into the snapshot and would break exact read-back verification. Switched to out-of-line keys and added a regression test.
+- Added deterministic IndexedDB adapter tests for journal lifecycle, snapshot integrity, fresh image keys, rollback, quota/lock failures, and aborted replacement transactions preserving the prior image library.
+- Added adapter-level interrupted-startup test: seed an `applying` journal, simulate partial image/profile/episode writes, call the real coordinator recovery path, and verify exact prior state plus journal cleanup. Added committed-journal finalization test to prove committed data is not rolled back.
+- Added `restore-startup-gate.js` as the first script in both Dashboard and Producer, before application scripts. It makes the page inert during journal recovery, releases on clean/committed states, reloads after verified rollback, and remains blocked with retry if recovery fails.
+- Added startup tests for clean startup, committed cleanup, rollback/reload, fail-closed/retry, and script ordering on both pages.
+- CI runs #550/#551 passed all four jobs at code head `81acfa6ea37f1f7b84fa34d0d35fef9443e64d7c`; runs #552/#553 passed all four at docs head `836476168e73475aa40414be378d93e491edc3df`; runs #554/#555 passed all four at adapter recovery test head `14081385db34950a9b8d767fcb5aec271203275e`.
+- Latest docs head `cb488bd99825e89fb6be88b804d126a3f0904ec8` is undergoing CI #556/#557; confirm both before claiming that head green.
+- **Still not implemented:** no restore/import execution UI can create a new journal from a selected backup. The startup recovery path is wired but can only process a journal created by the future restore action or test harness. Real Android Chrome transaction/quota tests, actual browser interruption tests, cross-device restore, and final restore acceptance remain outstanding. No live user data was modified. PR #37 remains draft/unmerged.
