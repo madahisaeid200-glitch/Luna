@@ -308,3 +308,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added `docs/ONE_SHOT_GENERATION_BUDGET_CONTRACT_2026-11-30.md`. It explicitly prohibits implementing production check-and-consume with a KV read-then-write sequence; a durable atomic primitive (such as a Durable Object transaction) is required.
 - Added the offline test to the PR quality-gate workflow. Exact-HEAD quality-gates run #680 (`46378349623`) passed all four jobs; Preview isolation run #14 (`46378349569`) also passed. The new offline budget test ran inside the static-and-QA job.
 - This is a contract/test milestone only. The Worker still blocks visual generation with HTTP 423. No Durable Object, KV namespace/binding, provider integration, deployment, secret, or generation quota was changed.
+
+## 22. Isolated Durable Object atomic claim — 2026-11-30
+
+- Added `diagnostics/generation-budget-do.mjs`, an isolated Durable Object class with a single `POST /claim` route and no public budget-creation endpoint.
+- The class performs stored-budget lookup, ACTIVE/revision/expiry/one-shot/cost checks, and exact character/candidate/digest/approval/lineage/operation/provider/model/request binding inside one `storage.transaction()`; it then marks the record CONSUMED and increments the revision in that same transaction.
+- Replay, stale revision, concurrent claim, mismatch, expired budget, missing record, and storage failure fail closed. Success always returns `generationStarted:false`.
+- Added `tests/generation-budget-do.test.mjs` using a serialized mock transaction to test single claim, replay, revision conflict, expiry, cost ceiling, digest mismatch, absent record, one-shot limit, endpoint behavior, and two concurrent claims.
+- Added `docs/DURABLE_OBJECT_BUDGET_CLAIM_2026-11-30.md` and connected the test to PR CI.
+- **Not wired or deployed:** no import/export from the production Worker, no Durable Object binding or Wrangler migration, no namespace, no provisioning/revocation route, no registry-to-budget integration, and no provider call. The mock test is not a substitute for real Cloudflare Preview concurrency/rollback testing.
+- Official Cloudflare docs checked: SQLite-backed Durable Objects are recommended for new namespaces and support transactional storage; transaction closures provide atomic read-modify-write behavior. See Cloudflare Durable Objects storage docs.
+- No Production or Preview settings, secrets, namespace, or quota were changed.
