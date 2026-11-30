@@ -34,7 +34,7 @@ expectFailure(x => {
   x.candidates[0].status = 'APPROVED';
   x.candidates[0].approval_record_id = 'A1';
   x.candidates[0].source_lineage_id = 'L1';
-}, 'APPROVED_CANDIDATE_MISSING_EVIDENCE');
+}, 'APPROVED_CANDIDATE_APPROVAL_MISMATCH');
 expectFailure(x => {
   x.approvals.push({
     approval_record_id: 'A1', status: 'REVOKED',
