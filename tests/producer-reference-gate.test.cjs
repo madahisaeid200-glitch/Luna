@@ -11,7 +11,7 @@ const requiredIds = [
   'makePreviewVideo',
   'makeVoicedVideo',
   'assembleWanClips',
-  'testImageUpload'
+  'localMp4RenderLink'
 ];
 
 assert.match(html, /id="characterReferenceGate"/,
