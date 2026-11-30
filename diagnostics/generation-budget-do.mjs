@@ -4,6 +4,9 @@ const BOUND_FIELDS = [
   "character_id", "candidate_id", "reference_sha256", "approval_record_id",
   "source_lineage_id", "operation", "provider", "model", "request_id"
 ];
+const CLAIM_FIELDS = new Set([
+  "budget_id", "expected_revision", ...BOUND_FIELDS, "estimated_cost_usd"
+]);
 
 function result(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
@@ -40,6 +43,7 @@ export class GenerationBudgetDO {
 
   async claim(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) return deny("INVALID_REQUEST", 400);
+    if (Object.keys(input).some(key => !CLAIM_FIELDS.has(key))) return deny("UNKNOWN_CLAIM_FIELD", 400);
     const required = ["budget_id", "expected_revision", "request_id", ...BOUND_FIELDS.filter(k => k !== "request_id"), "estimated_cost_usd"];
     for (const key of required) {
       if (input[key] === undefined || input[key] === null || input[key] === "") {
