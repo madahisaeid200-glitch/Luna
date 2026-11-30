@@ -46,5 +46,71 @@ assert.ok(html.includes('event.stopImmediatePropagation()'),
 assert.ok(html.includes('هیچ درخواست شبکه‌ای یا تولیدی ارسال نشد'),
   'Blocked actions must clearly report that no generation request was sent');
 
-console.log('LUNA Producer reference gate: all static assertions passed.');
+
+const vm = require('node:vm');
+
+// Execute the actual inline gate in a tiny DOM harness. This proves that even
+// if a caller re-enables a control, its click is intercepted before handlers.
+const controls = new Map();
+for (const id of requiredIds) {
+  controls.set(id, {
+    id,
+    tagName: id === 'localMp4RenderLink' ? 'A' : 'BUTTON',
+    disabled: false,
+    attributes: {},
+    style: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    title: ''
+  });
+}
+const status = { textContent: '' };
+let clickHandler = null;
+let pageshowHandler = null;
+let capturePhase = false;
+const documentStub = {
+  getElementById(id) { return id === 'characterReferenceGateStatus' ? status : controls.get(id) || null; },
+  addEventListener(type, handler, capture) {
+    if (type === 'click') { clickHandler = handler; capturePhase = capture; }
+  }
+};
+const windowStub = {
+  addEventListener(type, handler) {
+    if (type === 'pageshow') pageshowHandler = handler;
+  }
+};
+const scriptMatch = html.match(/<script>\\s*([\\s\\S]*?Fail-closed visual-generation gate[\\s\\S]*?)<\\/script>/);
+assert.ok(scriptMatch, 'Actual fail-closed gate script must be embedded in Producer');
+vm.runInNewContext(scriptMatch[1], {
+  document: documentStub,
+  window: windowStub,
+  Set
+});
+assert.equal(typeof clickHandler, 'function', 'Gate must install a click interceptor');
+assert.equal(typeof pageshowHandler, 'function', 'Gate must re-lock after page restoration');
+assert.equal(capturePhase, true, 'Gate interceptor must run in capture phase');
+for (const id of requiredIds) {
+  const control = controls.get(id);
+  assert.equal(control.attributes['aria-disabled'], 'true', id + ' must be marked unavailable');
+  if (control.tagName === 'BUTTON') assert.equal(control.disabled, true, id + ' must be disabled');
+  if (control.tagName === 'A') {
+    assert.equal(control.style.pointerEvents, 'none');
+    assert.equal(control.attributes.tabindex, '-1');
+  }
+}
+let prevented = false;
+let stopped = false;
+const blockedButton = controls.get('generateSceneImage');
+clickHandler({
+  target: { closest: () => blockedButton },
+  preventDefault() { prevented = true; },
+  stopImmediatePropagation() { stopped = true; }
+});
+assert.equal(prevented, true, 'Blocked click must prevent default action');
+assert.equal(stopped, true, 'Blocked click must stop downstream generation handlers');
+assert.match(status.textContent, /هیچ درخواست شبکه‌ای یا تولیدی ارسال نشد/);
+blockedButton.disabled = false;
+pageshowHandler();
+assert.equal(blockedButton.disabled, true, 'Page restoration must re-lock a re-enabled generation control');
+
+console.log('LUNA Producer reference gate: static and simulated-DOM assertions passed.');
 console.log('Image/video generation remains locked until exact LUNA and LEO approvals exist.');
