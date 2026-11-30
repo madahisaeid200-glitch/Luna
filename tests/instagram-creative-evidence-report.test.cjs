@@ -82,6 +82,12 @@ const annotation = source_ref => validateCreativeAnnotation({
   assert.equal(manualReport.report.experiment.recommendation, null);
   assert.equal(manualReport.report.experiment.reason, 'NO_ALLOWLISTED_METRIC_SIGNAL');
 
+  const mixedReport = buildCreativeEvidenceReport([comparisons[0], manualComparison]);
+  assert.equal(mixedReport.ok, true);
+  assert.equal(mixedReport.report.experiment.recommendation.experiment_type, 'HOOK_VARIANT',
+    'Manual observations may remain in the report but cannot suppress eligible owner-export evidence');
+  assert.equal(mixedReport.report.performance.length, 2);
+
   console.log('INSTAGRAM CREATIVE EVIDENCE REPORT: PASS (same-item join, human-only annotation, side-by-side labels, no causal claims, one controlled proposal, no auto-actions)');
   console.log('OFFLINE ONLY: NO META API, ACCOUNT CONNECTION, VIDEO COMPUTER VISION, PERSISTENCE, GENERATION, OR PUBLISHING.');
 })();
