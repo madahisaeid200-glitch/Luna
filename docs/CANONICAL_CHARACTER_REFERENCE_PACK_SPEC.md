@@ -186,3 +186,33 @@ This inventory records assets found in the private ChatGPT Library. It is proven
 ### Review conclusion
 
 The new single-woman studio portrait is the only newly surfaced standalone face candidate in this review. It is a useful starting point for a visual decision, but it is not a complete reference pack and has no exact-ID approval. Keep the LUNA and LEO production gates blocked. The next review must be a decision on this exact candidate (accept for further controlled reference-pack work or reject), not an automatic promotion and not a request for six new images.
+
+
+## 12. Follow-up visual continuity review — 2026-11-30
+
+The user reviewed the revised studio portrait and said it was "خوبه بد نیست" (good, not bad), then explicitly instructed: **keep LUNA's face stable**. This is positive feedback, but it is not an exact-ID canonical approval. Keep the production gate blocked.
+
+### Candidate lineage
+
+| Candidate ID | Asset / generation | Visual role | Status |
+|---|---|---|---|
+| `LUNA-CAND-20261130-001` | Original studio portrait; Library file ID `file_00000000186481f59fbca0b5dd353795` | Base face candidate | EXPERIMENTAL |
+| `LUNA-CAND-20261130-002` | Slightly younger studio portrait; generation ID `c89c688f-2cbd-4155-8282-29a167489bec`; Library file ID `file_00000000195881f58bc26a98aada8572`; SHA-256 `4cd20bb6ba5d0ffc0ef51348ef11a3ec38cbf697faec079a46000b0a23ac134d`; PNG 1086 × 1448 | Revised age presentation; preserves dark-brown hair and light hazel/grey-green eyes | EXPERIMENTAL — user feedback positive but not approved |
+| `LUNA-CAND-20261130-003` | Luxury-interior portrait; generation ID `4338d2dc-7822-4a00-94c9-eb77512a7685`; Library file ID `file_000000005a9881f585d1597f1b3873e7`; SHA-256 `f47af4ae1bb53288b249a5a50c445c2057f0f962f5d587003b84f32e3abacbc2`; PNG 1199 × 1312 | Scene/style variation using the same intended LUNA identity | EXPERIMENTAL — user has not explicitly approved this exact image |
+
+### Identity continuity lock — provisional, mandatory for all further tests
+
+Until the user explicitly approves an exact candidate ID, the following are provisional visual anchors, not a final canon:
+- Same facial identity and geometry as the reviewed studio candidate; do not redesign, beautify into a different person, or substitute another face.
+- Adult presentation approximately 25–27.
+- Long, naturally voluminous dark chestnut-brown hair.
+- Light hazel / grey-green eyes, pending final eye-color approval.
+- Preserve brow shape, eye spacing, nose, lips, jawline, chin, and face proportions across every variation.
+- Scene changes may alter lighting, wardrobe, pose, expression, and background only. They must not alter identity.
+- Do not use independent text-to-image generations as new identity anchors. Derive future views as controlled variations from the exact selected source image, one variable at a time.
+- Compare generated views against the source before use. Any noticeable face drift, eye-color shift, hair-color shift, age shift, face/neck mismatch, or anatomy defect fails the test.
+- Never use a different candidate merely because it looks more attractive in one scene.
+
+### Next controlled step
+
+Prepare one three-quarter view from the same selected studio candidate, preserving the exact face identity and changing only head angle. Review side-by-side against the source before creating a profile or full-body reference. No video generation, provider selection, paid retry, or production use is authorized by this review.
