@@ -452,3 +452,17 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The first strict-record hardening CI run exposed a test-order contract mismatch: revocation of a CONSUMED record was reported as malformed ACTIVE schema instead of the more precise terminal-state denial.
 - Corrected revocation validation to reject non-ACTIVE states explicitly before validating the exact ACTIVE schema. This preserves fail-closed behavior while making consumed/revoked terminal states deterministic.
 - The correction is queued for exact-head CI verification; no deployment or merge.
+
+
+## 37. Preview admin identity boundary adapter — 2026-11-30
+
+- Added `diagnostics/preview-admin-access.cjs`, a fail-closed adapter that accepts only a Cloudflare platform Access context exposing `getIdentity()`, requires an explicit email allowlist, and derives the audit actor from the returned identity rather than a browser-supplied actor field.
+- Added negative tests for missing Access context, missing/invalid allowlist, non-allowlisted identity, malformed identity, and identity lookup failure; added the test to PR quality gates.
+- Exact-head CI and Preview isolation passed on `ac11222ef5559e45c7c5a994e0138da89b3c3656`. Tests mock `ctx.access`; no live Cloudflare Access app or Worker wiring exists. This is not yet operational authentication.
+
+## 38. Instagram Content Intelligence Analyzer research brief — 2026-11-30
+
+- Added `docs/INSTAGRAM_CONTENT_INTELLIGENCE_ANALYZER_SPEC_2026-11-30.md` defining offline creative preflight, evidence-provenanced metric ingestion, confidence policy, learning loop, privacy controls, and phased delivery.
+- Official Meta documentation confirms Insights endpoints for Instagram Professional account/media objects, account and media metric families, access-token/permission requirements, App Review/Advanced Access constraints, and ownership/field limitations.
+- The spec explicitly prevents treating missing metrics as zero, promising unavailable retention/watch-time data, or claiming access to competitor private analytics. No Meta app, OAuth token, Instagram account connection, data fetch, scraping, or publication action was created.
+- This is a product/architecture specification only; no Instagram analyzer UI or connector has been implemented yet.
