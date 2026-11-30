@@ -345,3 +345,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added the integration test to the PR quality-gate workflow and documented its scope.
 - This closes the previously discovered adapter-shape gap at source/test level; it does not prove real Cloudflare SQLite concurrency, rollback, namespace binding, or Worker integration.
 - Exact-HEAD CI is pending for the new commits. No Worker integration, Cloudflare namespace/binding/migration, provisioning/revocation path, provider call, generation, deployment, secret access, or quota spend occurred. The Worker generation barrier remains in place.
+
+
+## 26. End-to-end one-shot budget race test — 2026-11-30
+
+- Extended the validator-to-Durable-Object adapter test to issue two concurrent authorization attempts through the actual validator and DO class against the same serialized mock record.
+- The test asserts exactly one attempt consumes the allowance, the other is rejected, the stored revision advances exactly once, and neither path starts generation.
+- Refactored the mock storage key to derive from its own record, avoiding a hidden dependency on the first fixture.
+- This is still deterministic mock storage, not a live Cloudflare SQLite test. Exact-HEAD CI is pending.
+- No Cloudflare binding/namespace, Worker route, provisioning path, provider call, generation, deployment, secret access, or quota spend occurred.
