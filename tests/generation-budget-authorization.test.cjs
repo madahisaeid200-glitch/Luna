@@ -38,11 +38,30 @@ async function rejected(req, b, options, code) {
 }
 
 (async () => {
-  const claim = freshClaim();
+  const claimState = freshClaim();
+  let claimPayload;
+  const claim = async input => {
+    claimPayload = structuredClone(input);
+    return claimState(input);
+  };
   let result = await authorizeOneShotGenerationBudget(request, budget, { now, atomicClaim: claim });
   assert.equal(result.ok, true);
   assert.equal(result.code, 'ONE_SHOT_BUDGET_CLAIMED_GENERATION_NOT_STARTED');
   assert.equal(result.generationStarted, false);
+  assert.deepEqual(claimPayload, {
+    budget_id: budget.budget_id,
+    expected_revision: budget.revision,
+    character_id: request.character_id,
+    candidate_id: request.candidate_id,
+    reference_sha256: request.reference_sha256,
+    approval_record_id: request.approval_record_id,
+    source_lineage_id: request.source_lineage_id,
+    operation: request.operation,
+    provider: request.provider,
+    model: request.model,
+    request_id: request.request_id,
+    estimated_cost_usd: request.estimated_cost_usd
+  }, 'atomic claim payload must match the Durable Object /claim contract exactly');
 
   result = await authorizeOneShotGenerationBudget(request, budget, { now, atomicClaim: claim });
   assert.equal(result.ok, false);
