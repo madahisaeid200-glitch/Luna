@@ -2,14 +2,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const worker = fs.readFileSync('worker.js', 'utf8');
-assert.match(worker, /const rejectUnapprovedVisualGeneration = \(operation\) => json\(/,
-  'Worker must define a shared server-side fail-closed visual generation barrier');
-assert.match(worker, /code: "CHARACTER_REFERENCE_APPROVAL_REQUIRED"/,
-  'Worker must return a stable reference-approval error code');
+assert.match(worker, /const checkCharacterReferenceRegistry = async \\(operation\\) =>/,
+  'Worker must load the canonical registry from a server-side binding');
+assert.match(worker, /const rejectUnapprovedVisualGeneration = async \\(operation\\) =>/,
+  'Worker must keep a separate fail-closed visual-generation barrier');
+assert.match(worker, /GENERATION_BUDGET_AUTHORIZATION_REQUIRED/,
+  'Even verified identity references must remain locked without a separate budget authorization');
 assert.match(worker, /generationStarted: false/,
   'Worker must explicitly confirm rejected requests did not start generation');
-assert.match(worker, /registryConfigured: false/,
-  'Worker must fail closed while the canonical reference registry is absent');
+assert.match(worker, /env\\.LUNA_CHARACTER_REFERENCE_REGISTRY/,
+  'Worker must use only the server-side registry binding');
 
 const routes = [
   ['video', 'image_to_video'],
@@ -23,7 +25,7 @@ for (const [mode, operation] of routes) {
   const routeBody = worker.slice(start, start + 700);
   assert.match(routeBody, new RegExp('return (?:await )?rejectUnapprovedVisualGeneration\\("' + operation + '"\\);'),
     mode + ' must be rejected before any provider work');
-  const guard = routeBody.indexOf('return rejectUnapprovedVisualGeneration');
+  const guard = routeBody.indexOf('return await rejectUnapprovedVisualGeneration');
   const providerCalls = [
     routeBody.indexOf('fetch('),
     routeBody.indexOf('env.AI.run('),
