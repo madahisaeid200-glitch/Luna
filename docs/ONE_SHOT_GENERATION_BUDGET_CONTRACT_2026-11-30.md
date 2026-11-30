@@ -9,7 +9,7 @@ A future generation attempt must be bound to one exact:
 - request ID and budget ID;
 - expiry and hard maximum cost.
 
-Only a single request is permitted. The authorization function validates all bindings and then delegates the final check-and-consume operation to an injected atomic claim. A successful result means only that the one-shot allowance was claimed; it explicitly returns `generationStarted: false`.
+Only a single request is permitted. The authorization function validates all bindings and then delegates the final check-and-consume operation to an injected atomic claim. A successful result means only that the one-shot allowance was claimed; it explicitly returns `generationStarted: false`. The injected claim receives the complete Durable Object `/claim` payload, including the exact reference/approval/lineage/provider/model bindings and estimated cost; the atomic store must independently re-check these values against its stored record.
 
 ## Atomicity requirement
 Do not implement the final claim using ordinary Cloudflare KV read-then-write. KV is not a compare-and-swap transaction and concurrent requests could both observe an unused allowance. The production implementation must use a durable atomic primitive (for example, a Durable Object transaction) that verifies the expected budget revision, unused state, request ID, and expiry and marks the allowance consumed in one transaction.
