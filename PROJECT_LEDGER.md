@@ -336,3 +336,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Extended the offline test to assert the complete adapter payload exactly, and documented the contract.
 - Previous exact-HEAD PR CI for `be319990224ede30a940fe0b3ed8807054d1dc6f` passed all four jobs. New changes are on the same open Draft PR and require a fresh exact-HEAD CI run.
 - No Worker integration, Durable Object binding/namespace, provisioning route, provider call, generation, deployment, secret access, or quota spend occurred. Visual generation remains blocked.
+
+
+## 25. Validator-to-Durable-Object integration test — 2026-11-30
+
+- Added a direct mock integration test that invokes the actual offline budget validator and the actual `GenerationBudgetDO` class together against serialized mock storage.
+- The test verifies the full claim payload is accepted by the Durable Object, the one-shot budget is consumed and revision incremented, and a replay is rejected. It explicitly asserts `generationStarted:false`.
+- Added the integration test to the PR quality-gate workflow and documented its scope.
+- This closes the previously discovered adapter-shape gap at source/test level; it does not prove real Cloudflare SQLite concurrency, rollback, namespace binding, or Worker integration.
+- Exact-HEAD CI is pending for the new commits. No Worker integration, Cloudflare namespace/binding/migration, provisioning/revocation path, provider call, generation, deployment, secret access, or quota spend occurred. The Worker generation barrier remains in place.
