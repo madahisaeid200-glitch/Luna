@@ -327,3 +327,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Corrected the validator comment and contract: no storage, network, provider, or secret access occurs; expiry validation uses the system clock by default, and tests can inject `options.now` for deterministic behavior.
 - No executable logic or authorization behavior changed. The Durable Object remains isolated and unwired; visual generation remains blocked. No provider, quota, secret, namespace, or deployment was touched.
 - Follow-up CI is expected on the updated PR head; its exact result must be checked before calling this documentation correction fully validated.
+
+
+## 24. Atomic claim adapter alignment — 2026-11-30
+
+- A cross-module contract audit found that the offline budget validator was passing only budget ID, revision, and request ID to its injected atomic claim, while the isolated Durable Object `POST /claim` deliberately requires the complete identity, approval, lineage, operation, provider, model, request, and estimated-cost bindings.
+- Updated the validator to pass the exact complete claim payload expected by the Durable Object. The Durable Object remains responsible for re-checking every value against its stored budget inside the transaction; the validator's earlier checks are not trusted as the atomic boundary.
+- Extended the offline test to assert the complete adapter payload exactly, and documented the contract.
+- Previous exact-HEAD PR CI for `be319990224ede30a940fe0b3ed8807054d1dc6f` passed all four jobs. New changes are on the same open Draft PR and require a fresh exact-HEAD CI run.
+- No Worker integration, Durable Object binding/namespace, provisioning route, provider call, generation, deployment, secret access, or quota spend occurred. Visual generation remains blocked.
