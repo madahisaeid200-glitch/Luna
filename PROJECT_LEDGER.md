@@ -424,3 +424,9 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Extended DO and adapter mock-storage tests to verify exactly one audit event accompanies the single winning concurrent claim. Transaction failure remains fail-closed; generation is never started.
 - This is implementation plus mock transaction coverage only. No real Cloudflare SQLite namespace, provisioning/revocation authority, Worker wiring, provider call, quota use, deployment, or merge has occurred.
 - Exact-head CI validation is required before this checkpoint is accepted.
+
+
+## 33. Atomic audit rollback test — 2026-11-30
+
+- Added a failure-injection test that throws on the audit-event write after the budget-state write has been staged. The mock transaction must commit neither write: budget remains ACTIVE, audit row is absent, response is fail-closed, and generation remains false.
+- This extends mock coverage only; it does not substitute for testing Cloudflare SQLite transaction rollback in a dedicated Preview namespace.
