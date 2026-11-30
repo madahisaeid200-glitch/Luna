@@ -56,6 +56,14 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(result.ok, true);
   assert.equal(result.generationStarted, false);
   assert.equal((await storage.data.get("generation-budget:" + budget.budget_id)).status, "CONSUMED");
+  const auditKey = "generation-budget-audit:" + budget.budget_id + ":4";
+  const audit = await storage.data.get(auditKey);
+  assert.equal(audit.event_type, "BUDGET_CONSUMED");
+  assert.equal(audit.previous_revision, 3);
+  assert.equal(audit.revision, 4);
+  assert.equal(audit.request_id, claim.request_id);
+  assert.equal(audit.consumed_cost_usd, claim.estimated_cost_usd);
+
 
   result = await object.claim(claim);
   assert.equal(result.ok, false);
@@ -109,6 +117,9 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(pair.filter(x => x.ok).length, 1, "exactly one concurrent request may consume the budget");
   assert.ok(pair.every(x => x.generationStarted === false));
   assert.equal((await storage.data.get("generation-budget:" + budget.budget_id)).revision, 4);
+  assert.equal(storage.data.size, 2, "budget transition and one audit event commit together");
+  assert.equal((await storage.data.get("generation-budget-audit:" + budget.budget_id + ":4")).event_type, "BUDGET_CONSUMED");
+
 
   const failedStore = new GenerationBudgetDO({ storage: { transaction: async () => { throw new Error("simulated storage outage"); } } }, {});
   result = await failedStore.claim(claim);
@@ -135,6 +146,6 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
   assert.equal(response.status, 400);
 
-  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, cost, mismatch, concurrency, storage outage, HTTP guards)");
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, atomic audit, cost, mismatch, concurrency, storage outage, HTTP guards)");
   console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
