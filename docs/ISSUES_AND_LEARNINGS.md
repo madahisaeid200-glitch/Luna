@@ -46,8 +46,8 @@ ID, date found, component/version, severity, user impact, reproduction/evidence,
   - Confirm unauthorized requests cannot read or mutate private project records.
   - Confirm a failed sync does not erase the local draft.
 - **Prevention rule:** Every project must declare the authoritative data store and backup/restore strategy before relying on persistent user data. Local-only storage must be visibly labelled and must not be mistaken for cloud sync.
-- **Next action:** Inspect the current Producer source and enumerate all localStorage keys, schemas, and read/write paths before proposing any migration.
-- **Not done:** No export/import implementation, central database, cross-device sync, or regression pass has been completed.
+- **Next action:** Verify the new full-backup export in a real browser with populated profile/episodes/IndexedDB images; inspect the downloaded JSON and recompute SHA-256. Then implement validation/preview and restore in separate stages.
+- **Not done:** Export code is in review but not yet merged or tested with the user's real browser data. No verified restore, central database, cross-device sync, or full regression pass has been completed.
 
 ## Issue template
 
@@ -115,3 +115,45 @@ A safe backup/restore feature must:
 
 ### Revised next action
 Design a non-destructive backup/export specification and tests first. Do not modify Producer UI or storage code until the complete restore path and failure behavior have been reviewed.
+
+
+## LUNA-001 implementation update — 2026-11-25
+
+- Added a dedicated full-backup export control to the Producer on branch `feat/producer-full-backup-export`.
+- The exporter reads the saved character profile, complete episode list, and all IndexedDB image records. If no saved episode array exists, it includes the dashboard's three bundled seed episodes rather than exporting an empty list. It validates record shapes and stops on malformed data rather than silently creating a partial archive.
+- The output is versioned JSON with SHA-256 integrity metadata; the digest uses recursively sorted object keys.
+- The access token is never read. Diagnostics and Worker endpoint are excluded by default.
+- **Status remains OPEN.** Code review and static/runtime checks are still pending; no claim of successful real-data backup is made.
+
+
+## LUNA-001 — restore preview checkpoint (2026-11-29)
+
+- The browser-local backup export now has an adjacent **validation-only** file picker and preview. It checks schema version, required data shapes, counts, canonicalization metadata, and SHA-256 before showing archive metadata and duplicate episode IDs.
+- The preview is intentionally non-destructive: no file upload, no evaluation of imported text, and no localStorage/IndexedDB writes.
+- Automated regression tests cover valid and tampered digests, malformed image payloads, unsupported versions, duplicate episode IDs, and the no-write preview behavior.
+- **Still open:** real Android file-picker/download verification; comparison with live browser records; verified pre-restore snapshot; merge/replace semantics; atomic IndexedDB import; rollback and quota-failure behavior; cross-profile/device recovery.
+- Do not mark LUNA-001 resolved or merge the backup PR until the real-device export checks and restore acceptance matrix are complete.
+
+
+### Read-only live-browser comparison — 2026-11-29
+
+- Backup validation preview now has an optional comparison action that reads the current profile and episode IDs from localStorage and image count/IDs from IndexedDB using a readonly transaction.
+- It reports conflicts and overlaps without changing current data. Missing episode storage is treated like the dashboard's bundled seed list; a never-created image database is treated as empty without leaving a new database behind.
+- Automated regression coverage now includes profile difference, shared and one-sided episode IDs, duplicate current episode IDs, and image source-ID overlap.
+- This is not restore. No writes or merge/replace controls are enabled; same IDs do not prove identical record contents.
+
+
+### Restore safety design gate — 2026-11-29
+
+- First restore release is replace-only; merge is deferred.
+- A complete old-state snapshot must be durably stored and read-back verified before live mutation.
+- Use a journal with prepared/applying/committed states because localStorage and IndexedDB cannot share one transaction.
+- Replace image rows in one IndexedDB readwrite transaction; apply localStorage profile/episode values only after that transaction commits.
+- Both Producer and Dashboard must recover an interrupted journal before allowing edits. Unverified rollback must remain visible and block further restore.
+- Force-test quota errors, tab closure at each journal phase, IDB transaction abort, and localStorage write failure. No restore button until all pass.
+
+
+### Large archive preview memory guard — 2026-11-29
+
+- The file picker now asks before reading backups larger than 30 MiB. Declining stops before File.text() allocates the file contents.
+- Automated test covers a 31 MiB archive and confirms no read occurs after decline. This is not a hard cap; real-device memory behavior remains open.

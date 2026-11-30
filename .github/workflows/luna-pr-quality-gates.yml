@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: ["main"]
   push:
-    branches: ["fix/episode-voice-sync-and-visual-qa"]
+    branches: ["fix/episode-voice-sync-and-visual-qa", "feat/producer-full-backup-export"]
 
 permissions:
   contents: read
@@ -101,7 +101,11 @@ jobs:
 
           const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
-          assert.ok(scripts.length >= 5, 'Expected the producer inline scripts to be present');
+          assert.ok(scripts.length === 2, 'Expected the gated app bootstrap and independently testable backup exporter');
+          scripts.forEach((source, index) => {
+            assert.ok(source.includes('await window.LunaRestoreStartupReady'),
+              'Producer inline script ' + (index + 1) + ' must wait for startup recovery before initialization');
+          });
           scripts.forEach((source, index) => {
             try { new Function(source); }
             catch (error) { throw new Error('Inline script ' + (index + 1) + ' has a syntax error: ' + error.message); }
@@ -335,6 +339,21 @@ jobs:
           console.log('VISUAL_QA_PARSER: PASS (valid, third person, artwork, realism, anatomy, close-up cases)');
           console.log('WAN_PRE_QA_LOCK: PASS (new image, edited image, and restored image paths)');
           NODE
+      - name: Test full browser backup export and integrity
+        run: node tests/backup-export.test.cjs
+
+      - name: Test non-destructive backup restore preview
+        run: |
+          node --check backup-restore-preview.js
+          node tests/backup-restore-preview.test.cjs
+      - name: Test journaled restore engine and browser adapter syntax
+        run: |
+          node --check restore-engine-core.js
+          node --check restore-browser-adapter.js
+          node tests/restore-engine-core.test.cjs
+          node tests/restore-browser-adapter.test.cjs
+          node --check restore-startup-gate.js
+          node tests/restore-startup-gate.test.cjs
 
 
   preview-worker-auth-smoke:

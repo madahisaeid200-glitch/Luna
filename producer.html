@@ -8,6 +8,9 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif}header{background:var(--dark);color:white;padding:16px clamp(16px,5vw,56px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.15em}.brand span{color:#e2b9d5}a,button{font:inherit;cursor:pointer}a{color:inherit;text-decoration:none}button,.link{border:1px solid #d7c6d5;border-radius:12px;padding:9px 14px;background:white;color:var(--ink);font-weight:750}.primary{background:var(--accent);color:white;border-color:var(--accent)}main{max-width:1050px;margin:auto;padding:24px 16px 60px}.hero,.panel{background:white;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,30px);margin-bottom:16px}.hero{background:linear-gradient(120deg,#f0e3ed,#f9eee2)}.eyebrow{color:var(--accent);font-size:.75rem;font-weight:900;letter-spacing:.1em}.layout{display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.1fr);gap:16px}.field{display:grid;gap:5px;margin:12px 0}.field label{font-weight:800;font-size:.9rem}.field input,.field select,.field textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--ink)}.field textarea{min-height:100px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.output{white-space:pre-wrap;overflow-wrap:anywhere;background:#fcf9fc;border:1px solid var(--line);border-radius:14px;padding:16px;min-height:220px}.hint{font-size:.85rem;color:var(--muted)}.checklist label{display:flex;align-items:flex-start;gap:9px;padding:8px 0}.checklist input{margin-top:6px;accent-color:var(--accent)}footer{text-align:center;padding:18px;color:var(--muted);font-size:.82rem}@media(max-width:760px){.layout{grid-template-columns:1fr}}
 </style></head>
 <body>
+<script src="restore-engine-core.js"></script>
+<script src="restore-browser-adapter.js"></script>
+<script src="restore-startup-gate.js"></script>
 <header><div><div class="brand">L<span>U</span>NA STUDIO</div><div style="color:#c9bdce;font-size:.8rem" id="subtitle">استودیو آماده‌سازی قسمت‌ها</div><div style="color:#e2b9d5;font-size:.72rem;margin-top:3px" id="appVersion">نسخه 1.0.21</div></div><div class="actions" style="margin:0"><a class="link" href="./index.html">بازگشت به داشبورد</a><button id="language">English</button></div></header>
 <main>
 <section class="hero"><div class="eyebrow">EPISODE PRODUCER · BETA</div><h1 id="heading">کارگاه تولید قسمت LUNA</h1><p id="description">ایده قسمت را وارد کن و یک پیش‌نویس منظم شامل شروع جذاب، صحنه‌ها، دیالوگ و پایان بامزه بساز.</p><p class="hint" id="notice">آدرس Worker امن تنظیم شده است. آزمایش اتصال فقط دسترسی شبکه را تأیید می‌کند؛ تولید واقعی زمانی تأیید می‌شود که مدل پاسخ معتبر بدهد.</p></section>
@@ -41,7 +44,7 @@
 </div>
 </div>
 <div class="field"><label for="charStyle">سبک بصری مشترک / Shared visual style</label><textarea id="charStyle" maxlength="500">Photorealistic live-action luxury European fashion editorial, premium natural fabrics, tasteful neutral colors, natural cinematic lighting, realistic skin pores and hair strands, physically accurate anatomy, vertical 9:16, no logos or text.</textarea></div>
-<div class="actions"><button class="primary" id="saveCharacters" type="button">ذخیره مشخصات شخصیت‌ها</button><button id="resetCharacters" type="button">بازگشت به مشخصات اولیه</button></div>
+<div class="actions"><button class="primary" id="saveCharacters" type="button">ذخیره مشخصات شخصیت‌ها</button><button id="resetCharacters" type="button">بازگشت به مشخصات اولیه</button><button id="downloadFullBackup" type="button">دانلود پشتیبان کامل پروژه</button></div>
 <p class="hint" id="characterStatus" role="status">مشخصات اولیه آماده است.</p>
 </section>
 
@@ -79,15 +82,18 @@
 </section>
 </main><footer>LUNA Studio · Episode Producer Beta</footer>
 <script>
+(async function(){
+  const __lunaStartupResult = await window.LunaRestoreStartupReady;
+  if (!__lunaStartupResult || __lunaStartupResult.status !== 'ready') return;
 const LUNA_RENDER_SHOT_COUNT=6; // Six independently generated scenes for short episodes; long plans are capped here to protect free quotas.
 const el=id=>document.getElementById(id);let lunaAccessToken='';try{lunaAccessToken=sessionStorage.getItem('lunaAccessToken')||'';}catch(e){}let fa=true;let lastDraft='';let lastDraftIsAi=false;let lastProductionPack='';let lastDirectorPlan=null;
 const characterDefaults={lunaName:'LUNA',lunaLook:'Adult 27-year-old elegant European woman, long glossy chestnut-brown hair, hazel eyes, refined natural facial features, realistic skin texture, graceful natural proportions, understated luxury styling.',lunaPersonality:'Confident, warm, witty, romantic, playful, stylish, affectionate.',leoName:'LEO',leoLook:'Adult 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing.',leoPersonality:'Charming, affectionate, confident, slightly overconfident, adorably chaotic, romantic.',style:'Photorealistic live-action luxury European fashion editorial, premium natural fabrics, tasteful neutral colors, natural cinematic lighting, realistic skin pores and hair strands, physically accurate anatomy, vertical 9:16, no logos or text.'};
 function readCharacterProfile(){return {lunaName:(el('charLunaName')?.value||characterDefaults.lunaName).trim().slice(0,40),lunaLook:(el('charLunaLook')?.value||characterDefaults.lunaLook).trim().slice(0,700),lunaPersonality:(el('charLunaPersonality')?.value||characterDefaults.lunaPersonality).trim().slice(0,400),leoName:(el('charLeoName')?.value||characterDefaults.leoName).trim().slice(0,40),leoLook:(el('charLeoLook')?.value||characterDefaults.leoLook).trim().slice(0,700),leoPersonality:(el('charLeoPersonality')?.value||characterDefaults.leoPersonality).trim().slice(0,400),style:(el('charStyle')?.value||characterDefaults.style).trim().slice(0,500)}}
 function fillCharacterProfile(profile){const p={...characterDefaults,...(profile||{})};for(const [key,id] of [['lunaName','charLunaName'],['lunaLook','charLunaLook'],['lunaPersonality','charLunaPersonality'],['leoName','charLeoName'],['leoLook','charLeoLook'],['leoPersonality','charLeoPersonality'],['style','charStyle']])if(el(id))el(id).value=p[key]}
 try{fillCharacterProfile(JSON.parse(localStorage.getItem('lunaCharacterProfile')||'null'))}catch(e){fillCharacterProfile(null)}
-function saveCharacterProfile(showMessage=true){const p=readCharacterProfile();if(!p.lunaName||!p.leoName||!p.lunaLook||!p.leoLook){el('characterStatus').textContent='برای هر دو شخصیت نام و ظاهر وارد کن.';return null}localStorage.setItem('lunaCharacterProfile',JSON.stringify(p));if(showMessage)el('characterStatus').textContent='مشخصات ذخیره شد؛ تولیدهای بعدی از این پروفایل استفاده می‌کنند.';return p}
+async function saveCharacterProfile(showMessage=true){const p=readCharacterProfile();if(!p.lunaName||!p.leoName||!p.lunaLook||!p.leoLook){el('characterStatus').textContent='برای هر دو شخصیت نام و ظاهر وارد کن.';return null}try{await window.LunaRestoreAdapter.withAppWrite(()=>localStorage.setItem('lunaCharacterProfile',JSON.stringify(p)));}catch(error){el('characterStatus').textContent='ذخیره پروفایل انجام نشد: '+(error&&error.message||error);return null}if(showMessage)el('characterStatus').textContent='مشخصات ذخیره شد؛ تولیدهای بعدی از این پروفایل استفاده می‌کنند.';return p}
 el('saveCharacters').onclick=()=>saveCharacterProfile(true);
-el('resetCharacters').onclick=()=>{fillCharacterProfile(null);localStorage.removeItem('lunaCharacterProfile');el('characterStatus').textContent='مشخصات اولیه بازگردانده شد. برای ذخیره دوباره، دکمه ذخیره را بزن.'};
+el('resetCharacters').onclick=async()=>{try{await window.LunaRestoreAdapter.withAppWrite(()=>localStorage.removeItem('lunaCharacterProfile'));fillCharacterProfile(null);el('characterStatus').textContent='مشخصات اولیه بازگردانده شد. برای ذخیره دوباره، دکمه ذخیره را بزن.'}catch(error){el('characterStatus').textContent='بازنشانی پروفایل انجام نشد: '+(error&&error.message||error)}};
 const ui={
 fa:{subtitle:'استودیو آماده‌سازی قسمت‌ها',heading:'کارگاه تولید قسمت LUNA',description:'ایده قسمت را وارد کن و یک پیش‌نویس منظم شامل شروع جذاب، صحنه‌ها، دیالوگ و پایان بامزه بساز.',notice:'آدرس Worker امن تنظیم شده است. آزمایش اتصال فقط دسترسی شبکه را تأیید می‌کند؛ تولید واقعی زمانی تأیید می‌شود که مدل پاسخ معتبر بدهد.',settingsTitle:'تنظیمات قسمت',titleLabel:'عنوان یا ایده قسمت',premiseLabel:'اتفاق اصلی / سوءتفاهم',durationLabel:'مدت ویدیو',toneLabel:'حال‌وهوای داستان',langLabel:'زبان متن خروجی',generate:'ساخت پیش‌نویس قسمت',save:'ذخیره در داشبورد',saveHint:'ذخیره در همین مرورگر انجام می‌شود؛ برای انتقال به دستگاه دیگر باید خروجی را کپی کنی.',outputEyebrow:'پیش‌نویس سناریو',outputTitle:'پیش‌نویس داستان',placeholder:'برای شروع، عنوان و اتفاق اصلی را وارد کن و روی «ساخت پیش‌نویس قسمت» بزن.',copy:'کپی متن',download:'دانلود فایل متنی',checkTitle:'چک‌لیست قبل از تولید ویدیو',checks:['شروع ۲ ثانیه اول کنجکاوی ایجاد می‌کند.','شوخی قابل فهم است و شخصیت‌ها را ثابت نگه می‌دارد.','پایان، مخاطب را به قسمت بعدی کنجکاو می‌کند.','اگر شخصیت‌ها AI هستند، شفافیت لازم در انتشار رعایت می‌شود.'],back:'بازگشت به داشبورد',button:'English',missing:'لطفاً عنوان و اتفاق اصلی را وارد کن.',saved:'پیش‌نویس در داشبورد این مرورگر ذخیره شد.',copied:'متن کپی شد.'},
 en:{subtitle:'Episode planning studio',heading:'LUNA Episode Workshop',description:'Enter an episode idea to draft a hook, scenes, dialogue beats and a funny ending.',notice:'The secure Worker address is configured. A connection test confirms network access only; real AI generation is confirmed only after a valid model response.',settingsTitle:'Episode settings',titleLabel:'Episode title or idea',premiseLabel:'Main event / misunderstanding',durationLabel:'Video length',toneLabel:'Story tone',langLabel:'Output language',generate:'Generate episode draft',save:'Save to dashboard',saveHint:'Drafts save in this browser only. Copy or download the text to move it to another device.',outputEyebrow:'SCRIPT DRAFT',outputTitle:'Story draft',placeholder:'Enter a title and the main event, then select Generate episode draft.',copy:'Copy text',download:'Download text file',checkTitle:'Before video production',checks:['The first 2 seconds create curiosity.','The joke is clear and character voices stay consistent.','The ending makes viewers curious about the next episode.','Clearly disclose that the characters are AI when publishing.'],back:'Back to dashboard',button:'فارسی',missing:'Please enter a title and the main event.',saved:'Draft saved to this browser’s dashboard.',copied:'Text copied.'}
@@ -346,7 +352,7 @@ el('downloadDirectorPlan').onclick=()=>{
  const blob=new Blob([JSON.stringify(lastDirectorPlan,null,2)],{type:'application/json;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LUNA-director-video-plan.json';a.click();URL.revokeObjectURL(url);
 };
-el('save').onclick=()=>{if(!lastDraft){alert(fa?'اول پیش‌نویس را بساز.':'Generate a draft first.');return}const title=el('epTitle').value.trim();let arr;try{arr=JSON.parse(localStorage.getItem('lunaEpisodes')||'null')||[]}catch(e){arr=[]}const id=arr.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1;const parts=lastDraft.split(/══════════ نسخه فارسی ══════════/);const englishDraft=(parts[0]||lastDraft).trim().split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);const persianDraft=parts[1]?parts[1].trim().split(/\n{2,}/).map(x=>x.trim()).filter(Boolean):['نسخه فارسی این قسمت هنوز آماده نشده است.'];arr.push({id,en:title,fa:title,storyEn:englishDraft.length?englishDraft:[lastDraft],storyFa:persianDraft.length?persianDraft:['نسخه فارسی این قسمت هنوز آماده نشده است.']});localStorage.setItem('lunaEpisodes',JSON.stringify(arr));alert(ui[fa?'fa':'en'].saved)};
+el('save').onclick=async()=>{if(!lastDraft){alert(fa?'اول پیش‌نویس را بساز.':'Generate a draft first.');return}const title=el('epTitle').value.trim();const parts=lastDraft.split(/══════════ نسخه فارسی ══════════/);const englishDraft=(parts[0]||lastDraft).trim().split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);const persianDraft=parts[1]?parts[1].trim().split(/\n{2,}/).map(x=>x.trim()).filter(Boolean):['نسخه فارسی این قسمت هنوز آماده نشده است.'];try{await window.LunaRestoreAdapter.withAppWrite(()=>{let arr;try{arr=JSON.parse(localStorage.getItem('lunaEpisodes')||'null')||[]}catch(e){arr=[]}const id=arr.reduce((m,x)=>Math.max(m,Number(x.id)||0),0)+1;arr.push({id,en:title,fa:title,storyEn:englishDraft.length?englishDraft:[lastDraft],storyFa:persianDraft.length?persianDraft:['نسخه فارسی این قسمت هنوز آماده نشده است.']});localStorage.setItem('lunaEpisodes',JSON.stringify(arr))});alert(ui[fa?'fa':'en'].saved)}catch(error){alert('ذخیره قسمت انجام نشد: '+(error&&error.message||error))}};
 el('copy').onclick=async()=>{const textToCopy=lastProductionPack||lastDraft;if(!textToCopy)return;try{await navigator.clipboard.writeText(textToCopy);alert(ui[fa?'fa':'en'].copied)}catch(e){const ta=document.createElement('textarea');ta.value=textToCopy;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();alert(ui[fa?'fa':'en'].copied)}};
 el('download').onclick=()=>{const textToDownload=lastProductionPack||lastDraft;if(!textToDownload)return;const blob=new Blob([textToDownload],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=lastProductionPack?'LUNA-video-production-pack.txt':'LUNA-episode-draft.txt';a.click();URL.revokeObjectURL(url)};
   function parseProductionPack(pack){
@@ -468,7 +474,7 @@ function clearCurrentEpisodeMedia(){
  const lunaDiagnostics=[];
  function logLunaDiagnostic(kind,message,extra={}){const item={time:new Date().toISOString(),kind,message:String(message||'').slice(0,1200),extra};lunaDiagnostics.push(item);try{localStorage.setItem('lunaDiagnostics',JSON.stringify(lunaDiagnostics.slice(-30)))}catch(e){}}
  function openLunaImageDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('luna-image-library',1);req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('images'))db.createObjectStore('images',{keyPath:'id',autoIncrement:true})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
- async function saveLunaImage(dataUrl,meta={}){try{const db=await openLunaImageDb();await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').add({dataUrl,meta,createdAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});db.close();return true}catch(e){logLunaDiagnostic('image-storage-error',e.message||e);return false}}
+ async function saveLunaImage(dataUrl,meta={}){try{await window.LunaRestoreAdapter.withAppWrite(async()=>{const db=await openLunaImageDb();try{await new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').add({dataUrl,meta,createdAt:new Date().toISOString()});tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Image transaction aborted'))})}finally{db.close()}});return true}catch(e){logLunaDiagnostic('image-storage-error',e.message||e);return false}}
  async function restoreLatestLunaImage(){try{const db=await openLunaImageDb();const rows=await new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly');const req=tx.objectStore('images').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error)});db.close();if(!rows.length)return false;const baseRows=rows.filter(x=>x.meta?.mode!=='story-scene');if(!baseRows.length)return false;baseRows.sort((x,y)=>(Number(y.id)||0)-(Number(x.id)||0));const latest=baseRows[0];if(!latest.dataUrl)return false;generatedImageData=latest.dataUrl;generatedSceneImages=[{dataUrl:generatedImageData,shot:1,qaPassed:false}];firstSceneQaPassed=false;el('sceneImagesStatus').textContent='تصاویر مستقل داستان: ۱ از ۶ · نیازمند کنترل کیفیت';el('generateMoreScenes').disabled=true;el('generateWanClips').disabled=true;el('makePreviewVideo').disabled=true;el('sceneImage').src=generatedImageData;el('sceneImageWrap').style.display='block';el('downloadSceneImage').disabled=false;el('analyzeSceneImage').disabled=false;el('makePreviewVideo').disabled=true;el('editSceneImage').disabled=false;el('testImageUpload').disabled=false;el('visualStatus').textContent='تصویر قبلی از کتابخانه خصوصی همین مرورگر بازیابی شد؛ می‌توانی آن را دانلود یا ارزیابی کنی.';return true}catch(e){logLunaDiagnostic('image-restore-error',e.message||e);return false}}
 function reportLunaDiagnostic(message){logLunaDiagnostic('user-report',message,{profile:readCharacterProfile(),title:el('epTitle').value,worker:(localStorage.getItem('lunaAiEndpoint')||'').replace(/\?.*$/,'')});}
  el('downloadDiagnostic').onclick=()=>{let stored=[];try{stored=JSON.parse(localStorage.getItem('lunaDiagnostics')||'[]')}catch(e){}const report={app:'LUNA Studio',createdAt:new Date().toISOString(),page:location.href.split('?')[0],userAgent:navigator.userAgent,endpoint:(localStorage.getItem('lunaAiEndpoint')||'').replace(/\?.*$/,''),title:el('epTitle').value,premise:el('premise').value,profile:readCharacterProfile(),latestImagePrompt:el('imagePrompt').value,visualStatus:el('visualStatus').textContent,analysisStatus:el('imageAnalysisStatus').textContent,diagnostics:stored.concat(lunaDiagnostics).slice(-40)};const blob=new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='LUNA-diagnostic-report.json';a.click();URL.revokeObjectURL(url);};
@@ -1223,8 +1229,9 @@ el('autoProduce').onclick=async()=>{
 };
 
 el('language').onclick=()=>{fa=!fa;setUi()};setUi();
-</script>
-<script>
+
+;
+
 // Independent connection-test handler: remains available even if another
 // producer feature throws during initialization.
 (function(){
@@ -1264,9 +1271,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }finally{button.disabled=false;}
   },{capture:true});
 })();
-</script>
 
-<script>
+;
+
 // Independent voice button handler; does not rely on the main producer initializer.
 (function(){
   const button=document.getElementById('generateVoice');
@@ -1314,9 +1321,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }
   },{capture:true});
 })();
-</script>
 
-<script>
+;
+
 // Independent diagnostic export: works even if the main producer script fails.
 (function(){
   const button=document.getElementById('downloadDiagnostic');
@@ -1350,8 +1357,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }
   },{capture:true});
 })();
-</script>
-\n<script>
+
+;
+
 (function(){
  const b=document.getElementById('copyDiagnostic');if(!b)return;
  b.addEventListener('click',async()=>{
@@ -1362,5 +1370,217 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   catch(e){const t=document.createElement('textarea');t.value=value;t.readOnly=true;t.style.cssText='position:fixed;inset:10px;width:calc(100% - 20px);height:65vh;z-index:99999;background:white;color:#111;padding:12px;border:2px solid #9b6b8d;border-radius:12px';document.body.appendChild(t);t.focus();t.select();b.textContent='متن گزارش انتخاب شد؛ کپی را بزن';}
  });
 })();
+
+;
+})();
 </script>
+<script>
+(async function(){
+  const __lunaExporterStartupResult = await window.LunaRestoreStartupReady;
+  if (!__lunaExporterStartupResult || __lunaExporterStartupResult.status !== 'ready') return;
+(function(){
+  const button=document.getElementById('downloadFullBackup');
+  if(!button)return;
+  const status=document.getElementById('characterStatus');
+  const PROFILE_FIELDS=['lunaName','lunaLook','lunaPersonality','leoName','leoLook','leoPersonality','style'];
+  function canonical(value){
+    if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';
+    if(value&&typeof value==='object'){
+      return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';
+    }
+    return JSON.stringify(value);
+  }
+  function readJson(key,fallback){
+    const raw=localStorage.getItem(key);
+    if(raw===null)return fallback;
+    return JSON.parse(raw);
+  }
+  function validateProfile(profile){
+    if(profile===null)return null;
+    if(!profile||typeof profile!=='object'||Array.isArray(profile))throw new Error('پروفایل ذخیره‌شده ساختار معتبری ندارد.');
+    const out={};
+    for(const key of PROFILE_FIELDS){
+      if(typeof profile[key]!=='string')throw new Error('فیلد پروفایل نامعتبر است: '+key);
+      out[key]=profile[key];
+    }
+    return out;
+  }
+  function validateEpisodes(episodes){
+    if(!Array.isArray(episodes))throw new Error('فهرست قسمت‌ها آرایه معتبر نیست.');
+    return episodes.map((episode,index)=>{
+      if(!episode||typeof episode!=='object'||Array.isArray(episode))throw new Error('ساختار قسمت شماره '+(index+1)+' نامعتبر است.');
+      const allowed=['id','en','fa','storyEn','storyFa'];
+      if(Object.keys(episode).some(key=>!allowed.includes(key)))throw new Error('فیلد ناشناخته در قسمت شماره '+(index+1)+' وجود دارد؛ برای جلوگیری از خروج اطلاعات ناخواسته، پشتیبان متوقف شد.');
+      if(!(typeof episode.id==='number'||typeof episode.id==='string'))throw new Error('شناسه قسمت شماره '+(index+1)+' نامعتبر است.');
+      for(const key of ['en','fa'])if(typeof episode[key]!=='string')throw new Error('عنوان قسمت شماره '+(index+1)+' ناقص است ('+key+').');
+      for(const key of ['storyEn','storyFa'])if(!Array.isArray(episode[key])||!episode[key].every(x=>typeof x==='string'))throw new Error('متن داستان قسمت شماره '+(index+1)+' نامعتبر است ('+key+').');
+      return JSON.parse(JSON.stringify(episode));
+    });
+  }
+  function estimateImageLibraryBytes(){
+    return new Promise((resolve,reject)=>{
+      if(!('indexedDB' in window)){reject(new Error('IndexedDB در این مرورگر در دسترس نیست؛ پشتیبان ناقص ساخته نشد.'));return;}
+      let request,absentDatabase=false,settled=false,estimatedBytes=0;
+      const finish=(error,value)=>{if(settled)return;settled=true;if(error)reject(error);else resolve(value);};
+      try{request=indexedDB.open('luna-image-library',1);}catch(error){finish(error);return;}
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains('images')){absentDatabase=true;request.transaction.abort();}
+      };
+      request.onerror=()=>{
+        if(settled)return;
+        if(absentDatabase){finish(null,0);return;}
+        finish(request.error||new Error('برآورد حجم کتابخانه تصاویر ناموفق بود.'));
+      };
+      request.onblocked=()=>finish(new Error('کتابخانه تصاویر توسط تب دیگری قفل شده است؛ تب‌های دیگر LUNA را ببند و دوباره تلاش کن.'));
+      request.onsuccess=()=>{
+        const db=request.result;
+        if(settled){db.close();return;}
+        if(!db.objectStoreNames.contains('images')){db.close();finish(new Error('فروشگاه تصاویر پیدا نشد؛ برآورد امن ممکن نیست.'));return;}
+        let tx;
+        try{tx=db.transaction('images','readonly');}catch(error){db.close();finish(error);return;}
+        let cursorRequest;
+        try{cursorRequest=tx.objectStore('images').openCursor();}catch(error){db.close();finish(error);return;}
+        cursorRequest.onerror=()=>{try{tx.abort();}catch(ignore){}db.close();finish(cursorRequest.error||new Error('برآورد حجم تصاویر ناموفق بود.'));};
+        cursorRequest.onsuccess=()=>{
+          const cursor=cursorRequest.result;
+          if(!cursor)return;
+          try{
+            const row=cursor.value;
+            if(!row||typeof row.dataUrl!=='string'||!row.dataUrl.startsWith('data:image/')||!row.meta||typeof row.meta!=='object'||Array.isArray(row.meta)||typeof row.createdAt!=='string')throw new Error('یک رکورد تصویر نامعتبر است؛ پشتیبان متوقف شد.');
+            estimatedBytes+=row.dataUrl.length+new TextEncoder().encode(JSON.stringify(row.meta)).byteLength+row.createdAt.length+512;
+            cursor.continue();
+          }catch(error){try{tx.abort();}catch(ignore){}db.close();finish(error);}
+        };
+        tx.oncomplete=()=>{db.close();finish(null,estimatedBytes);};
+        tx.onerror=()=>{db.close();finish(tx.error||new Error('تراکنش برآورد تصاویر ناموفق بود.'));};
+        tx.onabort=()=>{db.close();finish(tx.error||new Error('تراکنش برآورد تصاویر لغو شد.'));};
+      };
+    });
+  }
+  function readAllImages(){
+    return new Promise((resolve,reject)=>{
+      if(!('indexedDB' in window)){reject(new Error('IndexedDB در این مرورگر در دسترس نیست؛ پشتیبان ناقص ساخته نشد.'));return;}
+      let request;
+      let absentDatabase=false;
+      let settled=false;
+      const finish=(error,value)=>{
+        if(settled)return;
+        settled=true;
+        if(error)reject(error);else resolve(value);
+      };
+      try{request=indexedDB.open('luna-image-library',1);}catch(error){finish(error);return;}
+      // A never-created image database represents an empty image library. Abort
+      // the implicit creation and report zero images without persisting a DB.
+      request.onupgradeneeded=()=>{
+        if(!request.result.objectStoreNames.contains('images')){
+          absentDatabase=true;
+          request.transaction.abort();
+        }
+      };
+      request.onerror=()=>{
+        if(settled)return;
+        if(absentDatabase){finish(null,[]);return;}
+        finish(request.error||new Error('کتابخانه تصاویر وجود ندارد یا ساختار آن معتبر نیست؛ برای جلوگیری از پشتیبان ناقص، خروجی متوقف شد.'));
+      };
+      request.onblocked=()=>finish(new Error('کتابخانه تصاویر توسط تب دیگری قفل شده است؛ تب‌های دیگر LUNA را ببند و دوباره تلاش کن.'));
+      request.onsuccess=()=>{
+        const db=request.result;
+        // A blocked open can later succeed after another tab closes. Do not
+        // start a read after the export promise has already failed.
+        if(settled){db.close();return;}
+        if(!db.objectStoreNames.contains('images')){db.close();finish(new Error('فروشگاه تصاویر پیدا نشد؛ برای جلوگیری از پشتیبان ناقص، خروجی متوقف شد.'));return;}
+        let tx;
+        try{tx=db.transaction('images','readonly');}catch(error){db.close();finish(error);return;}
+        const get=tx.objectStore('images').getAll();
+        let safeRows=null;
+        get.onsuccess=()=>{
+          if(settled)return;
+          const rows=get.result||[];
+          try{
+            safeRows=rows.map((row,index)=>{
+              if(!row||typeof row!=='object'||typeof row.dataUrl!=='string'||!row.dataUrl.startsWith('data:image/'))throw new Error('داده تصویر شماره '+(index+1)+' ناقص یا نامعتبر است.');
+              if(!row.meta||typeof row.meta!=='object'||Array.isArray(row.meta))throw new Error('فراداده تصویر شماره '+(index+1)+' نامعتبر است.');
+              if(typeof row.createdAt!=='string')throw new Error('زمان ثبت تصویر شماره '+(index+1)+' نامعتبر است.');
+              const item={dataUrl:row.dataUrl,meta:JSON.parse(JSON.stringify(row.meta)),createdAt:row.createdAt};
+              if(row.id!==undefined)item.sourceId=row.id;
+              return item;
+            });
+          }catch(error){
+            try{tx.abort();}catch(ignore){}
+            db.close();
+            finish(error);
+          }
+        };
+        get.onerror=()=>{db.close();finish(get.error||new Error('خواندن تصاویر ناموفق بود.'));};
+        tx.oncomplete=()=>{db.close();if(safeRows===null)finish(new Error('تراکنش خواندن تصاویر بدون نتیجه کامل شد.'));else finish(null,safeRows);};
+        tx.onabort=()=>{db.close();finish(tx.error||new Error('تراکنش خواندن تصاویر لغو شد.'));};
+      };
+    });
+  }
+  function formatBytes(bytes){
+    if(bytes<1024)return bytes+' B';
+    if(bytes<1024*1024)return (bytes/1024).toFixed(1)+' KB';
+    return (bytes/1024/1024).toFixed(2)+' MB';
+  }
+  button.addEventListener('click',async()=>{
+    if(button.disabled)return;
+    button.disabled=true;
+    const oldLabel=button.textContent;
+    button.textContent='در حال آماده‌سازی پشتیبان…';
+    try{
+      if(!window.crypto||!crypto.subtle||!window.TextEncoder)throw new Error('قابلیت امن SHA-256 در این مرورگر فعال نیست؛ خروجی بدون کنترل سلامت ساخته نمی‌شود.');
+      const profile=validateProfile(readJson('lunaCharacterProfile',null));
+      const storedEpisodes=localStorage.getItem('lunaEpisodes');
+      const bundledEpisodes=[
+        {id:1,en:"The Five-Star Mix-Up",fa:"سوءتفاهم پنج‌ستاره",storyEn:["Luna: \"Leo, tell me you booked the most romantic suite in the hotel.\"","Leo: \"Absolutely. Ocean view, champagne, rose petals… the whole luxury package!\"","The receptionist smiles: \"And your little VIP guest will love the dog bed.\"","Luna slowly turns to Leo. \"You booked a royal suite for a dog?\"","Leo whispers: \"Technically, the dog has better reviews than us.\""],storyFa:["لونا: «لئو، بگو که رمانتیک‌ترین سوئیت هتل رو رزرو کردی.»","لئو: «معلومه! منظره دریا، شامپاین، گلبرگ رز… پکیج کامل لاکچری!»","مسئول پذیرش لبخند می‌زند: «مهمان VIP کوچولوتون هم حتماً از تخت مخصوص سگ خوشش میاد.»","لونا آرام به سمت لئو برمی‌گردد: «برای یه سگ سوئیت سلطنتی رزرو کردی؟!»","لئو یواش می‌گوید: «از نظر فنی، امتیازهای اون سگ از ما بهتره!»"]},
+        {id:2,en:"The Fashion Emergency",fa:"بحران مد و فشن",storyEn:["One missing designer shoe turns a glamorous photo shoot into a ridiculous detective mission."],storyFa:["گم شدن یک کفش برند، عکاسی لوکس را به یک مأموریت کارآگاهی خنده‌دار تبدیل می‌کند."]},
+        {id:3,en:"Lost in Luxury",fa:"گم‌شده در دنیای لوکس",storyEn:["They get lost on the way to a VIP event—and accidentally become the stars of a local festival."],storyFa:["آن‌ها راه مراسم ویژه را گم می‌کنند و ناخواسته ستاره‌های یک جشن محلی می‌شوند."]}
+      ];
+      const episodes=validateEpisodes(storedEpisodes===null?bundledEpisodes:JSON.parse(storedEpisodes));
+      const estimatedImageBytes=await estimateImageLibraryBytes();
+      const estimatedBytes=estimatedImageBytes+new TextEncoder().encode(JSON.stringify({characterProfile:profile,episodes:episodes})).byteLength+4096;
+      let largeBackupApproved=false;
+      if(estimatedBytes>30*1024*1024){
+        if(!window.confirm('حجم تخمینی پشتیبان حدود '+formatBytes(estimatedBytes)+' است. پیش از بارگذاری همه تصاویر، ساخت فایل بزرگ روی گوشی ممکن است حافظه زیادی مصرف کند. ادامه می‌دهی؟'))return;
+        largeBackupApproved=true;
+      }
+      const images=await readAllImages();
+      const data={characterProfile:profile,episodes:episodes,images:images};
+      const canonicalPayload=canonical(data);
+      const digestBuffer=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonicalPayload));
+      const payloadDigest=Array.from(new Uint8Array(digestBuffer)).map(x=>x.toString(16).padStart(2,'0')).join('');
+      const backup={
+        format:'luna-browser-backup',
+        schemaVersion:1,
+        app:'LUNA Studio',
+        createdAt:new Date().toISOString(),
+        source:{origin:location.origin,appVersion:document.querySelector('meta[name="luna-build"]')?.content||'unknown',episodes:storedEpisodes===null?'bundled-seed':'browser-storage'},
+        included:{characterProfile:profile!==null,episodes:true,images:true,diagnostics:false,workerEndpoint:false},
+        counts:{episodes:episodes.length,images:images.length},
+        data:data,
+        integrity:{algorithm:'SHA-256',canonicalization:'recursive-sorted-object-keys-v1',payloadDigest:payloadDigest}
+      };
+      const json=JSON.stringify(backup,null,2);
+      const bytes=new TextEncoder().encode(json).byteLength;
+      if(bytes>30*1024*1024&&!largeBackupApproved&&!window.confirm('حجم پشتیبان حدود '+formatBytes(bytes)+' است. ساخت فایل بزرگ روی گوشی ممکن است حافظه زیادی مصرف کند. ادامه می‌دهی؟'))return;
+      const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+      a.href=url;a.download='luna-backup-'+stamp+'.json';a.style.display='none';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      if(status)status.textContent='پشتیبان ساخته شد: '+episodes.length+' قسمت، '+images.length+' تصویر، حجم '+formatBytes(bytes)+'. توکن خصوصی صادر نشده است.';
+    }catch(error){
+      if(status)status.textContent='ساخت پشتیبان ناموفق بود: '+(error&&error.message?error.message:String(error));
+    }finally{
+      button.disabled=false;
+      button.textContent=oldLabel;
+    }
+  });
+})();
+})();
+</script>
+
+<script src="backup-restore-preview.js"></script>
 </body>\n</html>\n
