@@ -35,3 +35,5 @@ The mock test verifies the code's transaction contract but is not proof of deplo
 - Mock transaction tests assert one audit event accompanies the single winning claim, including a concurrent claim race. This is not yet a real Cloudflare SQLite namespace test.
 
 - Added a failure-injection test that throws on the second transactional write (the audit event). It verifies the claim fails closed, the ACTIVE budget remains unchanged, and no audit row is left behind in the mock transaction. This exercises rollback semantics in the mock only; Cloudflare SQLite behavior still needs an isolated live Preview test.
+
+- The stored-record validator now recognizes the exact terminal REVOKED schema produced by the offline revocation proposal contract. A valid revoked record is treated as inactive; malformed revocation metadata remains a stored-record integrity failure. The revocation transition is still not persisted or wired to Cloudflare.
