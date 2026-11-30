@@ -481,3 +481,13 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Corrected the test harness to use a plain synchronous IIFE. The full test output showed the metric provenance assertions themselves passed before the harness error.
 - Re-ran exact-head CI on `e0dc5cd77416d3ef185ceeeb3f36d9c567032910`: quality gates run #46401792514 and Preview isolation run #46401792510 both passed. The quality workflow confirms the Preview admin identity and Instagram metric provenance tests passed along with existing character, budget, Worker, Producer, and episode safeguards.
 - No merge, Production/Preview deployment, secret access, provider request, generation, Instagram connection, or quota spend occurred.
+
+
+## 41. Deterministic creative preflight v1 — 2026-11-30
+
+- Added `diagnostics/creative-preflight.cjs`: offline deterministic checks for hook length, explicit conflict, scene pacing, ending payoff, repeated scene beats, visual brief specificity, and identity-lock confirmation.
+- Enforces a strict brief schema, 2–20 valid scene records, integer duration bounds, and reconciliation of scene seconds against total duration.
+- Returns weighted checklist scores, findings, and revision suggestions. Labels evidence scope as deterministic checklist only; explicitly does not predict Instagram performance and always returns `generation_authorized: false`.
+- Missing identity confirmation is a blocker in the editorial readiness report. This is not a trusted security control and cannot bypass the canonical reference registry or Worker generation gate.
+- Added offline tests and the test to PR quality gates; documented the contract and limitations in `docs/CREATIVE_PREFLIGHT_CONTRACT_2026-11-30.md`.
+- No Producer UI wiring, model call, Instagram API, storage write, media generation, provider call, quota spend, deployment, or merge has occurred in this step. Exact-head CI is pending.
