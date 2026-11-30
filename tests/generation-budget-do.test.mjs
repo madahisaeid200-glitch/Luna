@@ -90,14 +90,27 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.ok(pair.every(x => x.generationStarted === false));
   assert.equal((await storage.data.get("generation-budget:" + budget.budget_id)).revision, 4);
 
+  const failedStore = new GenerationBudgetDO({ storage: { transaction: async () => { throw new Error("simulated storage outage"); } } }, {});
+  result = await failedStore.claim(claim);
+  assert.equal(result.code, "ATOMIC_BUDGET_STORE_UNAVAILABLE");
+  assert.equal(result.httpStatus, 503);
+  assert.equal(result.generationStarted, false);
+
   const responseObject = makeDO().object;
-  const response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", {
+  let response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(claim)
   }));
   assert.equal(response.status, 200);
-  const payload = await response.json();
+  let payload = await response.json();
   assert.equal(payload.generationStarted, false);
 
-  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, cost, mismatch, concurrency)");
+  response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "GET" }));
+  assert.equal(response.status, 405);
+  response = await responseObject.fetch(new Request("https://budget-do.invalid/not-claim", { method: "POST", body: "{}" }));
+  assert.equal(response.status, 404);
+  response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
+  assert.equal(response.status, 400);
+
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, cost, mismatch, concurrency, storage outage, HTTP guards)");
   console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
