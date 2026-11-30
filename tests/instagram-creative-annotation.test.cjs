@@ -27,6 +27,7 @@ const fixture = overrides => ({
   assert.equal(valid.annotation.label, 'FACT');
   assert.equal(valid.annotation.interpretation, 'HUMAN_OBSERVATION_NOT_AUTOMATED_VISUAL_QA');
   assert.equal(valid.annotation.identity_consistency, 'NOT_ASSESSED');
+  assert.equal(Object.isFrozen(valid.annotation), true, 'Validated annotation must be immutable');
 
   assert.equal(validateCreativeAnnotation(null).code, 'ANNOTATION_OBJECT_REQUIRED');
   assert.equal(validateCreativeAnnotation(fixture({ annotation_source: 'MODEL_ESTIMATE' })).code, 'INVALID_ANNOTATION_METADATA');
