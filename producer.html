@@ -76,6 +76,14 @@
 <p class="hint" id="aiStatus" role="status">آدرس Worker از پیش تنظیم شده است؛ وضعیت مدل هنوز تأیید نشده. آزمایش اتصال به‌تنهایی تولید هوش مصنوعی را ثابت نمی‌کند.</p>
 </section>
 
+<section class="panel" id="creativePreflight">
+<div class="eyebrow">CREATIVE INTELLIGENCE · OFFLINE CHECK</div>
+<h2>تحلیل خلاقه سناریو / Creative Preflight</h2>
+<p class="hint">متن فعلی را از نظر شروع جذاب، وضوح سوءتفاهم، ریتم صحنه‌ها، پایان‌بندی و جزئیات بصری بررسی می‌کند. این بررسی آفلاین و چک‌لیستی است؛ پیش‌بینی بازدید یا تحلیل عملکرد اینستاگرام نیست.</p>
+<div class="actions"><button class="primary" id="runCreativePreflight" type="button">تحلیل سناریوی فعلی</button><span class="hint" id="creativePreflightStatus" role="status">پس از ساخت سناریو، تحلیل را اجرا کن.</span></div>
+<div id="creativePreflightResult" class="output" style="min-height:100px;margin-top:12px">هنوز تحلیلی اجرا نشده است.</div>
+<details style="margin-top:10px"><summary>جزئیات فنی و محدودیت شواهد</summary><pre id="creativePreflightDetails" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+</section>
 <section class="panel checklist"><h2 id="checkTitle">چک‌لیست قبل از تولید ویدیو</h2>
 <label><input type="checkbox"> <span id="check1">شروع ۲ ثانیه اول کنجکاوی ایجاد می‌کند.</span></label>
 <label><input type="checkbox"> <span id="check2">شوخی قابل فهم است و شخصیت‌ها را ثابت نگه می‌دارد.</span></label>
@@ -1412,6 +1420,70 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }
   },true);
   window.addEventListener('pageshow',lockControls);
+})();
+</script>
+<script src="./diagnostics/creative-preflight.js"></script>
+<script>
+(function(){
+ const button=document.getElementById('runCreativePreflight');
+ const status=document.getElementById('creativePreflightStatus');
+ const resultBox=document.getElementById('creativePreflightResult');
+ const details=document.getElementById('creativePreflightDetails');
+ if(!button||!status||!resultBox||!details)return;
+ const clean=value=>String(value||'').replace(/^\\s*[*#>-]+\\s*/,'').trim();
+ function parseDraft(raw){
+   const lines=String(raw||'').split(/\\r?\\n/);
+   const blocks=[];let current=null;
+   const heading=/^\\s*(?:[*#_]{0,3}\\s*)?(HOOK|COLD OPEN|SCENE\\s*\\d+|ENDING|OUTRO|FINAL BEAT|شروع|پایان|صحنه\\s*[0-9۰-۹]+)\\s*[:：*#_]*\\s*$/i;
+   for(const line of lines){
+     const match=line.match(heading);
+     if(match){if(current&&current.body.trim())blocks.push(current);current={kind:/^(SCENE|صحنه)/i.test(match[1])?'scene':/^(HOOK|COLD OPEN|شروع)/i.test(match[1])?'hook':'ending',title:match[1],body:''};}
+     else if(current) current.body+=(current.body?' ':'')+clean(line);
+   }
+   if(current&&current.body.trim())blocks.push(current);
+   let scenes=blocks.filter(x=>x.kind==='scene').map(x=>x.body).filter(Boolean);
+   if(scenes.length<2){
+     const body=String(raw||'').split(/\\r?\\n/).map(clean).filter(line=>line.length>35 && !/^(TITLE|عنوان|HOOK|SCENE|ENDING|پایان|صحنه)\\b/i.test(line));
+     scenes=body.slice(0,12);
+   }
+   if(scenes.length<2) throw new Error('برای تحلیل، دست‌کم دو صحنه یا دو بند توضیحی در متن لازم است.');
+   const hook=blocks.find(x=>x.kind==='hook')?.body||scenes[0].slice(0,220);
+   const ending=blocks.filter(x=>x.kind==='ending').slice(-1)[0]?.body||scenes[scenes.length-1];
+   return {scenes,hook,ending};
+ }
+ button.addEventListener('click',function(){
+   try{
+     const engine=window.LUNACreativePreflight;
+     if(!engine||typeof engine.analyzeCreativeBrief!=='function')throw new Error('موتور تحلیل بارگذاری نشده است؛ صفحه را تازه‌سازی کن.');
+     const raw=document.getElementById('output')?.textContent||'';
+     const parsed=parseDraft(raw);
+     const duration=document.getElementById('duration')?.value==='long'?240:45;
+     const seconds=Math.floor(duration/parsed.scenes.length);
+     const remainder=duration-seconds*parsed.scenes.length;
+     const brief={
+       title:document.getElementById('epTitle')?.value||'LUNA + LEO episode',
+       premise:document.getElementById('premise')?.value||'',
+       hook:parsed.hook,
+       ending:parsed.ending,
+       duration_seconds:duration,
+       format:document.getElementById('duration')?.value==='long'?'episode':'reel',
+       scenes:parsed.scenes.slice(0,20).map((summary,index)=>({summary,seconds:seconds+(index<remainder?1:0)})),
+       characters:['LUNA','LEO'],
+       visual_notes:document.getElementById('charStyle')?.value||'',
+       identity_lock_confirmed:false
+     };
+     if(brief.scenes.length<2)throw new Error('تعداد صحنه‌های قابل تشخیص کافی نیست.');
+     const report=engine.analyzeCreativeBrief(brief);
+     if(!report.ok)throw new Error('ورودی برای تحلیل معتبر نیست: '+report.code);
+     const labels={hook:'شروع و قلاب',story:'وضوح داستان',pacing:'ریتم صحنه‌ها',ending:'پایان‌بندی',progression:'پیشرفت صحنه‌ها',visual_plan:'جزئیات بصری'};
+     const rows=Object.entries(report.scores).map(([key,value])=>(labels[key]||key)+': '+value+'/100').join('\\n');
+     const findings=report.findings.map(x=>'• '+x.area+' / '+x.code+' ('+x.severity+')').join('\\n')||'مورد هشدار مشخصی پیدا نشد.';
+     const recommendations=report.recommendations.map(x=>'• '+x).join('\\n')||'پیشنهاد اصلاحی مشخصی ثبت نشد.';
+     resultBox.textContent='امتیاز چک‌لیست: '+report.score+'/100 — '+report.rating+'\\nآمادگی تحریریه: '+report.production_readiness+'\\n\\n'+rows+'\\n\\nیافته‌ها:\\n'+findings+'\\n\\nپیشنهادها:\\n'+recommendations;
+     details.textContent=JSON.stringify({report,assumptions:{duration_seconds:duration,scene_timing:'Equal estimated split; not measured from an edited video.',identity_lock_confirmed:false},limitations:['No Instagram metrics or audience data were read.','No performance prediction is made.','No visual frames, faces, hands, motion, or lighting were inspected.','No story rewrite or generation is triggered.']},null,2);
+     status.textContent='تحلیل آفلاین تکمیل شد؛ تأیید هویت همچنان مسدود است و هیچ تولیدی مجاز نشده.';
+   }catch(error){status.textContent='تحلیل انجام نشد: '+(error.message||String(error));resultBox.textContent='برای جلوگیری از امتیازدهی گمراه‌کننده، گزارشی ساخته نشد.';details.textContent='';}
+ });
 })();
 </script>
 </body>\n</html>\n
