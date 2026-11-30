@@ -75,6 +75,17 @@ const metadata = {
   assert.equal(result.status, 423);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_REGISTRY_UNREADABLE');
 
+  const emptyPreviewRegistry = {
+    schema_version: 1, revision: 1,
+    candidates: [], approvals: [], lineage: []
+  };
+  result = await invoke(emptyPreviewRegistry, metadata);
+  assert.equal(result.status, 423);
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_NOT_FOUND');
+  assert.equal(result.body.registryConfigured, true);
+  assert.equal(result.body.referenceVerified, false);
+  assert.equal(result.body.generationStarted, false);
+
   result = await invoke(baseRegistry, metadata);
   assert.equal(result.status, 423);
   assert.equal(result.body.code, 'GENERATION_BUDGET_AUTHORIZATION_REQUIRED');
