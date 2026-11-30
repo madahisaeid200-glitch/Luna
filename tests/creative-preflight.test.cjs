@@ -41,7 +41,7 @@ const brief = {
   assert.equal(analyzeCreativeBrief({ ...brief, unknown: true }).code, 'UNKNOWN_BRIEF_FIELD');
   assert.equal(analyzeCreativeBrief({ ...brief, duration_seconds: '45' }).code, 'INVALID_DURATION_SECONDS');
   assert.equal(analyzeCreativeBrief({ ...brief, scenes: [{ summary: 'only one', seconds: 45 }] }).code, 'SCENE_COUNT_OUT_OF_RANGE');
-  assert.equal(analyzeCreativeBrief({ ...brief, scenes: [{ summary: 'a', seconds: 10 }, ...brief.scenes.slice(1)] }).code, 'SCENE_DURATION_MISMATCH');
+  assert.equal(analyzeCreativeBrief({ ...brief, scenes: [{ summary: 'a', seconds: 30 }, ...brief.scenes.slice(1)] }).code, 'SCENE_DURATION_MISMATCH');
   assert.equal(analyzeCreativeBrief({ ...brief, scenes: [{ summary: '', seconds: 8 }, ...brief.scenes.slice(1)] }).code, 'INVALID_SCENE_RECORD');
   assert.equal(analyzeCreativeBrief({ ...brief, format: 'story' }).code, 'UNSUPPORTED_FORMAT');
   assert.equal(analyzeCreativeBrief({ ...brief, characters: ['LUNA', 5] }).code, 'INVALID_CHARACTER_LIST');
