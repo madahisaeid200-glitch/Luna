@@ -44,6 +44,11 @@ const baseline = [2, 3, 4, 5, 6].map((value, i) => make('baseline-' + i, value))
   assert.equal(zeroResult.result.relative_difference_percent, null);
   assert.equal(zeroResult.result.position, 'ABOVE_BASELINE');
 
+  const equalResult = compareAgainstBaseline(make('equal-current', 4), baseline);
+  assert.equal(equalResult.ok, true);
+  assert.equal(equalResult.result.position, 'AT_BASELINE');
+  assert.equal(equalResult.result.relative_difference_percent, 0);
+
   console.log('INSTAGRAM BASELINE COMPARATOR: PASS (minimum cohort, exact comparability, duplicate rejection, median/MAD, zero-baseline handling, no recommendations)');
   console.log('OFFLINE DESCRIPTIVE CALCULATION ONLY: NO META API, ACCOUNT CONNECTION, PERSISTENCE, OR NETWORK REQUEST.');
 })();
