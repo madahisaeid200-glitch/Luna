@@ -1,0 +1,69 @@
+# LUNA one-shot generation budget provisioning and revocation contract
+
+Status: design-only; not implemented, not wired, and not deployed.
+
+## Purpose and trust boundary
+
+The isolated `GenerationBudgetDO` can atomically consume an already-existing one-shot budget. It intentionally cannot create, edit, or revoke budgets. This document defines the missing administrative contract without adding a public administration route or granting generation permission.
+
+A budget record is a narrowly scoped, single-use authorization envelope. It is not a general account balance, provider credential, or permission to generate on its own. A successful atomic claim still returns `generationStarted: false`; a separate explicit generation authorization and provider invocation gate remain mandatory.
+
+## Required provisioning authority
+
+1. Provisioning must run out-of-band from the public Worker request path, using an authenticated operator identity with least-privilege access to the dedicated Preview namespace.
+2. The provisioning command/tool must require an explicit approval record and exact immutable bindings: budget ID, character ID, candidate ID, reference SHA-256, approval record ID, source-lineage ID, operation, provider, model, request ID, expiry, maximum cost, and revision.
+3. The tool must verify the current approved character registry itself from trusted storage; it must not accept a browser-supplied `APPROVED` flag as evidence.
+4. Provisioning must reject unknown fields, duplicate budget IDs, malformed identifiers/digests, unsupported operations, non-positive or over-policy cost limits, expiry outside the configured short lifetime, and any request whose reference/approval/lineage tuple does not match exactly.
+5. The initial record must be written once with `status: ACTIVE`, `revision: 1`, and `max_requests: 1`. Re-provisioning an existing ID is a hard conflict, never an overwrite.
+6. The tool must emit an audit event containing operator identity, timestamp, budget ID, exact binding identifiers, cost ceiling, expiry, and outcome. It must never log access tokens, provider credentials, or other secret values.
+
+## Revocation
+
+- Revocation is an authenticated, out-of-band administrative operation; there is no public HTTP revocation endpoint.
+- It must atomically read the record, require an exact expected revision, change `ACTIVE` to `REVOKED`, increment revision, and record revocation actor/time/reason.
+- Revocation of a missing, consumed, already-revoked, or stale-revision record must fail closed and produce an audit event.
+- A claim racing a revocation must serialize through the same Durable Object storage transaction. Exactly one terminal transition may win; the losing operation must observe the new state and fail.
+- Revocation cannot restore a consumed allowance or make a new request eligible.
+
+## Record invariants
+
+- `budget_id` is unique and immutable.
+- `character_id` is exactly `LUNA` or `LEO`.
+- `reference_sha256` is lowercase 64-character SHA-256.
+- `approval_record_id` and `source_lineage_id` identify trusted, matching registry entries.
+- `operation` is allow-listed; provider and model are exact, policy-approved values.
+- `request_id` is unique and bound to one request.
+- `max_requests` is exactly 1; no partial consumption or reset.
+- `max_cost_usd` is positive and bounded by a separately configured policy ceiling.
+- `expires_at` is short-lived and checked against server time inside the atomic transaction.
+- State transitions are append-audited and monotonic: `ACTIVE -> CONSUMED` or `ACTIVE -> REVOKED`. No transition returns to ACTIVE.
+
+## Deployment sequence and hard stops
+
+1. Keep the current public Worker and Production configuration unchanged.
+2. Create a dedicated Preview-only SQLite Durable Object namespace, separate from Production and from any shared Preview registry data.
+3. Bind only that namespace to the Preview Worker; do not add the binding to Production until a separate review and explicit authorization.
+4. Implement and test the out-of-band provisioning/revocation tool before wiring the claim endpoint.
+5. Test provision/claim/replay/revoke/race/expiry/cost-ceiling behavior against the real isolated Preview namespace, including transaction rollback and concurrent claim-versus-revoke.
+6. Wire the Worker to verify the trusted character registry first, then claim the exact one-shot budget. Never accept budget data or approval status supplied only by the browser.
+7. Keep all media-generation routes blocked until a separate, explicit generation authorization gate is reviewed and enabled.
+
+## Current implementation status
+
+- The isolated Durable Object currently implements only `POST /claim`; no creation or revocation route exists.
+- No trusted provisioning CLI/tool, namespace, migration, Wrangler binding, or live Cloudflare concurrency test exists.
+- The Worker is not wired to this Durable Object.
+- No provider request, media generation, Production change, or secret access is authorized by this design document.
+- A passing validator or consumed budget is not proof that generation has started or is permitted.
+
+## Acceptance tests required before implementation is considered complete
+
+- Provision succeeds once for an exact registry-approved tuple and is auditable.
+- Duplicate ID, wrong character, wrong digest, missing approval/lineage, unsupported provider/model/operation, unknown fields, invalid cost, and invalid expiry are rejected without writing.
+- Re-provision cannot overwrite an existing record.
+- Revocation requires the exact current revision and leaves an immutable audit record.
+- Concurrent claim/claim allows exactly one claim.
+- Concurrent claim/revoke allows exactly one terminal transition.
+- Expired, revoked, consumed, stale-revision, and malformed records never authorize a claim.
+- Storage transaction failure is treated as unknown outcome and never followed by an automatic retry or provider call.
+- Tests use a dedicated Preview namespace and do not access Production data or AI bindings.
