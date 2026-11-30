@@ -33,6 +33,8 @@ jobs:
         run: node tests/instagram-metric-observation.test.cjs
       - name: Test deterministic LUNA creative preflight (offline; no generation)
         run: node tests/creative-preflight.test.cjs
+      - name: Test Producer creative preflight UI wiring (offline; no generation)
+        run: node tests/creative-preflight-ui.test.cjs
       - name: Test isolated Durable Object atomic budget claim (mock transaction; no provider)
         run: node tests/generation-budget-do.test.mjs
       - name: Test budget validator to Durable Object adapter (mock storage; no provider)
