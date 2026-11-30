@@ -17,10 +17,17 @@ assert.match(html, /id="characterReferenceGateStatus"/,
   'Producer must expose an accessible gate status');
 assert.match(html, /aria-live="polite"/,
   'Gate status must be announced accessibly');
+const blockedListStart = html.indexOf('const blockedIds = [');
+const blockedListEnd = html.indexOf('];', blockedListStart);
+assert.ok(blockedListStart >= 0 && blockedListEnd > blockedListStart,
+  'Producer must define an explicit list of gated visual actions');
+const blockedList = html.slice(blockedListStart, blockedListEnd);
 for (const id of requiredIds) {
-  assert.match(html, new RegExp("document\\.getElementById\\('" + id + "'\\)"),
-    'Visual generation gate must control ' + id);
+  assert.ok(blockedList.includes("'" + id + "'"),
+    'Visual generation gate must include ' + id);
 }
+assert.match(html, /document\\.getElementById\\(id\\)/,
+  'Visual generation gate must resolve each listed control');
 assert.match(html, /button\.disabled=true/,
   'Visual generation controls must be disabled by default');
 assert.match(html, /document\.addEventListener\('click',[\s\S]*?\},true\)/,
