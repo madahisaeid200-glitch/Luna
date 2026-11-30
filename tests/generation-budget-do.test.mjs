@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { GenerationBudgetDO } from "../diagnostics/generation-budget-do.mjs";
+
+class MockStorage {
+  constructor(seed = {}) {
+    this.data = new Map(Object.entries(seed));
+    this.tail = Promise.resolve();
+  }
+  async transaction(callback) {
+    let release;
+    const previous = this.tail;
+    this.tail = new Promise(resolve => { release = resolve; });
+    await previous;
+    const working = new Map(this.data);
+    const txn = {
+      get: async key => working.get(key),
+      put: async (key, value) => { working.set(key, structuredClone(value)); }
+    };
+    try {
+      const value = await callback(txn);
+      this.data = working;
+      return value;
+    } finally {
+      release();
+    }
+  }
+}
+const now = Date.now();
+const digest = "c".repeat(64);
+const budget = {
+  budget_id: "BUDGET-DO-001", status: "ACTIVE", revision: 3,
+  character_id: "LUNA", candidate_id: "LUNA-APPROVED-TEST",
+  reference_sha256: digest, approval_record_id: "APPROVAL-TEST",
+  source_lineage_id: "LINEAGE-TEST", operation: "source_linked_edit",
+  provider: "approved-test-provider", model: "approved-image-model",
+  request_id: "REQUEST-DO-001", max_requests: 1,
+  expires_at: new Date(now + 60_000).toISOString(), max_cost_usd: 0.08
+};
+const claim = {
+  budget_id: budget.budget_id, expected_revision: budget.revision,
+  character_id: budget.character_id, candidate_id: budget.candidate_id,
+  reference_sha256: budget.reference_sha256, approval_record_id: budget.approval_record_id,
+  source_lineage_id: budget.source_lineage_id, operation: budget.operation,
+  provider: budget.provider, model: budget.model, request_id: budget.request_id,
+  estimated_cost_usd: 0.04
+};
+function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredClone(budget) }) {
+  const storage = new MockStorage(seed);
+  return { object: new GenerationBudgetDO({ storage }, {}), storage };
+}
+
+(async () => {
+  let { object, storage } = makeDO();
+  let result = await object.claim(claim);
+  assert.equal(result.ok, true);
+  assert.equal(result.generationStarted, false);
+  assert.equal((await storage.data.get("generation-budget:" + budget.budget_id)).status, "CONSUMED");
+
+  result = await object.claim(claim);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "BUDGET_ALREADY_CLAIMED_OR_INACTIVE");
+
+  ({ object } = makeDO());
+  result = await object.claim({ ...claim, reference_sha256: "d".repeat(64) });
+  assert.equal(result.code, "BUDGET_BINDING_MISMATCH_REFERENCE_SHA256");
+
+  ({ object } = makeDO());
+  result = await object.claim({ ...claim, expected_revision: 99 });
+  assert.equal(result.code, "BUDGET_REVISION_CONFLICT");
+
+  ({ object } = makeDO());
+  result = await object.claim({ ...claim, estimated_cost_usd: 0.081 });
+  assert.equal(result.code, "COST_LIMIT_EXCEEDED");
+
+  ({ object } = makeDO({}));
+  result = await object.claim(claim);
+  assert.equal(result.code, "BUDGET_NOT_FOUND");
+
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, expires_at: new Date(now - 1000).toISOString() } }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "BUDGET_INVALID_OR_EXPIRED");
+
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, max_requests: 2 } }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "BUDGET_INVALID_OR_EXPIRED");
+
+  ({ object, storage } = makeDO());
+  const pair = await Promise.all([object.claim(claim), object.claim(claim)]);
+  assert.equal(pair.filter(x => x.ok).length, 1, "exactly one concurrent request may consume the budget");
+  assert.ok(pair.every(x => x.generationStarted === false));
+  assert.equal((await storage.data.get("generation-budget:" + budget.budget_id)).revision, 4);
+
+  const responseObject = makeDO().object;
+  const response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(claim)
+  }));
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.generationStarted, false);
+
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, cost, mismatch, concurrency)");
+  console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
+})().catch(error => { console.error(error); process.exitCode = 1; });
