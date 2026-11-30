@@ -31,6 +31,8 @@ jobs:
         run: node tests/preview-admin-access.test.cjs
       - name: Test Instagram metric provenance and confidence rules (offline; no Meta API)
         run: node tests/instagram-metric-observation.test.cjs
+      - name: Validate Instagram owner-export JSON batches (offline; no persistence or Meta API)
+        run: node tests/instagram-owner-export-batch.test.cjs
       - name: Test deterministic LUNA creative preflight (offline; no generation)
         run: node tests/creative-preflight.test.cjs
       - name: Test Producer creative preflight UI wiring (offline; no generation)

@@ -519,3 +519,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The document defines private immutable asset storage, runtime byte hashing, provider reference-conditioning capability, source-linked scene/video lineage, strict QA, privacy, and mandatory negative tests.
 - Exact-head validation on 2ead21eda2bb20b10a006ce6c882bde0614de9a6 exposed only the incorrect missing-field test fixture. After correction, quality-gates run #46407162698 and Preview isolation run #46407162687 both passed on b8caa8d59c5460efc873ef70127e2ec7dc1e744a.
 - PR #42 remains OPEN/DRAFT and unmerged. No generation, provider request, Meta API call, quota spend, Worker/Production change, private asset-store provisioning, or user identity approval occurred.
+
+
+## 45. Instagram owner-export batch validation — 2026-11-30
+
+- Added `diagnostics/instagram-owner-export-batch.cjs` as the first Phase 2 import boundary for a future Instagram performance analyzer. It validates a strict JSON batch of 1–500 observations, IANA timezone, ISO timestamps, owner attestation, Professional-account scope, and per-record provenance using the existing metric validator.
+- Rejects non-owner-export sources, observations timestamped after import, duplicate metric identities, conflicting units, malformed records, and invalid batches. Unavailable metrics remain `null`; valid owner-export observations cannot be upgraded above MEDIUM confidence.
+- Added offline tests for valid multi-record imports, zero vs unavailable values, source mismatch, duplicates, unit conflicts, timestamps, timezone, attestation, and size limits. Added the test to PR quality gates.
+- JSON validation only: no CSV parser, persistence, cross-import duplicate ledger, source-file authenticity proof, account ownership verification, Meta OAuth/API request, token, scraping, or publication action.
+- No Production deployment, merge, provider call, image/video generation, or quota spend.

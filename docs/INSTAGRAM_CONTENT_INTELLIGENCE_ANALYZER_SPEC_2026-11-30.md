@@ -124,3 +124,10 @@ The first data-contract layer is now present in `diagnostics/instagram-metric-ob
 - Missing/permission-denied/unsupported values must be `null`; numeric zero is reserved for an actual returned zero.
 
 The offline test is part of PR CI. It does not connect to Meta and does not prove that any metric is available for a given account, API version, permission set, or media type.
+
+
+## Owner-export batch validator v1 (JSON only)
+
+`diagnostics/instagram-owner-export-batch.cjs` validates a bounded JSON batch (1–500 observations) before any future import UI or persistence layer. It requires an explicit owner attestation and an owner-controlled Professional-account scope, validates IANA timezone and import/observation timestamps, accepts only `OWNER_EXPORT` observations, delegates each record to the strict metric provenance validator, preserves unavailable values as `null`, and rejects duplicate metric identities or conflicting units within the batch.
+
+This is not proof of account ownership and does not verify the source file. It does not parse CSV, persist data, connect to Meta, store tokens, or fetch Instagram Insights. Duplicate detection is batch-local; cross-import deduplication requires a future durable import ledger.
