@@ -188,6 +188,19 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
+    // Server-side fail-closed barrier: no visual provider is contacted until an
+    // exact LUNA/LEO candidate, digest, approval record, and lineage registry exist.
+    // The registry is intentionally not configured yet, so all visual generation
+    // remains blocked even if a browser bypasses the Producer button lock.
+    const rejectUnapprovedVisualGeneration = (operation) => json({
+      error: "Visual generation is locked until the exact character reference is approved and registered.",
+      code: "CHARACTER_REFERENCE_APPROVAL_REQUIRED",
+      operation,
+      retryable: false,
+      generationStarted: false,
+      required: ["characterId", "candidateId", "referenceSha256", "approvalRecordId", "sourceLineageId"],
+      registryConfigured: false
+    }, 423);
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
@@ -210,6 +223,7 @@ export default {
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
+      return rejectUnapprovedVisualGeneration("image_to_video");
       const imageData = typeof body.image === "string" ? body.image : "";
       const promptText = String(body.prompt || "").trim().slice(0, 1800);
       const durationSeconds = Math.max(0.5, Math.min(5, Number(body.durationSeconds) || 3.5));
@@ -934,6 +948,7 @@ ${script.trim()}`;
     // Mobile-safe reference-image edit: use a normal JSON response rather than a
     // ReadableStream. Some Android/Chrome network paths stall before exposing stream headers.
     if (mode === "image_edit") {
+      return rejectUnapprovedVisualGeneration("source_linked_edit");
       if (!env.AI) return json({
         error: "Reference-image editing is unavailable on this Preview because its Cloudflare Workers AI binding is intentionally disabled.",
         code: "REFERENCE_EDIT_REQUIRES_WORKERS_AI",
@@ -1012,6 +1027,7 @@ ${script.trim()}`;
     // Generate one real scene image. Cloudflare FLUX is primary; Murakumo Hokusai
     // is a no-key portrait fallback so the daily Cloudflare neuron cap is not a hard stop.
     if (mode === "image") {
+      return rejectUnapprovedVisualGeneration("text_to_image");
       if (typeof script !== "string" || !script.trim()) return json({ error: "Create the video production pack first." }, 400);
       const prompt = script.trim().slice(0, 2000);
       const generationStartedAt = Date.now();
