@@ -325,3 +325,62 @@ Reviewed the current PR branch source for `index.html`, `producer.html`, `restor
 - `lunaAccessToken` in sessionStorage: Producer reads the per-tab token for the current session. It is not part of the backup payload; do not export or persist it as part of a storage migration.
 
 This inventory distinguishes restore-managed user content from adjacent operational settings. It does **not** prove that every asynchronous read/write path is race-free, nor does it establish stale-tab isolation. Before a new storage generation is designed, repeat this inventory after searching all source files and tests, and include every reset, migration, import/export, recovery, and background path. Keep the existing old-key storage read/write behavior unchanged until a complete migration design and compatibility test suite exist.
+
+## 15. Versioned storage generation and stale-tab containment — design only (2026-11-30)
+
+### Decision
+
+Do not run destructive restore or migrate the live legacy keys in place while pre-generation tabs may still be open. A Web Lock protects only code that requests the same lock; an old build cannot be made to participate retroactively. BroadcastChannel, storage events, and reload prompts are useful signals but are not correctness barriers.
+
+The preferred containment model is a **new, versioned canonical namespace** that legacy builds never address:
+
+- Character profile and episodes: new, explicitly versioned localStorage keys (for example, `luna.v2.characterProfile` and `luna.v2.episodes`); exact names must be finalized after a complete read/write inventory.
+- Images: a separate versioned IndexedDB database (for example, `luna-image-library-v2`) with its own schema/version.
+- A small versioned activation record identifies the canonical generation and its schema. It must be written only after the target generation has been populated and verified.
+- New-build reads and writes use only the selected canonical generation. No new-build code writes back to legacy keys or the legacy image database.
+- Existing legacy keys/database remain intact and are treated as a recoverable source, not automatically deleted after cutover.
+
+These names are examples, not approved runtime constants. No runtime code or data migration is authorized by this design note.
+
+### Critical late-write rule
+
+Generation isolation prevents a stale tab from corrupting the active generation, but it does **not** prevent that tab from making a late edit to the old generation after the new generation was copied. Because an old build may not emit any notification and a suspended tab can resume much later, no single final scan can prove that legacy storage will never change again.
+
+Therefore:
+
+1. Preserve the original legacy profile, episodes, and image database after activation; never delete them as part of cutover or routine cleanup.
+2. Record a verified baseline fingerprint/count manifest for the legacy snapshot used to seed the new generation.
+3. On every new-app startup and on safe lifecycle checkpoints (visibility/focus), compare legacy fingerprints/counts with the last observed baseline using bounded reads. Treat changes as **legacy late writes**, not as active-generation updates.
+4. Keep changed legacy material quarantined and offer a read-only comparison/reconciliation path. Do not silently overwrite the active generation. For profile conflicts require an explicit field-level/user choice; for episodes use stable IDs plus content comparison; for images import as new records with a source-to-new-ID map.
+5. After reconciliation, update the observed legacy fingerprint but retain the legacy source. If a very old tab writes again later, a subsequent scan must surface the new delta.
+6. Show a persistent, non-blocking “older tab data may need review” indicator when the legacy generation differs or cannot be scanned. If quota/read errors prevent comparison, fail closed for destructive restore and clearly report that legacy changes could not be checked.
+
+This is eventual detection and recovery, not a guarantee that a suspended old tab has stopped writing. The UI and documentation must say so plainly.
+
+### Safe generation activation protocol (future implementation)
+
+1. Inventory every read, write, delete, reset, seed fallback, export, preview, recovery, and diagnostic path. Confirm all active-data paths are generation-aware; credentials remain excluded.
+2. Create the target generation without changing the activation pointer. Populate it from a stable legacy snapshot and record a migration manifest containing source generation, schema version, counts, and canonical fingerprints.
+3. Read back the target generation independently and verify profile/episode content, image counts/content digests, and manifest equality.
+4. Acquire the new-build exclusive Web Lock, re-read the current activation record, and perform a compare-and-set style activation only if the expected prior generation is unchanged. If the browser cannot provide the required lock or verification, abort without switching.
+5. Switch the activation record only after all target stores are verified. The app then reloads and reads exclusively from the new generation.
+6. Keep the legacy generation and migration manifest for recovery and late-write detection. Do not automatically garbage-collect it.
+7. Reconcile later legacy deltas through an explicit preview and user-confirmed import into the active generation, protected by the same exclusive lock and the existing journal/snapshot rollback protocol.
+
+The activation pointer is a logical cutover, not a cross-store atomic transaction. All writes must remain blocked while the pointer is switched and startup must verify the selected generation before enabling the app.
+
+### Required acceptance tests before implementation/activation
+
+- Old-build tab writes profile, episode, reset, and image data after cutover: active generation remains byte-for-byte unchanged.
+- Old tab is suspended before cutover, resumes after days, writes legacy data, and the next safe scan detects and preserves the delta.
+- Multiple stale tabs write conflicting edits; reconciliation reports conflicts without silent overwrite.
+- New-build writes during migration/cutover are serialized; a failed lock or changed activation record aborts safely.
+- Target generation verification failure, quota exhaustion, browser crash between store population and pointer switch, and crash immediately after pointer switch all recover without losing either source or target data.
+- Missing/unreadable legacy store is surfaced as “unable to verify legacy changes”; it is never interpreted as “no late writes.”
+- Repeated scans are bounded and avoid materializing image data URLs where IDs/digests suffice.
+- Android Chrome real multi-tab tests cover suspended/resumed tabs, private/quota restrictions, transaction aborts, and reload behavior.
+
+### Current status
+
+Design only. No versioned keys/database, migration, activation record, restore UI, cleanup, production deployment, or user-data mutation has been implemented. Restore remains disabled. The legacy-retention and late-write reconciliation requirements are hard gates, not optional cleanup work.
+
