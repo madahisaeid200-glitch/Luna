@@ -531,6 +531,9 @@ function validateLunaImageQa(analysis,requireTwo=false){
   const castPass=/^\s*CAST CHECK\s*:\s*PASS\s*$/im.test(value);
   const realismMatch=value.match(/^\s*PHOTOREALISM\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
   const anatomyMatch=value.match(/^\s*HANDS\/ANATOMY\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
+  const defectsMatch=value.match(/^\s*VISIBLE DEFECTS\s*:\s*(.*?)\s*$/im);
+  const defectsText=defectsMatch?defectsMatch[1].trim():'';
+  const defectsClear=/^(?:none|none observed|no visible defects|no obvious defects|no defects detected)\.?$/i.test(defectsText);
   const people=peopleMatch?Number(peopleMatch[1]):NaN;
   const realism=realismMatch?Number(realismMatch[1]):NaN;
   const anatomy=anatomyMatch?Number(anatomyMatch[1]):NaN;
@@ -541,7 +544,8 @@ function validateLunaImageQa(analysis,requireTwo=false){
   if(!artNo)reasons.push('نبود چهره در تابلو/عکس/پس‌زمینه تأیید نشده');
   if(!Number.isFinite(realism)||realism<7)reasons.push('امتیاز واقع‌گرایی کمتر از ۷ یا نامشخص است');
   if(!Number.isFinite(anatomy)||anatomy<6)reasons.push('امتیاز آناتومی کمتر از ۶ یا نامشخص است');
-  return {pass:reasons.length===0,people,realism,anatomy,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
+  if(!defectsClear)reasons.push(defectsMatch?'نقص بصری گزارش شده یا وضعیت آن مبهم است':'گزارش صریح نقص‌های بصری وجود ندارد');
+  return {pass:reasons.length===0,people,realism,anatomy,defectsClear,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
 }
 el('analyzeSceneImage').onclick=async()=>{
   if(!generatedImageData){el('imageAnalysisStatus').textContent='ابتدا یک تصویر بساز.';return;}
