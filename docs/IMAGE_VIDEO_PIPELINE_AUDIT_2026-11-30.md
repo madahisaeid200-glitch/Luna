@@ -84,3 +84,60 @@ This audit was based on the current `main` versions of:
 - `docs/CHARACTER_REALISM_QA_PROTOCOL.md`
 
 Documentation-only proposal. No workflow was dispatched, no production POST was made, no provider was contacted, and no quota was consumed.
+
+
+## No-quota reference preflight contract — proposed next implementation
+
+This contract is intentionally fail-closed. It is a static eligibility check and must finish before any network call, Worker POST, provider selection, retry, or artifact upload.
+
+### Required request metadata
+
+Every future character-image or image-to-video request must carry:
+
+- `character_id`: exactly `LUNA` or `LEO`.
+- `candidate_id`: immutable candidate identifier from the private reference registry.
+- `reference_sha256`: 64-character lowercase hexadecimal digest of the exact source asset bytes.
+- `reference_status`: exactly `APPROVED`.
+- `approval_record_id`: identifier of the approval record tied to that exact candidate and digest.
+- `operation`: explicit operation type (for example, `source_linked_edit` or `image_to_video`).
+- `source_lineage_id`: required for derivatives; must identify the exact parent asset and operation.
+- `request_budget`: explicit positive integer, capped by the workflow policy; no implicit retries.
+
+### Hard rejection rules
+
+The preflight must reject before network access if any of these is true:
+
+1. Any required field is missing, blank, malformed, or has an unexpected type.
+2. Candidate status is `EXPERIMENTAL`, `REJECTED`, `SUPERSEDED`, or anything other than exact `APPROVED`.
+3. The candidate ID and digest do not match the same approval record.
+4. The source asset digest is absent or differs from the immutable registry entry.
+5. A derivative lacks verifiable parent lineage or uses a parent from another character.
+6. The operation attempts to use a text prompt as a substitute for a reference image.
+7. The request budget is absent, non-positive, above the workflow cap, or asks for automatic retry/failover.
+8. The user has not explicitly approved the exact candidate ID and digest.
+
+### Current expected behavior
+
+- LUNA candidate `LUNA-CAND-20261130-002` remains provisional, not approved. Its positive review comment is not an approval record. Therefore a request using it must be rejected.
+- No LEO canonical candidate or approval record is currently registered. All LEO generation requests must be rejected.
+- The current expected preflight result for both characters is `BLOCKED_REFERENCE_NOT_APPROVED`.
+- A successful preflight means only that metadata is internally consistent. It does not prove visual identity, realism, anatomy, or model output quality.
+
+### Test cases required for a future static validator
+
+| Case | Input condition | Expected result |
+|---|---|---|
+| T01 | No metadata | Reject: missing fields |
+| T02 | Experimental LUNA candidate | Reject: not approved |
+| T03 | Candidate ID approved but digest mismatches | Reject: digest mismatch |
+| T04 | Approval record belongs to another candidate | Reject: approval mismatch |
+| T05 | LEO candidate absent | Reject: no approved reference |
+| T06 | Derivative has no parent lineage | Reject: lineage missing |
+| T07 | Derivative parent belongs to the other character | Reject: character mismatch |
+| T08 | Request budget missing or zero | Reject: invalid budget |
+| T09 | Retry/failover enabled | Reject: retry not authorized |
+| T10 | Exact approved candidate, digest, approval record, valid lineage and budget | Pass preflight only; generation still requires a separate explicit action |
+
+### Implementation boundary
+
+The first implementation should be a pure local validator with unit tests and no network imports. Its test suite must prove that the current LUNA and LEO states both fail closed. It must not read secrets, call the Worker, contact an image provider, or create images. Only after this static gate passes review should a separate, explicitly authorized preview-generation workflow be considered.
