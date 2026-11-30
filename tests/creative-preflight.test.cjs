@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { analyzeCreativeBrief, scoreBand } = require('../diagnostics/creative-preflight.cjs');
 
 const brief = {
@@ -50,6 +52,25 @@ const brief = {
   assert.equal(scoreBand(65), 'promising');
   assert.equal(scoreBand(45), 'needs_revision');
   assert.equal(scoreBand(10), 'underdeveloped');
+
+  const browserSource = fs.readFileSync(require.resolve('../diagnostics/creative-preflight.js'), 'utf8');
+  const browserWindow = {};
+  vm.runInNewContext(browserSource, { window: browserWindow });
+  assert.equal(typeof browserWindow.LUNACreativePreflight.analyzeCreativeBrief, 'function',
+    'The shared analyzer must expose its browser API without CommonJS globals');
+  assert.equal(browserWindow.LUNACreativePreflight.analyzeCreativeBrief(brief).score,
+    analyzeCreativeBrief(brief).score, 'Browser and Node entry points must use identical scoring logic');
+  const producerHtml = fs.readFileSync(require.resolve('../producer.html'), 'utf8');
+  assert.match(producerHtml, /src="\\.\\/diagnostics\\/creative-preflight\\.js"/,
+    'Producer must load the shared creative preflight module');
+  assert.match(producerHtml, /id="runCreativePreflight"/,
+    'Producer must expose the offline analysis action');
+  assert.match(producerHtml, /identity_lock_confirmed:false/,
+    'Producer UI must never self-approve character identity');
+  assert.match(producerHtml, /No Instagram metrics or audience data were read/,
+    'Producer must disclose that this is not live Instagram analytics');
+  assert.match(producerHtml, /No story rewrite or generation is triggered/,
+    'Creative preflight must not rewrite stories or initiate media generation');
 
   console.log('LUNA CREATIVE PREFLIGHT: PASS (valid brief, weighted scores, identity blocker, duration integrity, strict schema, non-authorizing result)');
   console.log('OFFLINE EDITORIAL CHECK ONLY: NO MODEL, NETWORK, INSTAGRAM DATA, STORAGE, OR GENERATION.');
