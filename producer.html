@@ -45,6 +45,19 @@
 <p class="hint" id="characterStatus" role="status">مشخصات اولیه آماده است.</p>
 </section>
 
+<section class="panel" id="creativeIntelligence">
+<div class="eyebrow">CREATIVE INTELLIGENCE · OFFLINE CHECK</div>
+<h2>ارزیابی خلاقهٔ سناریو / Creative Preflight</h2>
+<p class="hint">این ارزیابی محلی و قطعی‌محور است؛ وضوح قلاب، تعارض، ریتم صحنه‌ها، پایان و جزئیات بصری را بررسی می‌کند. امتیاز آن پیش‌بینی بازدید، نگهداشت مخاطب یا موفقیت اینستاگرام نیست.</p>
+<div class="field"><label for="creativeHook">قلاب آغازین / Opening hook</label><textarea id="creativeHook" maxlength="500" placeholder="سؤال یا اتفاقی که در ثانیه‌های اول کنجکاوی ایجاد می‌کند"></textarea></div>
+<div class="field"><label for="creativeEnding">پایان و نتیجهٔ داستان / Ending payoff</label><textarea id="creativeEnding" maxlength="700" placeholder="سوءتفاهم چگونه حل می‌شود و پایان چه حس یا شوخی‌ای دارد؟"></textarea></div>
+<div class="field"><label for="creativeScenes">خلاصهٔ صحنه‌ها / هر خط یک صحنه</label><textarea id="creativeScenes" rows="6" maxlength="3000" placeholder="لونا نام اشتباه روی رزرو را می‌بیند&#10;لونا از لئو توضیح می‌خواهد&#10;لئو تلاش می‌کند سورپرایز را پنهان کند&#10;مدیر هتل سوءتفاهم را روشن می‌کند&#10;لونا سورپرایز را می‌بیند و می‌خندد"></textarea></div>
+<div class="field"><label for="creativeVisualNotes">دستور بصری و واقع‌گرایی / Visual direction</label><textarea id="creativeVisualNotes" rows="4" maxlength="1200">Photorealistic close-up and medium shots, natural cinematic hotel lighting, consistent location and wardrobe, realistic skin and hair detail, natural hand and body motion, continuous camera movement.</textarea></div>
+<div class="actions"><button class="primary" id="runCreativePreflight" type="button">تحلیل سناریو</button><button id="loadCreativeDraft" type="button">گرفتن متن از سناریوی فعلی</button></div>
+<div class="output" id="creativePreflightResult" role="status" aria-live="polite">هنوز تحلیلی اجرا نشده است. پس از ساخت سناریو، متن صحنه‌ها را بررسی و در صورت نیاز ویرایش کن.</div>
+<p class="hint">قفل هویت مستقل است: تا زمانی که مرجع دقیق و تأییدشدهٔ LUNA و LEO ثبت نشده باشد، نتیجه همیشه «مسدود برای تولید» خواهد بود؛ این ابزار راهی برای بازکردن قفل نیست.</p>
+</section>
+
 <section class="panel" id="visualProduction">
 <div class="eyebrow">IMAGE → VIDEO · FIRST TEST</div><h2>ساخت تصویر و ویدئوی آزمایشی / Image-to-video test</h2>
 <p class="hint">پس از ساخت تصویر مرجع، Wan 2.2 آن را به یک کلیپ واقعی و متحرک تبدیل می‌کند. تولید از GPU ابری رایگان Hugging Face استفاده می‌کند و ممکن است در صف بماند.</p>
@@ -1228,6 +1241,81 @@ el('autoProduce').onclick=async()=>{
 };
 
 el('language').onclick=()=>{fa=!fa;setUi()};setUi();
+</script>
+<script src="./diagnostics/creative-preflight.js"></script>
+<script>
+(function(){
+ const byId=id=>document.getElementById(id);
+ const sceneBox=byId('creativeScenes');
+ function seedCreativeFields(){
+   const script=String(window.lastDraft||'');
+   const blocks=script.split(/\\n\\s*\\n/).map(x=>x.trim()).filter(Boolean);
+   const cleaned=blocks.filter(x=>!/^title\\s*:/i.test(x)&&!/^عنوان\\s*:/i.test(x));
+   if(!byId('creativeHook').value){
+     const hook=cleaned.find(x=>/hook|قلاب|opening/i.test(x))||cleaned[0]||byId('premise').value;
+     byId('creativeHook').value=hook.replace(/^(?:opening hook|hook|قلاب آغازین)\\s*[^:：]*[:：]\\s*/i,'').slice(0,500);
+   }
+   if(!byId('creativeEnding').value){
+     const ending=cleaned.slice().reverse().find(x=>/ending|پایان|payoff|funny ending/i.test(x))||cleaned[cleaned.length-1]||'Luna and Leo resolve the misunderstanding with a warm, funny payoff.';
+     byId('creativeEnding').value=ending.replace(/^(?:funny ending|ending(?: \/ next-episode hook)?|پایان بامزه|پایان و قلاب قسمت بعد)\\s*[^:：]*[:：]\\s*/i,'').slice(0,700);
+   }
+   if(!sceneBox.value){
+     const candidates=cleaned.filter(x=>/scene|صحنه/i.test(x)).map(x=>x.replace(/^(?:scene|صحنه)\\s*\\d+\\s*[-—:：]?\\s*/i,'').replace(/^(?:production note|یادداشت تولید).*$/i,'').trim()).filter(Boolean).slice(0,8);
+     sceneBox.value=(candidates.length>=2?candidates:[
+       'Luna notices an unexpected detail in the reservation',
+       'Luna questions Leo about the surprise',
+       'Leo tries to explain while the misunderstanding grows',
+       'The real reservation detail is revealed',
+       'Luna sees the surprise and they laugh together'
+     ]).join('\\n');
+   }
+ }
+ byId('loadCreativeDraft').addEventListener('click',()=>{
+   byId('creativeHook').value='';byId('creativeEnding').value='';sceneBox.value='';seedCreativeFields();
+   byId('creativePreflightResult').textContent='فیلدها از متن فعلی پر شدند؛ آن‌ها را مرور و سپس تحلیل را اجرا کن.';
+ });
+ byId('runCreativePreflight').addEventListener('click',()=>{
+   if(!window.LUNACreativePreflight||typeof window.LUNACreativePreflight.analyzeCreativeBrief!=='function'){
+     byId('creativePreflightResult').textContent='موتور تحلیل بارگذاری نشد؛ فایل محلی diagnostics/creative-preflight.js را بررسی کنید.';return;
+   }
+   seedCreativeFields();
+   const scenes=sceneBox.value.split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+   if(scenes.length<2){byId('creativePreflightResult').textContent='حداقل دو صحنهٔ جداگانه وارد کن.';return;}
+   const duration=byId('duration').value==='long'?240:45;
+   const base=Math.floor(duration/scenes.length),extra=duration%scenes.length;
+   const result=window.LUNACreativePreflight.analyzeCreativeBrief({
+     title:byId('epTitle').value.trim()||'LUNA & LEO episode',
+     premise:byId('premise').value.trim()||'A romantic surprise creates a misunderstanding between Luna and Leo.',
+     hook:byId('creativeHook').value.trim(),
+     ending:byId('creativeEnding').value.trim(),
+     duration_seconds:duration,
+     format:duration>60?'episode':'reel',
+     scenes:scenes.map((summary,index)=>({summary,seconds:base+(index<extra?1:0)})),
+     characters:['LUNA','LEO'],
+     visual_notes:byId('creativeVisualNotes').value,
+     identity_lock_confirmed:false
+   });
+   const box=byId('creativePreflightResult');
+   if(!result.ok){box.textContent='تحلیل انجام نشد: '+result.code;return;}
+   const lines=[
+     'امتیاز چک‌لیست خلاقه: '+result.score+'/100 ('+result.rating+')',
+     'قلاب: '+result.scores.hook+'/100 | داستان: '+result.scores.story+'/100 | ریتم: '+result.scores.pacing+'/100',
+     'پایان: '+result.scores.ending+'/100 | پیشرفت صحنه‌ها: '+result.scores.progression+'/100 | دستور بصری: '+result.scores.visual_plan+'/100',
+     'زمان صحنه‌ها: '+result.scene_total_seconds+' ثانیه از '+duration+' ثانیه',
+     'آمادگی تولید: مسدود تا تأیید هویت LUNA و LEO',
+     'پیش‌بینی عملکرد اینستاگرام: انجام نمی‌شود',
+     'تولید تصویر/ویدئو مجاز شد: خیر',
+     '',
+     'یافته‌ها:',
+     ...(result.findings.length?result.findings.map(x=>'• '+x.area+' — '+x.code+' ('+x.severity+')'):['• مورد مشخصی در چک‌لیست پیدا نشد.']),
+     '',
+     'پیشنهادهای اصلاح:',
+     ...(result.recommendations.length?result.recommendations.map(x=>'• '+x):['• موردی ثبت نشد.'])
+   ];
+   box.textContent=lines.join('\\n');
+ });
+ if(byId('creativeScenes')&&!sceneBox.value)seedCreativeFields();
+})();
 </script>
 <script>
 // Independent connection-test handler: remains available even if another
