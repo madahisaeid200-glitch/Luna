@@ -389,3 +389,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Delivery is phased: metric contract, offline deterministic analyzer, authorized export ingestion, optional official account connection, Producer integration, experiment tracking, then optional trend intelligence.
 - This is a product-scope document only. No Instagram account/API connection, data import, scraping, Producer UI, Worker, or publishing behavior was changed.
 - Exact-HEAD CI for `e68969326cce99ee6313d3b8f29876a2e2e0120d`: Preview isolation run #46391811697 and PR quality-gates run #46391811759 both completed successfully. PR #42 remains OPEN and DRAFT; no merge or deployment.
+
+
+## 30. Strict one-shot claim input boundary — 2026-11-30
+
+- Tightened `GenerationBudgetDO.claim()` to reject every unknown input property before reading or transacting against budget storage. The accepted request shape is now explicitly allowlisted.
+- Extended offline tests to reject an unexpected administrative flag and assert that HTTP `/provision` and `/revoke` paths remain unavailable (404); the only exposed POST route remains `/claim`.
+- This is defense-in-depth for the claim boundary, not administrative provisioning. No operator authentication, persistence adapter, Cloudflare namespace/binding, Worker wiring, provider call, generation, secret access, or deployment was added.
+- Exact-HEAD CI is required for this change; mock-storage tests do not establish live Cloudflare behavior.
