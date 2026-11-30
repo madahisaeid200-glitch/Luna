@@ -24,7 +24,11 @@ If the atomic store is unavailable, conflicting, or uncertain, fail closed. Neve
 - A successful claim is not permission to start a provider call in this milestone. A separate, reviewed integration and explicit user authorization would still be required.
 
 ## Verification
-Run `node tests/generation-budget-authorization.test.cjs`. The test uses an in-memory synchronous check-and-set mock solely to exercise the contract, including two concurrent claim attempts. It does not prove Cloudflare Durable Object behavior or production persistence.
+Run `node tests/generation-budget-authorization.test.cjs` and `node tests/generation-budget-do.test.mjs`.
+
+The offline authorization contract accepts an injected `now` value for deterministic tests; when omitted, it reads the runtime clock via `Date.now()`. The Durable Object independently uses its runtime clock to enforce budget expiry inside the atomic transaction.
+
+The Durable Object test uses an in-memory serialized mock transaction. It covers successful consumption, replay, revision conflicts, expiry, cost ceiling, binding mismatch, concurrent claim attempts, simulated storage outage, and HTTP method/path/JSON guards. It does not prove Cloudflare Durable Object behavior or production persistence.
 
 ## Current project disposition
-LUNA/LEO references remain unapproved in the checked-in registry example. The Worker generation barrier remains HTTP 423. No KV binding, Durable Object, provider integration, secret, deployment, or generation quota is changed by this contract.
+LUNA/LEO references remain unapproved in the checked-in registry example. The Worker generation barrier remains HTTP 423. No KV binding, Durable Object namespace/binding, provider integration, secret, deployment, or generation quota is changed by this contract.
