@@ -430,3 +430,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 
 - Added a failure-injection test that throws on the audit-event write after the budget-state write has been staged. The mock transaction must commit neither write: budget remains ACTIVE, audit row is absent, response is fail-closed, and generation remains false.
 - This extends mock coverage only; it does not substitute for testing Cloudflare SQLite transaction rollback in a dedicated Preview namespace.
+
+
+## 34. Revoked budget terminal-record validation — 2026-11-30
+
+- Durable Object stored-record validation now has distinct exact schemas for ACTIVE, CONSUMED, and REVOKED states. REVOKED requires valid revocation timestamp, nonblank bounded actor, and nonblank bounded reason.
+- A valid REVOKED record is recognized as terminal/inactive and cannot be claimed; malformed revocation metadata fails closed as a stored-record integrity error.
+- Added tests for valid revoked records and malformed revocation metadata. This does not implement persistent revocation, authentication, Cloudflare namespace wiring, or deployment.
