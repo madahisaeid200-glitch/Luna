@@ -114,3 +114,13 @@ Every recommendation must show: evidence used, sample size, comparison window, a
 - Instagram Professional account insights (current Graph API reference): https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/insights
 - Instagram media fields and limitations: https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/v21.0/
 - Instagram API Login migration/changelog: https://developers.facebook.com/docs/instagram-platform/instagram-api/changelog/
+
+## Implemented offline contract
+
+The first data-contract layer is now present in `diagnostics/instagram-metric-observation.cjs`. It strictly validates source type, metric name, unit, period, retrieval timestamp, optional time range, API version, availability state, and metric quality. Confidence is derived rather than accepted from input:
+- HIGH: available, directly observed Meta API value.
+- MEDIUM: Meta-estimated value or observed owner export.
+- LOW: manual/user-reported or model-estimated value; also any unavailable metric.
+- Missing/permission-denied/unsupported values must be `null`; numeric zero is reserved for an actual returned zero.
+
+The offline test is part of PR CI. It does not connect to Meta and does not prove that any metric is available for a given account, API version, permission set, or media type.
