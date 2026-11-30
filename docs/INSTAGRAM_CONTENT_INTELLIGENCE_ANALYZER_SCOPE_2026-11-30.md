@@ -68,6 +68,7 @@ G. Optional trend/competitor intelligence with citations and freshness labels.
 - `diagnostics/instagram-metric-observation.cjs` validates metric provenance and derives confidence from source/quality; callers cannot self-assign confidence.
 - `diagnostics/instagram-owner-export-batch.cjs` validates owner-attested JSON batches, timestamps, timezone, duplicates, and null-versus-zero semantics. It does not prove ownership or persist data.
 - `diagnostics/instagram-engagement-calculator.cjs` calculates engagement rate by reach only when reach and all four interaction counts (likes, comments, shares, saves) are available for the exact same media item and measurement window. It rejects missing/duplicate/incompatible metrics and zero reach; it never imputes missing values. The numerator and denominator definitions are retained with the result.
+- `diagnostics/instagram-baseline-comparator.cjs` compares a content metric with a pre-defined like-for-like cohort only when at least five distinct baseline items are supplied. It requires exact metric, unit, period, source type, and cohort-key matches; reports median, median absolute deviation, and descriptive difference; rejects duplicates and zero-baseline percentage division; and never emits an automatic creative recommendation.
 - These modules are offline foundations only. No Instagram account is connected and no Meta API data is being fetched.
 
 ## Current boundary
