@@ -124,14 +124,35 @@ export class GenerationBudgetDO {
         }
 
         const consumedAt = new Date().toISOString();
-        await txn.put(key, {
+        const nextRevision = budget.revision + 1;
+        const consumedRecord = {
           ...budget,
           status: "CONSUMED",
-          revision: budget.revision + 1,
+          revision: nextRevision,
           consumed_request_id: input.request_id,
           consumed_at: consumedAt,
           consumed_cost_usd: input.estimated_cost_usd
-        });
+        };
+        const audit = {
+          event_id: budget.budget_id + ":" + nextRevision,
+          event_type: "BUDGET_CONSUMED",
+          budget_id: budget.budget_id,
+          previous_revision: budget.revision,
+          revision: nextRevision,
+          request_id: input.request_id,
+          character_id: budget.character_id,
+          candidate_id: budget.candidate_id,
+          reference_sha256: budget.reference_sha256,
+          approval_record_id: budget.approval_record_id,
+          source_lineage_id: budget.source_lineage_id,
+          operation: budget.operation,
+          provider: budget.provider,
+          model: budget.model,
+          consumed_cost_usd: input.estimated_cost_usd,
+          occurred_at: consumedAt
+        };
+        await txn.put(key, consumedRecord);
+        await txn.put("generation-budget-audit:" + audit.event_id, audit);
         return {
           ok: true,
           code: "ONE_SHOT_BUDGET_CONSUMED_GENERATION_NOT_STARTED",
