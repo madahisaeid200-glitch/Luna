@@ -53,4 +53,4 @@ const base = {
 
   console.log('INSTAGRAM METRIC PROVENANCE: PASS (source-quality matrix, derived confidence, null-vs-zero, strict types, time range, unknown fields)');
   console.log('OFFLINE VALIDATOR ONLY: NO META TOKEN, API REQUEST, ACCOUNT CONNECTION, OR SCRAPING.');
-})().catch(error => { console.error(error); process.exitCode = 1; });
+})();
