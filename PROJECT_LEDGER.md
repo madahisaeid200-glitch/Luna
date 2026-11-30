@@ -272,9 +272,19 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added `tests/preview-registry-isolation.test.cjs` and PR-only workflow `.github/workflows/luna-preview-registry-isolation.yml`. The guard verifies the registry binding is absent from both top-level Production config and Preview config until a dedicated Preview namespace is provisioned and reviewed.
 - Extended `tests/worker-character-reference-registry.test.cjs` to verify an empty but configured registry returns HTTP 423, reports registry configured, does not verify a reference, and never starts generation.
 - At the initial checkpoint, quality-gates run #669 (`46374575270`) and Preview isolation run #3 (`46374575166`) passed on earlier commit `6f700234c6cbc3c4f43f73b4a768c9387894b871`.
-- Exact-HEAD verification was completed on `9f43e57c1e7d10bdd89b78d0b61354106360c393): quality-gates run #671 (`46374852801`) passed all four jobs, including Preview health/auth (dummy token only, no AI quota), Production read-only health/auth, secret-binding names-only audit, and static/QA safeguards.
+- Exact-HEAD verification was completed on `9f43e57c1e7d10bdd89b78d0b61354106360c393`: quality-gates run #671 (`46374852801`) passed all four jobs, including Preview health/auth (dummy token only, no AI quota), Production read-only health/auth, secret-binding names-only audit, and static/QA safeguards.
 - Exact-HEAD Preview isolation workflow run #5 (`46374852821`) passed.
 - Cloudflare Workers Builds PR comment confirms successful build and deployment for exact commit `9f43e57` at 2026-11-30 07:36:34 UTC. Stable Preview URL: https://docs-luna-leo-candidate-review-2026-11-30-orange-firefly-6434.madahisaeid200.workers.dev ; immutable deployment URL: https://bb9212d3-orange-firefly-6434.madahisaeid200.workers.dev.
 - Updated `docs/PREVIEW_REGISTRY_ISOLATION_2026-11-30.md` to replace the stale “exact HEAD not confirmed” note with the exact deployment and CI evidence.
 - PR #42 remains OPEN, DRAFT, and unmerged. No AI image/video generation, provider call, retry, failover, or quota spend occurred. No KV namespace, binding, secret, Production setting, or manual Worker deployment was changed.
 - Next: investigate whether a Cloudflare account-management connector/action is available for creating a dedicated Preview KV namespace. If unavailable, keep the Worker registry unbound and document the exact external prerequisite; do not guess a namespace ID or use Production resources. Generation budget gate stays closed.
+
+
+## 19. Stronger Preview resource isolation guard — 2026-11-30
+
+- Strengthened `tests/preview-registry-isolation.test.cjs` to assert that no top-level Production KV namespace binding exists, no Preview KV namespace binding exists before dedicated-resource verification, and no Preview AI binding is configured.
+- The test also asserts the expected Production AI binding remains identifiable in the top-level config while the Preview block remains explicitly non-production.
+- Updated `docs/PREVIEW_REGISTRY_ISOLATION_2026-11-30.md` to distinguish the last confirmed deployed Preview commit (`9f43e57`) from subsequent docs/test-only branch commits. The newer commit is not claimed to be deployed until Cloudflare confirms it.
+- Latest branch commits for this hardening: `743f8868c3aa6e6807954156c7c9fd5fc3b95d3d` (test), followed by `83528dab5968731e97489a752a2c2acbc5215d65` (documentation).
+- No Wrangler production or Preview resource configuration, KV namespace, secret, deployment, AI provider call, or generation quota was changed.
+- Next: verify CI on the exact latest HEAD. If successful, inspect Cloudflare's Preview deployment status for that exact commit. Keep PR #42 OPEN/DRAFT and keep all image/video generation blocked.
