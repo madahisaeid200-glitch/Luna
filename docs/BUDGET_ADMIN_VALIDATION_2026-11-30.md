@@ -23,3 +23,6 @@ The current example registry has no APPROVED candidate, no approval records, and
 `node tests/generation-budget-admin.test.cjs`
 
 No Cloudflare namespace, binding, migration, provider, secret, or generation quota is accessed.
+
+- Provisioning identifiers, SHA-256, character, operation, provider, model, and expiry now require their intended primitive string types before validation; coercible objects/numbers are rejected.
+- Revocation now validates the complete ACTIVE record against an exact field allowlist and validates every required field type before producing a REVOKED proposal. Unknown persisted fields and malformed typed fields fail closed.
