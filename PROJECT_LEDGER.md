@@ -397,3 +397,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Extended offline tests to reject an unexpected administrative flag and assert that HTTP `/provision` and `/revoke` paths remain unavailable (404); the only exposed POST route remains `/claim`.
 - This is defense-in-depth for the claim boundary, not administrative provisioning. No operator authentication, persistence adapter, Cloudflare namespace/binding, Worker wiring, provider call, generation, secret access, or deployment was added.
 - Exact-HEAD CI is required for this change; mock-storage tests do not establish live Cloudflare behavior.
+
+
+
+## 30. Strict budget revocation proposal validation — 2026-11-30
+
+- Security review found that the offline revocation proposal validator accepted unknown request properties and did not validate the current budget identifier/revision before constructing a proposed transition.
+- Hardened revocation validation to require an exact request schema, a syntactically valid budget ID, a positive integer current revision, ACTIVE state, exact expected revision, bounded actor/reason, and a valid representable validation clock.
+- Actor and reason are trimmed before entering the proposed record/audit envelope. Added negative tests for unknown fields, malformed current records, invalid revision, whitespace normalization, and invalid clock.
+- Updated the validation boundary document. This remains proposal-only: no authentication, persistence, compare-and-swap commit, Cloudflare namespace/binding, Worker integration, provider call, or generation was added.
+- Exact-HEAD quality gates run #46395402277 and Preview isolation run #46395402211 passed on `0790d9c4886051c77625e97445d7d5477b15d41a`.
+- PR #42 remains OPEN and DRAFT. No merge, Production/Preview deployment, secret access, or quota spend occurred.
