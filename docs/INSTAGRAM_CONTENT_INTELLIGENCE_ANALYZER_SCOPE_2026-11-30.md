@@ -108,3 +108,6 @@ This proposer is an offline decision-support primitive only. It is not yet conne
 - Output is immutable at the report/performance/annotation wrapper level and explicitly states that no automatic changes, generation, or publishing occurred.
 
 The reporter is an offline composition primitive only. It is not wired into Producer, does not fetch Instagram data, inspect video pixels, persist reports, or bypass human approval, identity locks, or generation-budget authorization. Its CI test uses synthetic fixtures and is not evidence of live account access or real-world performance.
+
+
+- Mixed-provenance guard: owner-export/API comparisons may support the single allowlisted experiment proposal while manual/model-estimate rows remain visible as descriptive context only. Duplicate metric rows for the same media item are rejected. This is covered by the mixed-source fixture in the reporter test.
