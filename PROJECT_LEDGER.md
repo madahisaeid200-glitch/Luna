@@ -474,3 +474,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Documented a hard no-go decision: do not activate restore against current legacy localStorage/IndexedDB keys while stale-build writes can still race.
 - Proposed a future versioned canonical storage generation that old builds cannot mutate, with a verified generation switch and complete call-site migration. This remains design-only; no storage migration, restore UI, production deployment, or user-data write was performed.
 - Required follow-up tests: old-build writes isolated from the active generation; suspended/resumed tabs; interrupted migration and rollback; real multi-tab Android Chrome acceptance. PR #37 remains draft/unmerged.
+
+### 2026-11-30 — Restore-managed storage call-site inventory
+
+- Audited the current PR branch's Dashboard, Producer, browser restore adapter, startup gate, and backup preview for localStorage and IndexedDB access.
+- Restore-managed data is limited to `lunaCharacterProfile`, `lunaEpisodes`, and IndexedDB `luna-image-library/images`. Current Producer/Dashboard managed writes use `withAppWrite`; managed bootstrap reads follow the awaited startup barrier; backup/export preview paths read the same data.
+- Classified adjacent keys separately: `lunaAiEndpoint` (connection setting), `lunaDiagnostics` and `lunaVoiceDiagnostics` (diagnostic logs), and `sessionStorage.lunaAccessToken` (per-tab session credential). These are not in the current restore payload; token must never enter an export or migration snapshot.
+- Documented that the inventory is a source audit, not proof of exhaustive runtime behavior or stale-tab isolation. No runtime code or user data was changed.
