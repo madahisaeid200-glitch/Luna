@@ -109,3 +109,27 @@ The two 2026-11-19 single-frame couple candidates and the six-panel comparison s
 - The user's “LEO is not bad” comment at 08:31:42 UTC remains a non-final reaction to an image whose Library filename is not conclusively mapped. Neither couple image may inherit that approval.
 - Both couple candidates still need separate neutral front, three-quarter, side, and full-body views before a canonical reference pack can be assembled. Check facial identity, hairline, eye colour, neck/jaw transition, shoulders, hands, fingers, natural body proportions, skin microtexture, catchlights, and consistent lighting.
 - No image has been promoted to APPROVED. No image/video generation was run. Production image-to-video remains blocked until the user explicitly approves the separate LUNA and LEO identity references.
+
+
+## LEO archive review — 2026-11-30
+
+The following two existing Library images were opened as original image files on 2026-11-30. This is a technical inventory update only; it does not establish generation lineage, exact mapping to a prior chat turn, or user approval.
+
+| Library file ID | Filename | Direct visual observations | Technical suitability | Status |
+|---|---|---|---|---|
+| file_00000000858c82109069993facf40c0d | Leo on a Parisian Luxury Balcony.png | Solo adult male portrait; dark wavy/curly hair, short natural-looking stubble, dark open-collar shirt and light trousers. Face is clearly visible; skin finish is polished/editorial. | Best of these two files for inspecting the male face alone, but it is a historical 2026-11-21 image, not a verified source for the later revised LEO. The crop/pose does not adequately validate full-body proportions, neck-to-face continuity through movement, or identity under alternate angles. | HISTORICAL / UNVERIFIED; comparison only; not canonical and not approved for video. |
+| file_000000009e948210be68fc6fbfaa986a | Elegant Couple Portrait in a Luxe Interior.png | 2026-11-28 close two-person portrait. Male face has dark wavy hair and short stubble, with a similar broad visual concept to the solo balcony portrait; female face is the separate LUNA candidate. Both faces are clearly visible; skin finish is polished/editorial. | Useful for comparing the pair's styling and facial presentation only. Similarity to the solo portrait does not prove same-identity source lineage. Tight framing does not validate body, hands, or neck transition. | HISTORICAL / UNVERIFIED; comparison only; not canonical and not approved for video. |
+
+### Recovered LEO feedback constraint
+
+- On 2026-11-25 the user rejected an older LEO version as unattractive / not handsome.
+- The user described a revised version as better, but explicitly required it to look more natural. Neither version was final-approved.
+- The current Library solo balcony portrait and 2026-11-28 couple portrait cannot be mapped with certainty to that revised version. Do not inherit the “better” feedback for either file.
+- The user's earlier neck-to-face mismatch concern remains a required test dimension. These two still images do not prove that issue has been solved.
+
+### Binding decision
+
+- Keep both assets UNVERIFIED and comparison-only.
+- Do not label either as the revised or approved LEO.
+- Do not create angle variants from either and silently promote them as canonical. A future derivative must preserve traceable parent-image lineage and pass direct face/neck/body comparison.
+- LEO's canonical reference pack remains absent. Image editing, scene generation, animatic assembly, and image-to-video remain blocked pending an explicitly approved source image and verifiable lineage.
