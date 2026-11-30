@@ -45,6 +45,16 @@
 <p class="hint" id="characterStatus" role="status">مشخصات اولیه آماده است.</p>
 </section>
 
+<section class="panel" id="instagramEvidencePanel">
+<div class="eyebrow">INSTAGRAM EVIDENCE · READ ONLY</div>
+<h2>گزارش عملکرد و تحلیل خلاقه اینستاگرام</h2>
+<p class="hint">این بخش فقط گزارش JSON از پیش‌ساخته‌شدهٔ تحلیل LUNA را می‌خواند. برای تحلیل واقعی، خروجی مجاز Meta/Instagram یا دادهٔ واردشده توسط صاحب حساب لازم است. هیچ اتصال حساب، دریافت خودکار آمار، ذخیره‌سازی، تولید یا انتشار انجام نمی‌شود.</p>
+<div class="field"><label for="instagramEvidenceJson">گزارش JSON معتبر</label><textarea id="instagramEvidenceJson" rows="7" maxlength="60000" placeholder="خروجی کامل گزارش buildCreativeEvidenceReport را اینجا وارد کن."></textarea></div>
+<div class="actions"><button class="primary" id="loadInstagramEvidence" type="button">بررسی و نمایش گزارش</button><button id="clearInstagramEvidence" type="button">پاک‌کردن ورودی</button></div>
+<div class="output" id="instagramEvidenceResult" role="status" aria-live="polite">گزارشی بارگذاری نشده است. هیچ داده‌ای ذخیره نمی‌شود.</div>
+<p class="hint">برچسب‌ها جدا نگه داشته می‌شوند: آمار = محاسبه؛ یادداشت ویدئو = مشاهدهٔ انسانی؛ پیشنهاد آزمایش = فرضیه/توصیه. مقایسه‌ها علت موفقیت یا افت را اثبات نمی‌کنند.</p>
+</section>
+
 <section class="panel" id="creativeIntelligence">
 <div class="eyebrow">CREATIVE INTELLIGENCE · OFFLINE CHECK</div>
 <h2>ارزیابی خلاقهٔ سناریو / Creative Preflight</h2>
@@ -1246,6 +1256,7 @@ el('autoProduce').onclick=async()=>{
 
 el('language').onclick=()=>{fa=!fa;setUi()};setUi();
 </script>
+<script src="./diagnostics/instagram-evidence-viewer.js"></script>
 <script src="./diagnostics/creative-preflight.js"></script>
 <script>
 (function(){
