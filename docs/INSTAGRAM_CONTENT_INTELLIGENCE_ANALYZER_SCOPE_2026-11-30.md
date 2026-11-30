@@ -74,3 +74,15 @@ G. Optional trend/competitor intelligence with citations and freshness labels.
 ## Current boundary
 
 This file records scope only. No Instagram account was connected, no data was collected, no API permission was requested, no scraping or external request was made, and no Producer UI or Worker behavior was changed. The current visual-reference, budget, and CI work remains the active engineering path.
+
+
+## Implemented creative experiment proposer (2026-11-30)
+
+- `diagnostics/instagram-creative-experiment.cjs` consumes descriptive baseline-comparison records and emits at most one controlled experiment proposal.
+- Only a small allowlist of supported signals is actionable: below-baseline three-second view rate, completion rate, or average watch time; above-baseline shares-per-reach or saves-per-reach.
+- Every input comparison must be structurally valid, sourced from META_API or OWNER_EXPORT, retain the descriptive-only interpretation, and include at least five baseline items. Manual entries and model estimates are not eligible to trigger proposals.
+- The proposer selects one experiment using a fixed priority order, never combines multiple creative changes, and emits a hypothesis rather than a causal explanation. Unsupported or insufficient signals produce no recommendation.
+- Every proposal explicitly preserves LUNA/LEO identity locks, requires human approval, and forbids automatic editing, generation, and publishing. It does not access Instagram, modify Producer UI, call a model, or persist data.
+- Offline tests cover eligible and ineligible signals, sample size, source restrictions, malformed/duplicate evidence, one-variable selection, and human/identity/budget controls.
+
+This proposer is an offline decision-support primitive only. It is not yet connected to the Producer, and it cannot infer creative annotations such as hook style, scene pacing, dialogue density, or CTA placement. Those annotations must be explicitly supplied and validated before any later scene-level diagnosis is attempted.
