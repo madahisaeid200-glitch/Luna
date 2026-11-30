@@ -228,3 +228,15 @@ Prepare one three-quarter view from the same selected studio candidate, preservi
 - The result is visually similar in broad traits, but generation metadata reports no parent image lineage. Therefore it cannot prove that it preserves the exact source identity.
 - Status: **NOT ACCEPTED INTO THE REFERENCE PACK**. Do not use as an alternate angle or image-to-video reference. Retain only as a rejected process test.
 - Process correction: no further independently prompted portraits should be represented as the same LUNA face. A future angle reference must be produced by an image-edit operation demonstrably linked to the exact selected source, then pass direct visual comparison. If that lineage cannot be established, stop rather than introduce face drift.
+
+
+### Scene-variation continuity attempt — not an identity proof
+
+- Test ID: `LUNA-SCENE-TEST-20261130-001`
+- Generation ID: `3786ce55-587c-485d-8400-fbd3c6b93d32`
+- Library file ID: `file_00000000fd7c81f5b01c0f57c128e7d0`
+- SHA-256: `a8cb4a311c9ef90ce54ff5dfca6b20ab08d4e640bd327bd1a41350e20db915e5`
+- PNG: 1312 × 1199
+- Result: similar overall visual direction in a luxury interior, but generation metadata again reports `parent_gen_id: null` and `edit_op: null`. It is a fresh generation, not a verifiable edit of the source.
+- Status: **EXPERIMENTAL — NOT AN IDENTITY-PRESERVING DERIVATIVE; NOT APPROVED FOR VIDEO OR CANONICAL PACK**.
+- Decision: do not mistake visual resemblance for identity locking. Keep the studio candidate as the sole provisional face reference. Further independently generated scene portraits are paused until a genuine source-linked edit workflow is available and its lineage can be verified.
