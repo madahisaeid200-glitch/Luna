@@ -86,3 +86,12 @@ This file records scope only. No Instagram account was connected, no data was co
 - Offline tests cover eligible and ineligible signals, sample size, source restrictions, malformed/duplicate evidence, one-variable selection, and human/identity/budget controls.
 
 This proposer is an offline decision-support primitive only. It is not yet connected to the Producer, and it cannot infer creative annotations such as hook style, scene pacing, dialogue density, or CTA placement. Those annotations must be explicitly supplied and validated before any later scene-level diagnosis is attempted.
+
+
+## Human-reviewed creative annotation schema (2026-11-30)
+
+- `diagnostics/instagram-creative-annotation.cjs` validates a strict, versioned annotation for one content item: hook category, first-frame and premise clarity, pacing, CTA, payoff, duration, scene count, and a separately marked identity-consistency observation.
+- Only `HUMAN_REVIEW` is accepted as the annotation source. Each record retains an opaque reviewer reference and review timestamp; unknown fields, unsupported enum values, invalid timestamps, and out-of-range duration/scene counts are rejected.
+- `identity_consistency` is only a human observation (`PASS`, `FLAG`, or `NOT_ASSESSED`). It is not canonical character approval and cannot unlock image/video generation.
+- The schema does not inspect video pixels, infer emotion, measure visual realism, or claim automated computer-vision accuracy. It does not collect account credentials, fetch Instagram data, persist records, or change a story.
+- This supplies a reliable input contract for a future scene-level diagnostic. It is intentionally not yet wired to Producer or used to automatically rank creative quality.
