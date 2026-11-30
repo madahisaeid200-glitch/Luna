@@ -90,3 +90,22 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+
+## Focused visual inspection — 2026-11-30
+
+The two 2026-11-19 single-frame couple candidates and the six-panel comparison sheet were re-opened as original Library PNGs on 2026-11-30. The observations below are direct visual inspection, not user approval and not proof that either image corresponds to a particular prompt or chat turn.
+
+| Library file ID | Filename | Direct visual observations | Technical suitability | Status |
+|---|---|---|---|---|
+| file_000000002e888210a5d94d9a62de950b | Luxury Couple Portrait.png | Close two-shot. LUNA candidate has long medium/chestnut-brown hair and hazel/brown-looking eyes; LEO candidate has dark wavy hair, short beard/stubble, black suit. Both faces are clearly visible. Skin and facial finish look highly polished/smoothed. | Useful only for side-by-side face discussion. Tight crop gives little evidence for full-body proportions, neck-to-face continuity, or natural walking/motion. | UNVERIFIED; do not canonize or use for image-to-video. |
+| file_000000009ee48210935885a5db4b110d | Glamorous Couple in Warm Luxury.png | Close two-shot with a similar apparent couple concept. LUNA candidate has darker brown hair and light blue/grey-looking eyes; LEO candidate has dark wavy hair, short beard/stubble, black formal clothing. Both faces are clearly visible. Skin finish is still polished/smoothed. | Of these two couple images, this one visually aligns more closely with the requested dark-hair/light-eyes LUNA experiment. That is a technical match to the experiment only, not evidence that it is the requested result or that the user approved it. Tight crop still prevents full-body and motion assessment. | UNVERIFIED; do not canonize or use for image-to-video. |
+| file_000000005d1482109f07fbd40dd1d9fa | Glamorous Black-Clad Portrait Collage.png | Six-panel sheet: three female and three male portrait/body variants. The female full-body panel emphasizes exaggerated curves; the sheet is not one coherent source photograph. | Useful only as a historical comparison sheet. Not a valid single-frame identity or motion reference. The exaggerated full-body proportions conflict with the natural-proportion requirement. | UNVERIFIED; collage-only; exclude from production input. |
+
+### Review decision and next gate
+- Candidate B (Glamorous Couple in Warm Luxury.png) is the closest visual match to the previously requested LUNA dark-hair/light-eyes experiment, but the exact image-to-message mapping remains unproven. Do not state that it is the output of that prompt.
+- Candidate A (Luxury Couple Portrait.png) is a nearby historical comparison only. Do not assume it is the exact female candidate the user rejected at 08:31:42 UTC.
+- The user's “LEO is not bad” comment at 08:31:42 UTC remains a non-final reaction to an image whose Library filename is not conclusively mapped. Neither couple image may inherit that approval.
+- Both couple candidates still need separate neutral front, three-quarter, side, and full-body views before a canonical reference pack can be assembled. Check facial identity, hairline, eye colour, neck/jaw transition, shoulders, hands, fingers, natural body proportions, skin microtexture, catchlights, and consistent lighting.
+- No image has been promoted to APPROVED. No image/video generation was run. Production image-to-video remains blocked until the user explicitly approves the separate LUNA and LEO identity references.
