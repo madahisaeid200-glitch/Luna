@@ -1,0 +1,100 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { prepareBudgetProvision, prepareBudgetRevocation } =
+  require('../diagnostics/generation-budget-admin.cjs');
+
+const now = Date.parse('2026-11-30T12:00:00Z');
+const digest = 'e'.repeat(64);
+const input = {
+  budget_id: 'BUDGET-PREVIEW-001',
+  character_id: 'LUNA',
+  candidate_id: 'LUNA-APPROVED-TEST',
+  reference_sha256: digest,
+  approval_record_id: 'APPROVAL-TEST-001',
+  source_lineage_id: 'LINEAGE-TEST-001',
+  operation: 'source_linked_edit',
+  provider: 'test-provider',
+  model: 'test-image-model',
+  request_id: 'REQUEST-PREVIEW-001',
+  expires_at: new Date(now + 10 * 60_000).toISOString(),
+  max_cost_usd: 0.04
+};
+const policy = {
+  maxCostUsd: 0.05,
+  maxLifetimeMs: 15 * 60_000,
+  allowedProviders: [{ provider: 'test-provider', models: ['test-image-model'] }]
+};
+function registryFixture() {
+  return {
+    schema_version: 1,
+    revision: 4,
+    candidates: [{
+      character_id: 'LUNA', candidate_id: input.candidate_id,
+      sha256: digest, status: 'APPROVED',
+      approval_record_id: input.approval_record_id,
+      source_lineage_id: input.source_lineage_id
+    }],
+    approvals: [{
+      approval_record_id: input.approval_record_id,
+      status: 'APPROVED', character_id: 'LUNA',
+      candidate_id: input.candidate_id, sha256: digest,
+      approved_by: 'user-explicit-approval', approved_at: '2026-11-30T11:00:00Z'
+    }],
+    lineage: [{
+      lineage_id: input.source_lineage_id, character_id: 'LUNA',
+      candidate_id: input.candidate_id, operation: 'original_capture',
+      parent_sha256: null
+    }]
+  };
+}
+function provision(overrides = {}, registry = registryFixture(), options = {}) {
+  return prepareBudgetProvision({ ...input, ...overrides }, registry, policy, {
+    now, actor: 'preview-operator', existingBudgetIds: [], ...options
+  });
+}
+
+(() => {
+  let result = provision();
+  assert.equal(result.ok, true);
+  assert.equal(result.code, 'BUDGET_PROPOSAL_VALID_NOT_PERSISTED');
+  assert.equal(result.record.status, 'ACTIVE');
+  assert.equal(result.record.revision, 1);
+  assert.equal(result.record.max_requests, 1);
+  assert.equal(result.record.created_by, 'preview-operator');
+  assert.equal(result.audit.outcome, 'VALIDATION_ONLY');
+  assert.equal(result.generationStarted, false);
+
+  assert.equal(provision({}, registryFixture(), { existingBudgetIds: [input.budget_id] }).code, 'BUDGET_ID_ALREADY_EXISTS');
+  assert.equal(provision({ reference_sha256: 'f'.repeat(64) }).code, 'CANDIDATE_NOT_EXACTLY_APPROVED');
+  assert.equal(provision({ provider: 'unknown-provider' }).code, 'PROVIDER_OR_MODEL_NOT_ALLOWLISTED');
+  assert.equal(provision({ max_cost_usd: 0.051 }).code, 'PROVISION_COST_OUT_OF_POLICY');
+  assert.equal(provision({ expires_at: new Date(now + 16 * 60_000).toISOString() }).code, 'PROVISION_EXPIRY_OUT_OF_POLICY');
+  assert.equal(provision({ budget_id: input.budget_id, unexpected: true }).code, 'UNKNOWN_PROVISION_FIELD');
+  assert.equal(provision({}, { ...registryFixture(), candidates: [{ ...registryFixture().candidates[0], status: 'EXPERIMENTAL' }] }).code, 'CANDIDATE_NOT_EXACTLY_APPROVED');
+  assert.equal(provision({}, { ...registryFixture(), approvals: [] }).code, 'TRUSTED_REGISTRY_INVALID');
+  assert.equal(provision({}, { ...registryFixture(), lineage: [] }).code, 'TRUSTED_REGISTRY_INVALID');
+
+  const active = { ...result.record, revision: 5 };
+  const revoked = prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'approval withdrawn'
+  }, { now: now + 1000 });
+  assert.equal(revoked.ok, true);
+  assert.equal(revoked.record.status, 'REVOKED');
+  assert.equal(revoked.record.revision, 6);
+  assert.equal(revoked.record.revoked_by, 'preview-operator');
+  assert.equal(revoked.audit.outcome, 'VALIDATION_ONLY');
+
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 4, actor: 'preview-operator', reason: 'stale revision'
+  }, { now }).code, 'BUDGET_REVISION_CONFLICT');
+  assert.equal(prepareBudgetRevocation({ ...active, status: 'CONSUMED' }, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'too late'
+  }, { now }).code, 'BUDGET_NOT_ACTIVE_FOR_REVOCATION');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: '', reason: 'missing actor'
+  }, { now }).code, 'INVALID_REVOCATION_METADATA');
+
+  console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation revision)');
+  console.log('PURE PROPOSAL TEST ONLY: NO STORAGE WRITE, AUTHENTICATION, CLOUDFLARE API, SECRET, OR GENERATION CALL.');
+})();
