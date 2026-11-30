@@ -416,3 +416,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Extended mock transaction tests to cover unexpected persisted properties and blank creator metadata, while preserving consumed-record replay rejection.
 - Changes are isolated to the draft PR branch. This is not live Cloudflare validation and adds no provisioning/authentication path, namespace, binding, Worker integration, provider call, generation, secret access, quota use, deployment, or merge.
 - Exact-head CI must pass before this checkpoint is considered validated.
+
+
+## 32. Atomic budget consumption audit — 2026-11-30
+
+- Successful one-shot claims now persist the CONSUMED state and a structured audit event in the same Durable Object transaction. The event binds previous/new revision, request, character/reference/approval/lineage, operation, provider/model, cost estimate, and server timestamp; no secrets are included.
+- Extended DO and adapter mock-storage tests to verify exactly one audit event accompanies the single winning concurrent claim. Transaction failure remains fail-closed; generation is never started.
+- This is implementation plus mock transaction coverage only. No real Cloudflare SQLite namespace, provisioning/revocation authority, Worker wiring, provider call, quota use, deployment, or merge has occurred.
+- Exact-head CI validation is required before this checkpoint is accepted.
