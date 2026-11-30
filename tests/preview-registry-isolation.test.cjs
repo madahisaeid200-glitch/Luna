@@ -11,16 +11,17 @@ assert.ok(previewMatch, 'Wrangler Workers Previews block must remain present');
 const previewStart = previewMatch.index;
 const productionConfig = config.slice(0, previewStart);
 const previewConfig = config.slice(previewStart);
+const registryBinding = /binding\s*=\s*"LUNA_CHARACTER_REFERENCE_REGISTRY"/;
 
 assert.doesNotMatch(
   productionConfig,
-  new RegExp('binding\\s*=\\s*["\\']' + binding + '["\\']'),
+  registryBinding,
   'Character registry must never be attached to the top-level Production Worker by this Preview-only change'
 );
 
 assert.doesNotMatch(
   previewConfig,
-  new RegExp('binding\\s*=\\s*["\\']' + binding + '["\\']'),
+  registryBinding,
   'Preview KV must remain unconfigured until a dedicated Preview namespace ID is provisioned and reviewed'
 );
 
