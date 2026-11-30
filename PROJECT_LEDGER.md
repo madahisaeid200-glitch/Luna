@@ -536,3 +536,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added negative tests for oversized whitespace-only actors, newline/control-character injection, overlong reasons, and NUL characters.
 - This remains proposal validation only: actor authentication, durable persistence, transactional compare-and-swap, trusted audit writing, Cloudflare provisioning, and generation authorization are not implemented by this change.
 - No public endpoint, secret access, provider call, Instagram request, media generation, merge, or deployment.
+
+
+## 47. LEO archive visual review and identity approval boundary — 2026-11-30
+
+- Retrieved and visually inspected the original Library assets `Leo on a Parisian Luxury Balcony.png` (2026-11-21; `file_00000000858c82109069993facf40c0d`) and `Elegant Couple Portrait in a Luxe Interior.png` (2026-11-28; `file_000000009e948210be68fc6fbfaa986a`).
+- The solo balcony image is useful for a face-only visual comparison; the 2026-11-28 couple portrait has a broadly similar male styling/face concept. This resemblance does not prove common source lineage or map either file to the later revised LEO that the user said was better.
+- Preserved recovered user feedback from 2026-11-25: an older LEO was rejected as unattractive/not handsome; a revision was considered better but still required a more natural appearance. Neither was final-approved.
+- Added exact asset IDs, direct visual observations, limitations, and non-canonical status to `docs/ASSET_REGISTRY.md`. Both assets remain historical/unverified comparison-only; neither inherits prior positive feedback.
+- No new image was generated, no private asset was copied to GitHub, and no image/video provider, Worker endpoint, quota, or Production resource was used.
+- Current visual blocker remains unchanged: no explicitly approved LEO canonical reference pack with verifiable source lineage. Keep image editing, scene generation, animatic assembly, and image-to-video fail-closed.
+- PR #42 remains OPEN/DRAFT/unmerged. This is a documentation-only update; await exact-head CI before claiming verification.
