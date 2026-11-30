@@ -67,3 +67,27 @@ A budget record is a narrowly scoped, single-use authorization envelope. It is n
 - Expired, revoked, consumed, stale-revision, and malformed records never authorize a claim.
 - Storage transaction failure is treated as unknown outcome and never followed by an automatic retry or provider call.
 - Tests use a dedicated Preview namespace and do not access Production data or AI bindings.
+
+## Cloudflare Access identity boundary (Preview design)
+
+The administrative caller must obtain its actor identity from the Cloudflare platform context for the same Worker invocation. For a Worker directly protected by a Cloudflare Access application, the supported integration is `ctx.access` followed by `await ctx.access.getIdentity()`. Cloudflare documents that `ctx.access` is undefined when Access did not authenticate the invocation. Do not trust an email header, browser body field, query parameter, or caller-supplied `actor` string as proof of identity.
+
+The new `diagnostics/preview-admin-access.cjs` helper is a fail-closed adapter for this boundary:
+- It accepts only a platform-provided Access context with `getIdentity()`.
+- It requires a non-empty, explicitly configured email allowlist.
+- It derives the audit actor from the returned identity email, normalizes case/whitespace, and rejects identities outside the allowlist.
+- Missing context, missing allowlist, malformed identity, identity lookup failure, and non-allowlisted identity all deny.
+- The helper is not wired into the Worker or any provisioning operation. Its tests use a mocked `ctx.access`; they do not prove that a live Access application is configured.
+
+Before any administrative integration, the Preview Worker must be placed behind a dedicated Cloudflare Access application and the owner must configure the exact allowed operator email(s). Confirm that every reachable Worker hostname is protected; an unprotected alternate route would bypass this trust boundary. Do not rely on unsigned identity headers. Cloudflare's documented `ctx.access` identity mechanism applies to the directly authenticated Worker invocation and is not automatically propagated through Service Bindings or RPC calls; any downstream service boundary needs its own authenticated design.
+
+Official references:
+- Cloudflare Workers: Access identity via `ctx.access`: https://developers.cloudflare.com/workers/configuration/cloudflare-access/
+- Cloudflare One: Access JWT validation, issuer/audience/expiry requirements and Worker guidance: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/
+
+## Updated status after identity-boundary tests
+
+- Added a small fail-closed identity adapter and unit tests for missing Access context, allowlist configuration, unauthorized email, normalization, malformed identity, and platform lookup failure.
+- Added the tests to the pull-request quality workflow.
+- This is a tested adapter contract only. No Access application, allowlist secret/variable, Worker route, admin API, Durable Object namespace, or Cloudflare configuration has been created or changed.
+- Provisioning and revocation remain non-operational; no budget is persisted, no generation is enabled, and no provider is called.
