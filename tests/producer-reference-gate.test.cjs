@@ -78,9 +78,11 @@ const windowStub = {
     if (type === 'pageshow') pageshowHandler = handler;
   }
 };
-const scriptMatch = html.match(/<script>\\s*(\\/\\/ Fail-closed visual-generation gate[\\s\\S]*?)<\\/script>/);
-assert.ok(scriptMatch, 'Actual fail-closed gate script must be embedded in Producer');
-vm.runInNewContext(scriptMatch[1], {
+const gateScript = html.split('<script>').slice(1)
+  .map(block => block.split('</script>')[0])
+  .find(block => block.includes('// Fail-closed visual-generation gate'));
+assert.ok(gateScript, 'Actual fail-closed gate script must be embedded in Producer');
+vm.runInNewContext(gateScript, {
   document: documentStub,
   window: windowStub,
   Set
