@@ -156,3 +156,33 @@ Complete one record for each character:
 - SHA-256 digest(s), if available:
 
 Until the approval record is complete for both LUNA and LEO, the production gate remains **BLOCKED**. The next permissible step is to prepare a small labeled candidate set for user review—not to start production video generation.
+
+
+## 11. Private candidate inventory — 2026-11-30 review
+
+This inventory records assets found in the private ChatGPT Library. It is provenance documentation only. No private image bytes are copied into this public repository.
+
+### LUNA-CAND-20261130-001 — Professional Studio Portrait.png
+
+- Library file ID: `file_00000000186481f59fbca0b5dd353795`
+- Created in Library: 2026-11-30 06:00:42 UTC
+- File: PNG, 1199 × 1312, 2,531,047 bytes
+- SHA-256: `b668360e24f3ff06ebd27399a38f2d066363a50365d51a43bbd950f92aad01bd`
+- Visual inspection: single adult woman, neutral front-facing head-and-shoulders studio portrait; long dark chestnut-brown hair, light-looking eyes, black jacket, plain grey background. Face is unobstructed and the jaw-to-neck transition is visible.
+- Limitations observed: only one frontal crop; no three-quarter, profile, or full-body evidence. Skin rendering appears polished/smoothed relative to the natural live-action target. No LEO counterpart is attached to this candidate.
+- Prompt, model/version, settings, seed, and source lineage: **UNVERIFIED / not present in the recovered Library metadata**.
+- User approval evidence tied to this exact ID: **NONE FOUND**.
+- Status: **EXPERIMENTAL — NOT APPROVED; DO NOT USE FOR IMAGE-TO-VIDEO OR PRODUCTION**.
+- Permitted use: one-image visual review only. Do not silently infer that this is the previously requested dark-hair/light-eyes experiment merely because the visible traits are similar.
+
+### Existing couple-image archive entries (comparison only)
+
+| Asset | Library file ID | Status | Use restriction |
+|---|---|---|---|
+| `Elegant Couple Portrait in a Luxe Interior.png` (2026-11-28) | `file_000000009e948210be68fc6fbfaa986a` | EXPERIMENTAL / UNVERIFIED | Couple-style comparison only; not a source for either individual identity pack |
+| `Glamorous Couple in Warm Luxury.png` (2026-11-19) | `file_000000009ee48210935885a5db4b110d` | EXPERIMENTAL / UNVERIFIED | Earlier dark-hair/light-eye comparison only; prompt-to-file mapping and approval remain unverified |
+| `Luxury Couple Portrait.png` (2026-11-19) | `file_000000002e888210a5d94d9a62de950b` | EXPERIMENTAL / UNVERIFIED | Historical couple comparison only |
+
+### Review conclusion
+
+The new single-woman studio portrait is the only newly surfaced standalone face candidate in this review. It is a useful starting point for a visual decision, but it is not a complete reference pack and has no exact-ID approval. Keep the LUNA and LEO production gates blocked. The next review must be a decision on this exact candidate (accept for further controlled reference-pack work or reject), not an automatic promotion and not a request for six new images.
