@@ -31,10 +31,14 @@ for (const id of requiredIds) {
 }
 assert.ok(html.includes('document.getElementById(id)'),
   'Visual generation gate must resolve each listed control');
-assert.ok(html.includes('button.disabled=true'),
-  'Visual generation controls must be disabled by default');
+assert.ok(html.includes("if(control.tagName==='BUTTON') control.disabled=true"),
+  'Video/image buttons must be disabled by default');
+assert.ok(html.includes("if(control.tagName==='A')"),
+  'Local video render links must also be disabled by default');
 assert.ok(html.includes("document.addEventListener('click',function(event)"),
   'A capture-phase click guard must be installed');
+assert.ok(html.includes("event.target.closest('button,a')"),
+  'The capture-phase guard must cover both buttons and local-render links');
 assert.ok(html.includes('},true);'),
   'The generation guard must run in capture phase');
 assert.ok(html.includes('event.stopImmediatePropagation()'),
