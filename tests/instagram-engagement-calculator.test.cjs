@@ -27,6 +27,7 @@ const valid = [
   assert.equal(calculateEngagementRate([valid[0], ...valid.slice(1).map(x => ({ ...x, unit: 'views' }))]).code, 'INTERACTION_METRIC_MUST_BE_NONNEGATIVE_COUNT_LIKES');
   assert.equal(calculateEngagementRate([valid[0], ...valid.slice(1).map((x, i) => i === 0 ? { ...x, source_ref: 'ig-media:owned:other' } : x)]).code, 'INCOMPARABLE_METRIC_SCOPE_LIKES');
   assert.equal(calculateEngagementRate([valid[0], ...valid.slice(1).map((x, i) => i === 0 ? { ...x, period: 'last_7_days' } : x)]).code, 'INCOMPARABLE_METRIC_SCOPE_LIKES');
+  assert.equal(calculateEngagementRate([valid[0], ...valid.slice(1).map((x, i) => i === 0 ? { ...x, source_type: 'OWNER_EXPORT' } : x)]).code, 'INCOMPARABLE_METRIC_SCOPE_LIKES');
   assert.equal(calculateEngagementRate([valid[0], ...valid.slice(1).map((x, i) => i === 0 ? { ...x, value: -1 } : x)]).code, 'INTERACTION_METRIC_MUST_BE_NONNEGATIVE_COUNT_LIKES');
   assert.equal(calculateEngagementRate(null).code, 'OBSERVATIONS_ARRAY_REQUIRED');
 
