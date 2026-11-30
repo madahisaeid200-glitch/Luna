@@ -8,7 +8,10 @@ const requiredIds = [
   'generateMoreScenes',
   'editSceneImage',
   'generateWanClips',
-  'makePreviewVideo'
+  'makePreviewVideo',
+  'makeVoicedVideo',
+  'assembleWanClips',
+  'testImageUpload'
 ];
 
 assert.match(html, /id="characterReferenceGate"/,
