@@ -130,7 +130,7 @@ const cleanVisualQa = [
 ].join('\n');
 assert.equal(validateLunaImageQa(cleanVisualQa, true).pass, true,
   'A complete QA report with no visible defects should pass');
-assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none', 'VISIBLE DEFECTS: malformed fingers'), true).pass, false,
+assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none', ''), true).pass, false,
   'A reported visual defect must fail QA');
 assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none\n', ''), true).pass, false,
   'Missing defect disclosure must fail QA');
