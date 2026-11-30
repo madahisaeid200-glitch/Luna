@@ -89,7 +89,7 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
 
   ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, max_requests: 2 } }));
   result = await object.claim(claim);
-  assert.equal(result.code, "BUDGET_INVALID_OR_EXPIRED");
+  assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
 
   ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, unexpected_admin_flag: true } }));
   result = await object.claim(claim);
