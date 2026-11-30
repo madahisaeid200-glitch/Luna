@@ -17,6 +17,7 @@ const CONSUMED_FIELDS = new Set([
   ...BUDGET_FIELDS, "consumed_request_id", "consumed_at", "consumed_cost_usd"
 ]);
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/;
+const validId = value => typeof value === "string" && SAFE_ID.test(value);
 
 function validStoredBudget(budget) {
   if (!budget || typeof budget !== "object" || Array.isArray(budget)) return false;
@@ -24,23 +25,23 @@ function validStoredBudget(budget) {
   if (Object.keys(budget).length !== allowed.size ||
       Object.keys(budget).some(key => !allowed.has(key))) return false;
   if (!["ACTIVE", "CONSUMED"].includes(budget.status) ||
-      !SAFE_ID.test(budget.budget_id) ||
+      !validId(budget.budget_id) ||
       !Number.isInteger(budget.revision) || budget.revision < 1 ||
       !["LUNA", "LEO"].includes(budget.character_id) ||
-      !SAFE_ID.test(budget.candidate_id) ||
+      !validId(budget.candidate_id) ||
       !SHA256.test(budget.reference_sha256) ||
-      !SAFE_ID.test(budget.approval_record_id) ||
-      !SAFE_ID.test(budget.source_lineage_id) ||
+      !validId(budget.approval_record_id) ||
+      !validId(budget.source_lineage_id) ||
       !["source_linked_edit", "image_to_video"].includes(budget.operation) ||
       typeof budget.provider !== "string" || !budget.provider.trim() || budget.provider.length > 128 ||
       typeof budget.model !== "string" || !budget.model.trim() || budget.model.length > 256 ||
-      !SAFE_ID.test(budget.request_id) || budget.max_requests !== 1 ||
+      !validId(budget.request_id) || budget.max_requests !== 1 ||
       !Number.isFinite(Date.parse(budget.expires_at)) ||
       !Number.isFinite(budget.max_cost_usd) || budget.max_cost_usd <= 0 ||
       !Number.isFinite(Date.parse(budget.created_at)) ||
       typeof budget.created_by !== "string" || !budget.created_by.trim() || budget.created_by.length > 128) return false;
   if (budget.status === "CONSUMED") {
-    return SAFE_ID.test(budget.consumed_request_id) &&
+    return validId(budget.consumed_request_id) &&
       Number.isFinite(Date.parse(budget.consumed_at)) &&
       Number.isFinite(budget.consumed_cost_usd) && budget.consumed_cost_usd > 0 &&
       budget.consumed_cost_usd <= budget.max_cost_usd;
