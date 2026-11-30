@@ -29,6 +29,8 @@ jobs:
         run: node tests/generation-budget-admin.test.cjs
       - name: Test fail-closed Preview admin identity adapter (mock ctx.access; no Cloudflare config)
         run: node tests/preview-admin-access.test.cjs
+      - name: Test Instagram metric provenance and confidence rules (offline; no Meta API)
+        run: node tests/instagram-metric-observation.test.cjs
       - name: Test isolated Durable Object atomic budget claim (mock transaction; no provider)
         run: node tests/generation-budget-do.test.mjs
       - name: Test budget validator to Durable Object adapter (mock storage; no provider)
