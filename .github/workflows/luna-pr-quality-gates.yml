@@ -39,6 +39,8 @@ jobs:
         run: node tests/instagram-owner-export-batch.test.cjs
       - name: Test evidence-gated Instagram creative experiment proposals (offline; no auto-edit or publish)
         run: node tests/instagram-creative-experiment.test.cjs
+      - name: Validate human-reviewed Instagram creative annotations (offline; no computer vision)
+        run: node tests/instagram-creative-annotation.test.cjs
       - name: Test deterministic LUNA creative preflight (offline; no generation)
         run: node tests/creative-preflight.test.cjs
       - name: Test Producer creative preflight UI wiring (offline; no generation)
