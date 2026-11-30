@@ -5,7 +5,7 @@ Status: offline proposal validation only. No persistence or administrative endpo
 ## Implemented
 
 - `diagnostics/generation-budget-admin.cjs` validates a proposed one-shot budget against an explicitly supplied trusted registry and policy.
-- It requires one exact APPROVED candidate, matching approval record, matching source lineage, exact digest, allowlisted provider/model, a bounded cost ceiling, short expiry, and a unique budget ID.
+- It requires one exact APPROVED candidate, matching approval record, matching source lineage, exact digest, allowlisted provider/model, a bounded cost ceiling, short expiry, an authenticated operator identity, and unique budget/request IDs.
 - It builds an ACTIVE revision-1, max_requests-1 record and a non-secret audit proposal.
 - The same module validates a monotonic ACTIVE-to-REVOKED proposal using an exact expected revision, actor, and reason.
 - Unknown provisioning fields, duplicate IDs, stale revisions, consumed/revoked records, mismatched evidence, and out-of-policy values fail closed.
