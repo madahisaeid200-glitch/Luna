@@ -365,3 +365,15 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - This is documentation only. No provisioning CLI, revocation implementation, namespace, binding, migration, Worker integration, deployment, provider request, generation, secret access, or quota spend was performed.
 - PR #42 remains OPEN, DRAFT, and unmerged. Production and Preview configuration remain unchanged. All visual generation remains blocked.
 - Next engineering gate: implement and test trusted provisioning/revocation out-of-band against a dedicated Preview-only SQLite Durable Object namespace; only then consider Worker integration. Character reference approval/lineage remains a separate prerequisite.
+
+
+## 28. Offline budget provisioning and revocation validation — 2026-11-30
+
+- Added `diagnostics/generation-budget-admin.cjs` with pure proposal validators for one-shot budget provisioning and ACTIVE-to-REVOKED transitions.
+- Provision proposals require an explicit operator identity, exact registry-approved candidate/digest/approval/lineage tuple, allowlisted provider/model, unique budget and request IDs, short expiry, and policy-bounded positive cost. Unknown fields fail closed.
+- Revocation proposals require ACTIVE state, exact expected revision, operator identity, and a bounded reason; the proposed record increments revision and records actor/time/reason.
+- Added `tests/generation-budget-admin.test.cjs` for successful synthetic fixture proposals and negative cases: no actor, duplicate budget/request IDs, unapproved or mismatched candidate, missing evidence, provider/model not allowlisted, cost/expiry outside policy, unknown fields, stale revision, and consumed-state revocation.
+- Connected the new test to the PR quality-gates workflow. Synthetic approval fixtures exist only inside tests; the real example registry remains with zero approvals and zero lineage, so it correctly cannot provision a real budget.
+- **Boundary:** this is pure offline proposal validation only. It does not authenticate an operator, persist records, enforce concurrent uniqueness, write audit events, call Cloudflare, or authorize generation. Returned records/audits are proposals, not persisted facts. No public route was added.
+- No namespace, binding, migration, Worker wiring, provider request, image/video generation, secret access, quota spend, Production change, or PR merge occurred.
+- Next gate: exact-HEAD CI validation, then implement the trusted out-of-band persistence adapter only after a dedicated Preview-only SQLite Durable Object namespace and credentials are available. Character-reference approval and lineage remain separate prerequisites.
