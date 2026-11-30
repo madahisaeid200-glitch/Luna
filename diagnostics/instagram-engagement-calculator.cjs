@@ -6,7 +6,7 @@ function invalid(code) { return { ok: false, code, label: 'FACT' }; }
 function sameScope(a, b) {
   return a.source_ref === b.source_ref && a.period === b.period &&
     a.since === b.since && a.until === b.until &&
-    a.unit === b.unit && a.availability_status === 'AVAILABLE' &&
+    a.availability_status === 'AVAILABLE' &&
     b.availability_status === 'AVAILABLE';
 }
 
