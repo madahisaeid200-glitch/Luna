@@ -21,6 +21,8 @@ jobs:
         run: node --check worker.js
       - name: Test fail-closed character reference preflight (no network or quota)
         run: node tests/character-reference-preflight.test.cjs
+      - name: Verify Worker blocks unapproved visual generation before provider calls
+        run: node tests/worker-visual-generation-gate.test.cjs
       - name: Verify Producer blocks unapproved visual generation
         run: node tests/producer-reference-gate.test.cjs
       - name: Parse producer scripts and test episode safeguards
