@@ -307,3 +307,21 @@ Preferred engineering direction for a future implementation: introduce a version
 Before implementation, produce a call-site inventory and a migration/rollback design. Add tests proving that simulated old-build writes to legacy localStorage and the legacy image database cannot mutate the active new generation, including after tab suspension/resume and interrupted migration. Then run real multi-tab Android Chrome tests. This is a design direction, not an implemented feature.
 
 The existing Web Lock and startup barrier remain valuable for cooperating current-build tabs and recovery ordering, but they do not solve stale-build isolation. No restore execution UI exists, and no live user data has been changed.
+
+### Restore-managed storage call-site inventory — 2026-11-30
+
+Reviewed the current PR branch source for `index.html`, `producer.html`, `restore-browser-adapter.js`, `restore-startup-gate.js`, and `backup-restore-preview.js`.
+
+| Data | Current storage | Read/write paths found | Restore coordination |
+|---|---|---|---|
+| Character profile | localStorage key `lunaCharacterProfile` | Producer bootstrap read; profile save and reset | Save/reset use `withAppWrite`; startup read occurs after the awaited recovery barrier; included in backup/restore snapshot. |
+| Episode list | localStorage key `lunaEpisodes` | Dashboard bootstrap read; Dashboard add/save/reset; Producer episode save | Dashboard and Producer writes use `withAppWrite`; Dashboard recalculates IDs from current storage inside the lock; startup reads occur after the awaited recovery barrier; included in backup/restore snapshot. |
+| Generated image library | IndexedDB database `luna-image-library`, object store `images` | Producer save image; latest-image restore/read; backup exporter and restore preview read | Producer image save uses `withAppWrite`; restore adapter performs replace/rollback; reads are not writes. Image library is included in backup/restore snapshot. |
+
+#### Adjacent storage intentionally outside the current restore payload
+
+- `lunaAiEndpoint` in localStorage: Producer reads/writes the Worker URL and default endpoint. This is a separate connection setting, not part of the current backup/restore payload and not a restore-managed key.
+- `lunaDiagnostics` and `lunaVoiceDiagnostics` in localStorage: diagnostic logs are written by Producer error/report paths and read for diagnostic export. They are not part of the current restore payload.
+- `lunaAccessToken` in sessionStorage: Producer reads the per-tab token for the current session. It is not part of the backup payload; do not export or persist it as part of a storage migration.
+
+This inventory distinguishes restore-managed user content from adjacent operational settings. It does **not** prove that every asynchronous read/write path is race-free, nor does it establish stale-tab isolation. Before a new storage generation is designed, repeat this inventory after searching all source files and tests, and include every reset, migration, import/export, recovery, and background path. Keep the existing old-key storage read/write behavior unchanged until a complete migration design and compatibility test suite exist.
