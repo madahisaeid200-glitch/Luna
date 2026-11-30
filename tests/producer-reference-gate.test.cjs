@@ -127,12 +127,12 @@ const cleanVisualQa = [
   'PHOTOREALISM: 9',
   'HANDS/ANATOMY: 8',
   'VISIBLE DEFECTS: none'
-].join('\\n');
+].join('\n');
 assert.equal(validateLunaImageQa(cleanVisualQa, true).pass, true,
   'A complete QA report with no visible defects should pass');
 assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none', 'VISIBLE DEFECTS: malformed fingers'), true).pass, false,
   'A reported visual defect must fail QA');
-assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none\\n', ''), true).pass, false,
+assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none\n', ''), true).pass, false,
   'Missing defect disclosure must fail QA');
 
 console.log('LUNA Producer reference gate: static and simulated-DOM assertions passed.');
