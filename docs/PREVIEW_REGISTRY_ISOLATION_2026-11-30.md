@@ -19,7 +19,8 @@ Important isolation rule: two Previews that use the same KV namespace ID share i
 ## Exact-HEAD verification — 2026-11-30
 
 - PR: https://github.com/madahisaeid200-glitch/Luna/pull/42
-- Exact verified HEAD: `9f43e57c1e7d10bdd89b78d0b61354106360c393`.
+- Exact deployed Preview HEAD verified: `9f43e57c1e7d10bdd89b78d0b61354106360c393`.
+- Later documentation/test-only branch HEAD at the current checkpoint: `743f8868c3aa6e6807954156c7c9fd5fc3b95d3d`. This newer commit is not yet confirmed as deployed to Cloudflare Preview; its CI result is tracked separately.
 - Cloudflare Workers Builds PR comment confirms successful build and deployment for that exact commit at 2026-11-30 07:36:34 UTC.
 - Stable branch Preview URL: https://docs-luna-leo-candidate-review-2026-11-30-orange-firefly-6434.madahisaeid200.workers.dev
 - Immutable deployment URL reported for the same commit: https://bb9212d3-orange-firefly-6434.madahisaeid200.workers.dev
@@ -38,6 +39,8 @@ Important isolation rule: two Previews that use the same KV namespace ID share i
 - The top-level `[ai]` binding is Production configuration.
 - `[previews]` exists and intentionally contains no registry binding.
 - No `LUNA_CHARACTER_REFERENCE_REGISTRY` binding exists at either scope.
+- No KV namespace binding exists at either scope. The Preview isolation test now explicitly rejects any top-level KV namespace or Preview KV namespace until a dedicated Preview resource is provisioned and reviewed.
+- The Preview isolation test also explicitly rejects an AI binding under `[previews]`, protecting against accidental re-enablement of the Production AI binding.
 - The Worker-side registry lookup is implemented, but it fails closed when the binding is absent.
 - Even a valid registry approval is insufficient: the separate generation-budget authorization gate still returns HTTP 423.
 - The exact-HEAD Preview deployment is confirmed by the PR bot; no manual Preview deployment command was run.
