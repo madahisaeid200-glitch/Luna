@@ -41,6 +41,8 @@ jobs:
         run: node tests/instagram-creative-experiment.test.cjs
       - name: Validate human-reviewed Instagram creative annotations (offline; no computer vision)
         run: node tests/instagram-creative-annotation.test.cjs
+      - name: Build side-by-side Instagram creative evidence report (offline; no causal inference or auto-actions)
+        run: node tests/instagram-creative-evidence-report.test.cjs
       - name: Test deterministic LUNA creative preflight (offline; no generation)
         run: node tests/creative-preflight.test.cjs
       - name: Test Producer creative preflight UI wiring (offline; no generation)
