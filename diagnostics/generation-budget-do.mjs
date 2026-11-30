@@ -16,15 +16,19 @@ const BUDGET_FIELDS = new Set([
 const CONSUMED_FIELDS = new Set([
   ...BUDGET_FIELDS, "consumed_request_id", "consumed_at", "consumed_cost_usd"
 ]);
+const REVOKED_FIELDS = new Set([
+  ...BUDGET_FIELDS, "revoked_at", "revoked_by", "revocation_reason"
+]);
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/;
 const validId = value => typeof value === "string" && SAFE_ID.test(value);
 
 function validStoredBudget(budget) {
   if (!budget || typeof budget !== "object" || Array.isArray(budget)) return false;
-  const allowed = budget.status === "CONSUMED" ? CONSUMED_FIELDS : BUDGET_FIELDS;
+  const allowed = budget.status === "CONSUMED" ? CONSUMED_FIELDS :
+    budget.status === "REVOKED" ? REVOKED_FIELDS : BUDGET_FIELDS;
   if (Object.keys(budget).length !== allowed.size ||
       Object.keys(budget).some(key => !allowed.has(key))) return false;
-  if (!["ACTIVE", "CONSUMED"].includes(budget.status) ||
+  if (!["ACTIVE", "CONSUMED", "REVOKED"].includes(budget.status) ||
       !validId(budget.budget_id) ||
       !Number.isInteger(budget.revision) || budget.revision < 1 ||
       !["LUNA", "LEO"].includes(budget.character_id) ||
@@ -45,6 +49,13 @@ function validStoredBudget(budget) {
       Number.isFinite(Date.parse(budget.consumed_at)) &&
       Number.isFinite(budget.consumed_cost_usd) && budget.consumed_cost_usd > 0 &&
       budget.consumed_cost_usd <= budget.max_cost_usd;
+  }
+  if (budget.status === "REVOKED") {
+    return Number.isFinite(Date.parse(budget.revoked_at)) &&
+      typeof budget.revoked_by === "string" && !!budget.revoked_by.trim() &&
+      budget.revoked_by.length <= 128 &&
+      typeof budget.revocation_reason === "string" && !!budget.revocation_reason.trim() &&
+      budget.revocation_reason.length <= 500;
   }
   return true;
 }
