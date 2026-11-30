@@ -33,6 +33,8 @@ jobs:
         run: node tests/instagram-metric-observation.test.cjs
       - name: Test deterministic Instagram engagement rate calculation (offline; no Meta API)
         run: node tests/instagram-engagement-calculator.test.cjs
+      - name: Compare Instagram content to a strict account cohort baseline (offline; no Meta API)
+        run: node tests/instagram-baseline-comparator.test.cjs
       - name: Validate Instagram owner-export JSON batches (offline; no persistence or Meta API)
         run: node tests/instagram-owner-export-batch.test.cjs
       - name: Test deterministic LUNA creative preflight (offline; no generation)
