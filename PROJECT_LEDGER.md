@@ -306,5 +306,5 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The contract requires an injected atomic claim and fails closed if it is missing, unavailable, conflicting, or already consumed. It rejects any budget where `max_requests` is not exactly 1.
 - Added `tests/generation-budget-authorization.test.cjs` covering missing atomic storage, inactive/expired budgets, cost overflow, digest/provider mismatch, multi-use budgets, store failure, replay, and two concurrent claim attempts against an in-memory atomic mock.
 - Added `docs/ONE_SHOT_GENERATION_BUDGET_CONTRACT_2026-11-30.md`. It explicitly prohibits implementing production check-and-consume with a KV read-then-write sequence; a durable atomic primitive (such as a Durable Object transaction) is required.
-- Added the offline test to the PR quality-gate workflow. The test result is pending CI at the time of this ledger entry.
+- Added the offline test to the PR quality-gate workflow. Exact-HEAD quality-gates run #680 (`46378349623`) passed all four jobs; Preview isolation run #14 (`46378349569`) also passed. The new offline budget test ran inside the static-and-QA job.
 - This is a contract/test milestone only. The Worker still blocks visual generation with HTTP 423. No Durable Object, KV namespace/binding, provider integration, deployment, secret, or generation quota was changed.
