@@ -88,7 +88,12 @@ function buildCreativeEvidenceReport(comparisons, annotationResult = null) {
     });
   }
 
-  const experiment = proposeCreativeExperiment(comparisons.map(item => item.result));
+  const experimentEligible = comparisons
+    .map(item => item.result)
+    .filter(result => result.source_type === 'META_API' || result.source_type === 'OWNER_EXPORT');
+  const experiment = experimentEligible.length
+    ? proposeCreativeExperiment(experimentEligible)
+    : { ok: true, label: 'RECOMMENDATION', recommendation: null, reason: 'NO_ALLOWLISTED_METRIC_SIGNAL' };
   if (!experiment.ok) return invalid('EXPERIMENT_PROPOSER_REJECTED_COMPARISONS', [
     { proposer_code: experiment.code }
   ]);
