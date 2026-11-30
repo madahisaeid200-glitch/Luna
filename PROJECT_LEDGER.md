@@ -466,3 +466,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Static/QA explicitly passed Producer inline-script parsing, screenplay/voice synchronization, visual-QA parser, Wan pre-QA locks, full backup exporter/integrity, non-destructive restore preview, restore core/adapter, and startup-gate tests including hard boot barrier and managed-write coordination.
 - Two intermediate CI failures were harness mismatches caused by consolidating app scripts behind the startup barrier and making the exporter await startup. The Producer was split into a gated app bootstrap plus a separately testable gated exporter, and the exporter test now awaits the ready promise. The green runs validate these corrections.
 - PR #37 remains open, draft, unmerged; main unchanged. No restore/import UI exists, no live user data was modified. Real Android/browser backup download and restore tests remain outstanding.
+
+### 2026-11-30 — Stale-build isolation gate for backup restore
+
+- Re-audited PR #37's restore adapter, startup gate, and app write paths. Current-build managed writes use the shared Web Lock and both pages await the startup recovery barrier.
+- Confirmed the remaining boundary is older already-open tabs: pre-update code cannot be assumed to participate in the Web Lock, BroadcastChannel, version handshake, or reload request. A page cannot reliably enumerate and forcibly terminate all same-origin tabs.
+- Documented a hard no-go decision: do not activate restore against current legacy localStorage/IndexedDB keys while stale-build writes can still race.
+- Proposed a future versioned canonical storage generation that old builds cannot mutate, with a verified generation switch and complete call-site migration. This remains design-only; no storage migration, restore UI, production deployment, or user-data write was performed.
+- Required follow-up tests: old-build writes isolated from the active generation; suspended/resumed tabs; interrupted migration and rollback; real multi-tab Android Chrome acceptance. PR #37 remains draft/unmerged.
