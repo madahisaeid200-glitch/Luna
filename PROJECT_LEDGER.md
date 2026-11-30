@@ -473,3 +473,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added `diagnostics/instagram-metric-observation.cjs` and offline tests for strict metric schema, source/quality compatibility, timestamps, units/period metadata, and derived confidence.
 - Missing/permission-denied/unavailable values must remain `null`; a missing metric cannot be converted to zero. Callers cannot supply their own confidence label. Model estimates and manual entries remain LOW; estimated Meta values and verified owner exports are capped at MEDIUM; only directly observed Meta API values can be HIGH.
 - Added the test to PR quality gates. This is an offline data-contract validator only: no Meta app, token, account connection, API request, scraping, or UI integration.
+
+
+## 40. Instagram metric test harness correction and exact-head CI — 2026-11-30
+
+- The first quality-gate run after adding the metric observation test exposed a test-harness defect, not a metric-contract failure: a synchronous IIFE was followed by an asynchronous `.catch()` chain, causing a TypeError after all assertions had passed.
+- Corrected the test harness to use a plain synchronous IIFE. The full test output showed the metric provenance assertions themselves passed before the harness error.
+- Re-ran exact-head CI on `e0dc5cd77416d3ef185ceeeb3f36d9c567032910`: quality gates run #46401792514 and Preview isolation run #46401792510 both passed. The quality workflow confirms the Preview admin identity and Instagram metric provenance tests passed along with existing character, budget, Worker, Producer, and episode safeguards.
+- No merge, Production/Preview deployment, secret access, provider request, generation, Instagram connection, or quota spend occurred.
