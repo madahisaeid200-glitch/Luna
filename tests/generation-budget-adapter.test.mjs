@@ -49,7 +49,9 @@ const budget = {
   request_id: "REQUEST-ADAPTER-001",
   max_requests: 1,
   expires_at: new Date(now + 60_000).toISOString(),
-  max_cost_usd: 0.10
+  max_cost_usd: 0.10,
+  created_at: new Date(now - 60_000).toISOString(),
+  created_by: "test-operator"
 };
 const request = {
   character_id: budget.character_id,
