@@ -1,0 +1,68 @@
+# Instagram Content Intelligence Analyzer — Product Scope
+
+Date: 2026-11-30
+Status: planned capability; not implemented or connected
+
+## Product intent
+
+Add an Instagram Content Intelligence Analyzer inside the LUNA Studio / Episode Producer workflow. Its purpose is to turn trustworthy Instagram performance evidence and content observations into specific, reviewable production decisions for the next LUNA + LEO video. This is an additive capability, not a change to the current engineering sequence or a replacement for the realism, identity-lock, safety, and budget gates.
+
+## Core workflow
+
+1. Select an Instagram account, post/reel, or a set of comparable posts.
+2. Ingest only authorized data: official Instagram insights/API where access and permissions are available, or a user-provided export/manual metrics snapshot. Record source, capture time, account/post scope, and metric definitions.
+3. Validate completeness, units, time windows, duplicate records, and metric compatibility. Never silently mix reach with plays, views with accounts reached, or incomparable retention windows.
+4. Analyze the creative itself: opening hook, first-frame clarity, story premise, pacing, scene changes, duration, visual quality, audio, captions, CTA, and ending/payoff.
+5. Compare against the account's own baseline and comparable content cohorts. Separate measured facts, correlations, hypotheses, and recommendations.
+6. Produce an actionable brief for the Episode Producer: retain/change the format, rewrite or reorder story beats, adjust duration/pacing, test another hook, or create a controlled variant.
+7. Require human approval before changing the story, character behavior, canonical appearance, production plan, or publishing anything.
+8. After publication, attach the new results to the experiment so the system can learn from outcomes.
+
+## Analysis modules
+
+- Performance: views/plays, reach, watch time and average watch time where available, retention/completion where available, shares, saves, comments, profile actions, follows, and engagement rates with explicit denominators.
+- Creative diagnostics: hook strength, clarity, narrative progression, pacing, visual continuity, character consistency, sound/caption alignment, and payoff.
+- Cohort comparison: compare like with like (Reels to Reels, similar durations, similar publication windows and account size where possible); show sample size and uncertainty.
+- Story and format decision support: recommend a format change only when evidence supports it; otherwise suggest a small controlled experiment rather than a wholesale pivot.
+- Experiment planner: define one primary variable, hypothesis, success metric, comparison window, and stop/continue rule. Avoid changing hook, duration, story, audio, and CTA all at once.
+- Learning loop: link recommendations to the published episode and its later measured results; track whether a recommendation helped, hurt, or was inconclusive.
+- Trend and competitor research (later phase): time-stamped, source-linked observations; distinguish public observations from private account insights; no unsupported claims about algorithm secrets.
+
+## Reliability contract
+
+- Never promise a literally error-free analyzer. Design for measurable reliability, explicit uncertainty, reproducible calculations, validation, and correction.
+- Every numeric claim must retain provenance, timestamp, unit, definition, and scope.
+- Missing or incompatible metrics must be marked unavailable; never fabricated, inferred as fact, or silently imputed.
+- Label outputs as FACT, CALCULATION, HYPOTHESIS, or RECOMMENDATION.
+- Show confidence and reasons; abstain when sample size or data quality is insufficient.
+- Prefer account-specific historical evidence over generic engagement folklore.
+- Keep raw inputs and derived metrics traceable; version analysis logic so results can be reproduced.
+- Do not claim access to private Instagram Insights unless an authorized integration or supplied export actually provides it.
+- Respect platform terms, account authorization, privacy, copyright, and rate limits. Do not scrape private data or request passwords.
+
+## Episode Producer integration
+
+The analyzer should return a structured creative brief with:
+- observed strengths and weaknesses;
+- evidence and data-quality warnings;
+- recommended action and rationale;
+- exact story/scene/hook changes proposed;
+- expected trade-offs and uncertainty;
+- a controlled alternative/test variant;
+- approval state and link to the resulting episode.
+
+The Producer must preserve LUNA/LEO identity locks and canonical reference gates. The analyzer may recommend story or format changes, but cannot bypass reference approval, generation budget authorization, human approval, or publishing controls.
+
+## Delivery phases (do not disrupt current project routine)
+
+A. Product contract and metric dictionary.
+B. Offline analyzer with synthetic fixtures and deterministic calculations; test missing, malformed, duplicate, and incomparable data.
+C. Import workflow for authorized Instagram Insights exports, with provenance and schema validation.
+D. Account connection through official supported authorization/API only if available and explicitly approved; no password collection.
+E. Creative analysis and Episode Producer recommendation interface.
+F. Experiment tracking and post-publication learning loop.
+G. Optional trend/competitor intelligence with citations and freshness labels.
+
+## Current boundary
+
+This file records scope only. No Instagram account was connected, no data was collected, no API permission was requested, no scraping or external request was made, and no Producer UI or Worker behavior was changed. The current visual-reference, budget, and CI work remains the active engineering path.
