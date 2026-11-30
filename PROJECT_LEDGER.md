@@ -490,3 +490,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Specified a verified populate/read-back/activation sequence, exclusive-lock compare-and-set cutover, recovery behavior, and acceptance tests for stale tabs, late writes, conflicting edits, quota failures, and crashes on Android Chrome.
 - This is documentation/design only. No runtime keys, database names, migration, activation pointer, restore UI, deployment, or user data were changed. PR #37 remains draft and unmerged; restore remains disabled.
 
+### 2026-11-30 — Durable late-write observation protocol
+
+- Expanded the versioned-storage design into an explicit observe → stage → reconcile → acknowledge protocol.
+- The observation ledger belongs in the new generation's metadata/recovery store, not legacy keys. A legacy baseline advances only after pending deltas are durably staged and read-back verified.
+- Defined per-record fingerprints for profile/episodes/images, deletion tombstones, two-pass stability checks, bounded image scanning, and fail-closed behavior on unreadable sources or quota/read-back failures.
+- Documented the hard limit honestly: localStorage and IndexedDB do not provide one atomic cross-store snapshot; an old tab can write immediately after a scan, and overwritten intermediate edits cannot be recovered if they no longer exist when observed.
+- Added acceptance cases for interrupted staging, unstable scans, late writes, delete conflicts, token/endpoint/diagnostic exclusion, and preserving pending deltas across reload.
+- Design/documentation only. No scanner, ledger, migration, reconciliation UI, restore control, deployment, or user-data mutation was added. PR #37 remains draft/unmerged.
+
