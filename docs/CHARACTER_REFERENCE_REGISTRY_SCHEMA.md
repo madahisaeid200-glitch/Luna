@@ -1,13 +1,13 @@
 # LUNA + LEO Character Reference Registry
 
 Date: 2026-11-30  
-Status: schema and offline example only; not connected to Cloudflare or production.
+Status: schema, offline example, and Worker-side lookup implementation in the draft branch; no KV binding is configured and production is untouched.
 
 ## Security boundary
 
 The registry is the future source of truth for exact reference approval. Browser-supplied fields such as `reference_status: APPROVED` are untrusted claims and must never authorize a visual operation. A Worker must load the authoritative record from a server-controlled binding, validate the exact candidate ID and SHA-256, confirm the approval and lineage records, and reject revoked or mismatched records before contacting any image/video provider.
 
-A structurally valid registry returns `REGISTRY_VALID_GENERATION_NOT_AUTHORIZED`; it is not a generation permit. The current example intentionally has no approval records, no lineage records, and no LEO candidate.
+A structurally valid registry returns `REGISTRY_VALID_GENERATION_NOT_AUTHORIZED`; it is not a generation permit. The Worker may verify an exact approval, but still blocks all generation pending a separate budget authorization. The current example intentionally has no approval records, no lineage records, and no LEO candidate.
 
 ## Version 1 envelope
 
@@ -35,7 +35,7 @@ The only acceptable approval evidence is an explicit user decision tied to the e
 
 Required: unique `lineage_id`, `character_id`, `candidate_id`, `operation`. Allowed operations: `original_capture` or `source_linked_edit`. A derived image must include its parent candidate ID and parent SHA-256 plus verifiable generation/edit metadata. A generated image without source-linked provenance cannot be used to establish an identity-preserving alternate angle.
 
-## Runtime lookup contract (future preview-only milestone)
+## Worker-side lookup implementation (draft branch)\n\nThe Worker now contains a server-authoritative KV lookup contract for `registry:v1`. It validates exact character/candidate/digest/approval/lineage matches and rejects malformed, missing, duplicate, mismatched, or revoked records before any visual provider route. Runtime tests exercise absent binding, malformed registry, valid-but-unbudgeted approval, digest mismatch, revocation, lineage mismatch, duplicate candidate IDs, and all three visual operations.\n\nEven when the registry record verifies, the Worker deliberately returns `GENERATION_BUDGET_AUTHORIZATION_REQUIRED` with HTTP 423. No budget authorization is implemented in this branch; a valid identity reference cannot spend provider quota. The KV binding is not present in `wrangler.toml`, so the live Preview Worker does not have a registry configured.\n\n## Runtime lookup contract (future preview-only milestone)
 
 1. A dedicated Cloudflare KV binding named `LUNA_CHARACTER_REFERENCE_REGISTRY` may be introduced only after an explicit preview-environment setup review. It is not present in the current `wrangler.toml`.
 2. Store a single versioned registry document under a fixed key such as `registry:v1`; the Worker reads it server-side. Do not accept registry objects from the browser.
