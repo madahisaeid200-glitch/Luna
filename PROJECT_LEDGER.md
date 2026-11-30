@@ -466,3 +466,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Official Meta documentation confirms Insights endpoints for Instagram Professional account/media objects, account and media metric families, access-token/permission requirements, App Review/Advanced Access constraints, and ownership/field limitations.
 - The spec explicitly prevents treating missing metrics as zero, promising unavailable retention/watch-time data, or claiming access to competitor private analytics. No Meta app, OAuth token, Instagram account connection, data fetch, scraping, or publication action was created.
 - This is a product/architecture specification only; no Instagram analyzer UI or connector has been implemented yet.
+
+
+## 39. Instagram metric provenance validator — 2026-11-30
+
+- Added `diagnostics/instagram-metric-observation.cjs` and offline tests for strict metric schema, source/quality compatibility, timestamps, units/period metadata, and derived confidence.
+- Missing/permission-denied/unavailable values must remain `null`; a missing metric cannot be converted to zero. Callers cannot supply their own confidence label. Model estimates and manual entries remain LOW; estimated Meta values and verified owner exports are capped at MEDIUM; only directly observed Meta API values can be HIGH.
+- Added the test to PR quality gates. This is an offline data-contract validator only: no Meta app, token, account connection, API request, scraping, or UI integration.
