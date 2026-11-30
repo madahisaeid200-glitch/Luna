@@ -7,7 +7,7 @@ const { authorizeOneShotGenerationBudget } = require("../diagnostics/generation-
 
 class Storage {
   constructor(record) {
-    this.record = structuredClone(record);
+    this.data = new Map([["generation-budget:" + record.budget_id, structuredClone(record)]]);
     this.key = "generation-budget:" + record.budget_id;
     this.tail = Promise.resolve();
   }
@@ -16,16 +16,14 @@ class Storage {
     const previous = this.tail;
     this.tail = new Promise(resolve => { release = resolve; });
     await previous;
-    let working = structuredClone(this.record);
+    const working = new Map(this.data);
     const txn = {
-      get: async key => key === this.key ? working : undefined,
-      put: async (key, value) => {
-        if (key === this.key) working = structuredClone(value);
-      }
+      get: async key => working.get(key),
+      put: async (key, value) => { working.set(key, structuredClone(value)); }
     };
     try {
       const result = await callback(txn);
-      this.record = working;
+      this.data = working;
       return result;
     } finally {
       release();
@@ -76,10 +74,13 @@ const atomicClaim = async payload => {
 const result = await authorizeOneShotGenerationBudget(request, budget, { now, atomicClaim });
 assert.equal(result.ok, true);
 assert.equal(result.generationStarted, false);
-assert.equal(storage.record.status, "CONSUMED");
-assert.equal(storage.record.revision, 6);
-assert.equal(storage.record.consumed_request_id, request.request_id);
-assert.equal(storage.record.consumed_cost_usd, request.estimated_cost_usd);
+assert.equal(storage.data.get(storage.key).status, "CONSUMED");
+assert.equal(storage.data.get(storage.key).revision, 6);
+assert.equal(storage.data.get(storage.key).consumed_request_id, request.request_id);
+assert.equal(storage.data.get(storage.key).consumed_cost_usd, request.estimated_cost_usd);
+const auditKey = "generation-budget-audit:" + budget.budget_id + ":6";
+assert.equal(storage.data.get(auditKey).event_type, "BUDGET_CONSUMED");
+assert.equal(storage.data.get(auditKey).revision, 6);
 
 const replay = await authorizeOneShotGenerationBudget(request, budget, { now, atomicClaim });
 assert.equal(replay.ok, false);
@@ -98,9 +99,10 @@ const raceResults = await Promise.all([
 ]);
 assert.equal(raceResults.filter(item => item.ok).length, 1);
 assert.equal(raceResults.filter(item => !item.ok).length, 1);
-assert.equal(raceStorage.record.status, "CONSUMED");
-assert.equal(raceStorage.record.revision, raceBudget.revision + 1);
+assert.equal(raceStorage.data.get(raceStorage.key).status, "CONSUMED");
+assert.equal(raceStorage.data.get(raceStorage.key).revision, raceBudget.revision + 1);
 assert.equal(raceResults.every(item => item.generationStarted === false), true);
+assert.equal(raceStorage.data.size, 2, "exactly one atomic audit event accompanies the winning claim");
 
 console.log("BUDGET_VALIDATOR_TO_DURABLE_OBJECT_ADAPTER: PASS (real class + serialized mock storage, concurrent validator race)");
 console.log("MOCK STORAGE ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
