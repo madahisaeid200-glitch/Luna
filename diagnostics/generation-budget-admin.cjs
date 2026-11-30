@@ -3,6 +3,7 @@
 const SHA256 = /^[a-f0-9]{64}$/;
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/;
 const OPERATIONS = new Set(['source_linked_edit', 'image_to_video']);
+const REVOCATION_FIELDS = new Set(['expected_revision', 'actor', 'reason']);
 const PROVISION_FIELDS = new Set([
   'budget_id', 'character_id', 'candidate_id', 'reference_sha256',
   'approval_record_id', 'source_lineage_id', 'operation', 'provider',
@@ -23,6 +24,7 @@ function exactKeys(value, allowed) {
  */
 function prepareBudgetProvision(input, registry, policy, options = {}) {
   const now = Number.isFinite(options.now) ? options.now : Date.now();
+  if (!Number.isFinite(new Date(now).getTime())) return deny('INVALID_VALIDATION_CLOCK');
   if (!input || typeof input !== 'object' || Array.isArray(input)) return deny('INVALID_PROVISION_REQUEST');
   if (!exactKeys(input, PROVISION_FIELDS)) return deny('UNKNOWN_PROVISION_FIELD');
   for (const key of PROVISION_FIELDS) {
@@ -141,27 +143,33 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
  */
 function prepareBudgetRevocation(current, request, options = {}) {
   const now = Number.isFinite(options.now) ? options.now : Date.now();
+  if (!Number.isFinite(new Date(now).getTime())) return deny('INVALID_VALIDATION_CLOCK');
   if (!current || typeof current !== 'object' || Array.isArray(current) ||
       !request || typeof request !== 'object' || Array.isArray(request)) {
     return deny('INVALID_REVOCATION_REQUEST');
   }
+  if (!exactKeys(request, REVOCATION_FIELDS)) return deny('UNKNOWN_REVOCATION_FIELD');
+  if (typeof current.budget_id !== 'string' || !ID.test(current.budget_id) ||
+      !Number.isInteger(current.revision) || current.revision < 1) {
+    return deny('INVALID_CURRENT_BUDGET_RECORD');
+  }
   if (!Number.isInteger(request.expected_revision) || request.expected_revision < 1 ||
-      typeof request.actor !== 'string' || !request.actor.trim() || request.actor.length > 128 ||
-      typeof request.reason !== 'string' || !request.reason.trim() || request.reason.length > 500) {
+      typeof request.actor !== 'string' || !request.actor.trim() || request.actor.trim().length > 128 ||
+      typeof request.reason !== 'string' || !request.reason.trim() || request.reason.trim().length > 500) {
     return deny('INVALID_REVOCATION_METADATA');
   }
   if (current.status !== 'ACTIVE') return deny('BUDGET_NOT_ACTIVE_FOR_REVOCATION');
-  if (!Number.isInteger(current.revision) || current.revision !== request.expected_revision) {
-    return deny('BUDGET_REVISION_CONFLICT');
-  }
+  if (current.revision !== request.expected_revision) return deny('BUDGET_REVISION_CONFLICT');
+  const actor = request.actor.trim();
+  const reason = request.reason.trim();
   const revokedAt = new Date(now).toISOString();
   const record = {
     ...current,
     status: 'REVOKED',
     revision: current.revision + 1,
     revoked_at: revokedAt,
-    revoked_by: request.actor,
-    revocation_reason: request.reason.trim()
+    revoked_by: actor,
+    revocation_reason: reason
   };
   return {
     ok: true,
@@ -170,7 +178,7 @@ function prepareBudgetRevocation(current, request, options = {}) {
     record,
     audit: {
       event: 'BUDGET_REVOCATION_PROPOSED',
-      actor: request.actor,
+      actor,
       at: revokedAt,
       budget_id: current.budget_id,
       previous_revision: current.revision,
