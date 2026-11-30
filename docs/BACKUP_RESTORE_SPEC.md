@@ -384,3 +384,53 @@ The activation pointer is a logical cutover, not a cross-store atomic transactio
 
 Design only. No versioned keys/database, migration, activation record, restore UI, cleanup, production deployment, or user-data mutation has been implemented. Restore remains disabled. The legacy-retention and late-write reconciliation requirements are hard gates, not optional cleanup work.
 
+## 16. Legacy late-write observation and reconciliation protocol — design only (2026-11-30)
+
+Section 15 defines the containment policy. This section makes its detection/acknowledgement semantics explicit so a future implementation cannot accidentally erase a late write while updating its baseline.
+
+### Observation record
+
+Store the observation ledger in the new generation's recovery/metadata database, never in a legacy key that an old build can overwrite. A record should include:
+
+- protocol/schema version and active generation ID;
+- legacy source identifiers (profile/episode localStorage keys and legacy image database/store);
+- scan ID, start/end timestamps, and whether each source completed successfully;
+- per-source canonical digest and counts; for episodes/images, per-record stable source ID plus content digest where available;
+- last fully acknowledged baseline manifest;
+- pending staged-delta manifest IDs and reconciliation status.
+
+Never include `sessionStorage.lunaAccessToken`, Worker endpoint credentials, diagnostics, or unrelated operational settings.
+
+### Observe → stage → reconcile → acknowledge
+
+1. **Observe:** acquire the new-build operation lock. Read the legacy profile/episode raw values and scan legacy image rows. Compute canonical per-record digests and a whole-source digest. Do not mutate legacy storage. Record scan start/end and source errors.
+2. **Stability check:** repeat the bounded manifest scan and compare the two results. If they differ, classify the scan as unstable and retry later; do not claim a clean baseline. A matching pair only means no difference was observed between those two scans, not that an old tab cannot write immediately afterward.
+3. **Stage:** compare the stable observation to the last acknowledged manifest. If there are additions, edits, or deletions, persist the exact observed changed records (or tombstone descriptors) into a pending-delta area in the new generation. Read back and verify the staged data and manifest before exposing the delta for reconciliation.
+4. **Reconcile:** show a read-only diff first. Require explicit user decisions for conflicts. Profile fields must be resolved individually; episodes need stable-ID plus content comparison; image imports receive new active-generation IDs and retain the legacy source ID as provenance. Deletions are conflicts, not automatic delete commands.
+5. **Acknowledge:** advance the acknowledged legacy baseline only after the staged delta is durably verified. If reconciliation is declined or fails, keep the pending delta and old baseline so the next scan cannot silently forget it.
+6. **Repeat:** rescan at startup and safe visibility/focus checkpoints. Keep a persistent review indicator while a delta is pending, a source is unreadable, or a scan is unstable.
+
+### Failure and consistency semantics
+
+- If a legacy source cannot be read, its digest is unavailable, or the staging write/read-back fails, preserve the prior acknowledged baseline and report “legacy changes could not be verified.” Never convert an error into an empty source or a clean state.
+- localStorage and IndexedDB do not provide one cross-store snapshot transaction. The manifest is an observation, not a globally atomic point-in-time snapshot. A two-pass stable scan narrows races but cannot eliminate them.
+- An uncooperative legacy tab can write immediately after the last scan, or overwrite an earlier value before it is observed. The new app can detect the latest state that remains at scan time; it cannot guarantee recovery of every transient intermediate edit that was overwritten before observation.
+- Do not delete or rewrite legacy data as part of scanning, staging, reconciliation, or acknowledgement. Preserve source data until a separately reviewed retention policy exists.
+- Large image manifests must be processed incrementally; do not build a second in-memory copy of all image data URLs. Persist verified changed records in bounded batches, and abort without advancing the baseline if quota is insufficient.
+
+### Additional acceptance tests
+
+- A changed profile field is staged; simulated crash before acknowledgement leaves the old baseline and pending delta intact.
+- A staged delta is acknowledged only after exact read-back verification; injected quota or read-back failure leaves the baseline unchanged.
+- Episode add/edit/delete and image add/edit/delete are independently represented; deletes become tombstone conflicts and never silently delete active records.
+- Two scans that differ are marked unstable; a failed second scan is not treated as a match.
+- A legacy write immediately after a stable scan is detected on the next scan and does not alter active-generation data.
+- A legacy value overwritten twice between scans is documented as an unobservable intermediate state; tests must not falsely assert recovery of that transient value.
+- A scan interrupted during a large image library preserves the previous baseline and any already verified pending batches without duplicate application.
+- Reconciliation failure or user decline retains the pending delta and review indicator across reload.
+- Token, Worker endpoint, and diagnostic sentinels are absent from observation manifests and staged deltas.
+
+### Status
+
+Design only; no observation ledger, scanner, staged-delta store, or reconciliation UI is implemented. No legacy or active data is read or written by this documentation change. Restore remains disabled.
+
