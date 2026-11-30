@@ -25,6 +25,8 @@ jobs:
         run: node tests/character-reference-preflight.test.cjs
       - name: Verify Worker blocks unapproved visual generation before provider calls
         run: node tests/worker-visual-generation-gate.test.cjs
+      - name: Test Worker server-side character registry lookup (no provider calls)
+        run: node tests/worker-character-reference-registry.test.cjs
       - name: Verify Producer blocks unapproved visual generation
         run: node tests/producer-reference-gate.test.cjs
       - name: Parse producer scripts and test episode safeguards
