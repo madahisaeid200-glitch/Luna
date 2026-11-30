@@ -354,3 +354,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Refactored the mock storage key to derive from its own record, avoiding a hidden dependency on the first fixture.
 - This is still deterministic mock storage, not a live Cloudflare SQLite test. Exact-HEAD CI is pending.
 - No Cloudflare binding/namespace, Worker route, provisioning path, provider call, generation, deployment, secret access, or quota spend occurred.
+
+
+## 27. Exact-HEAD CI closure and budget administration contract — 2026-11-30
+
+- Exact-HEAD quality-gates run #700 (`46388096078`) passed on `93bb76c7a8f8e51a8cb3d6a4380d16b6d9eeed57`.
+- Exact-HEAD Preview registry isolation run #34 (`46388096022`) also passed on the same commit.
+- Added `docs/GENERATION_BUDGET_PROVISIONING_CONTRACT_2026-11-30.md` defining a design-only, out-of-band, least-privilege budget provisioning and revocation contract. It explicitly forbids public creation/revocation routes, overwrite/replay, browser-trusted approvals, and any implication that a claimed budget starts generation.
+- The contract specifies atomic claim-versus-revoke race behavior, immutable one-shot state transitions, audit requirements, exact registry bindings, dedicated Preview-only namespace deployment sequence, and acceptance tests.
+- This is documentation only. No provisioning CLI, revocation implementation, namespace, binding, migration, Worker integration, deployment, provider request, generation, secret access, or quota spend was performed.
+- PR #42 remains OPEN, DRAFT, and unmerged. Production and Preview configuration remain unchanged. All visual generation remains blocked.
+- Next engineering gate: implement and test trusted provisioning/revocation out-of-band against a dedicated Preview-only SQLite Durable Object namespace; only then consider Worker integration. Character reference approval/lineage remains a separate prerequisite.
