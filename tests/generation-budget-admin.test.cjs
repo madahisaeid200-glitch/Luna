@@ -66,6 +66,8 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(result.generationStarted, false);
 
   assert.equal(provision({}, registryFixture(), { existingBudgetIds: [input.budget_id] }).code, 'BUDGET_ID_ALREADY_EXISTS');
+  assert.equal(provision({}, registryFixture(), { existingRequestIds: [input.request_id] }).code, 'REQUEST_ID_ALREADY_EXISTS');
+  assert.equal(prepareBudgetProvision(input, registryFixture(), policy, { now }).code, 'AUTHENTICATED_ACTOR_REQUIRED');
   assert.equal(provision({ reference_sha256: 'f'.repeat(64) }).code, 'CANDIDATE_NOT_EXACTLY_APPROVED');
   assert.equal(provision({ provider: 'unknown-provider' }).code, 'PROVIDER_OR_MODEL_NOT_ALLOWLISTED');
   assert.equal(provision({ max_cost_usd: 0.051 }).code, 'PROVISION_COST_OUT_OF_POLICY');
