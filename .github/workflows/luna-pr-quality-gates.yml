@@ -27,6 +27,8 @@ jobs:
         run: node tests/generation-budget-authorization.test.cjs
       - name: Test offline budget provisioning and revocation validation (no storage or provider)
         run: node tests/generation-budget-admin.test.cjs
+      - name: Test fail-closed Preview admin identity adapter (mock ctx.access; no Cloudflare config)
+        run: node tests/preview-admin-access.test.cjs
       - name: Test isolated Durable Object atomic budget claim (mock transaction; no provider)
         run: node tests/generation-budget-do.test.mjs
       - name: Test budget validator to Durable Object adapter (mock storage; no provider)
