@@ -408,3 +408,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Updated the validation boundary document. This remains proposal-only: no authentication, persistence, compare-and-swap commit, Cloudflare namespace/binding, Worker integration, provider call, or generation was added.
 - Exact-HEAD quality gates run #46395402277 and Preview isolation run #46395402211 passed on `0790d9c4886051c77625e97445d7d5477b15d41a`.
 - PR #42 remains OPEN and DRAFT. No merge, Production/Preview deployment, secret access, or quota spend occurred.
+
+
+## 31. Strict stored budget record validation — 2026-11-30
+
+- Hardened `GenerationBudgetDO.claim()` to validate the complete persisted budget record against exact ACTIVE/CONSUMED schemas before relying on it. Unknown persisted fields, malformed IDs/digest/operation, invalid provider/model/request metadata, malformed timestamps, invalid cost, or missing creator metadata fail closed.
+- Extended mock transaction tests to cover unexpected persisted properties and blank creator metadata, while preserving consumed-record replay rejection.
+- Changes are isolated to the draft PR branch. This is not live Cloudflare validation and adds no provisioning/authentication path, namespace, binding, Worker integration, provider call, generation, secret access, quota use, deployment, or merge.
+- Exact-head CI must pass before this checkpoint is considered validated.
