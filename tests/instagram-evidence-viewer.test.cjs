@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const { validateEvidenceReport } = require('../diagnostics/instagram-evidence-viewer.cjs');
+const { validateEvidenceReport } = require('../diagnostics/instagram-evidence-viewer.js');
 const row = {
   label:'CALCULATION', metric_name:'three_second_view_rate', current_source_ref:'reel-01', cohort_key:'reels:baseline-v1',
   unit:'percent', period:'lifetime', source_type:'OWNER_EXPORT', current_value:12, baseline_sample_size:5, minimum_sample_size:5,
