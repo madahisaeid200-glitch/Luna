@@ -8,6 +8,7 @@ const { authorizeOneShotGenerationBudget } = require("../diagnostics/generation-
 class Storage {
   constructor(record) {
     this.record = structuredClone(record);
+    this.key = "generation-budget:" + record.budget_id;
     this.tail = Promise.resolve();
   }
   async transaction(callback) {
@@ -17,9 +18,9 @@ class Storage {
     await previous;
     let working = structuredClone(this.record);
     const txn = {
-      get: async key => key === "generation-budget:" + budget.budget_id ? working : undefined,
+      get: async key => key === this.key ? working : undefined,
       put: async (key, value) => {
-        if (key === "generation-budget:" + budget.budget_id) working = structuredClone(value);
+        if (key === this.key) working = structuredClone(value);
       }
     };
     try {
@@ -83,5 +84,21 @@ assert.equal(replay.ok, false);
 assert.equal(replay.code, "BUDGET_ALREADY_CLAIMED_OR_CONFLICT");
 assert.equal(replay.generationStarted, false);
 
-console.log("BUDGET_VALIDATOR_TO_DURABLE_OBJECT_ADAPTER: PASS (real class + serialized mock storage)");
+// Race two independent preflight requests against the same one-shot record.
+const raceBudget = { ...budget, budget_id: "BUDGET-ADAPTER-RACE-001", request_id: "REQUEST-ADAPTER-RACE-001" };
+const raceRequest = { ...request, request_id: raceBudget.request_id };
+const raceStorage = new Storage(raceBudget);
+const raceObject = new GenerationBudgetDO({ storage: raceStorage }, {});
+const raceClaim = async payload => (await raceObject.claim(payload)).ok === true;
+const raceResults = await Promise.all([
+  authorizeOneShotGenerationBudget(raceRequest, raceBudget, { now, atomicClaim: raceClaim }),
+  authorizeOneShotGenerationBudget(raceRequest, raceBudget, { now, atomicClaim: raceClaim })
+]);
+assert.equal(raceResults.filter(item => item.ok).length, 1);
+assert.equal(raceResults.filter(item => !item.ok).length, 1);
+assert.equal(raceStorage.record.status, "CONSUMED");
+assert.equal(raceStorage.record.revision, raceBudget.revision + 1);
+assert.equal(raceResults.every(item => item.generationStarted === false), true);
+
+console.log("BUDGET_VALIDATOR_TO_DURABLE_OBJECT_ADAPTER: PASS (real class + serialized mock storage, concurrent validator race)");
 console.log("MOCK STORAGE ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
