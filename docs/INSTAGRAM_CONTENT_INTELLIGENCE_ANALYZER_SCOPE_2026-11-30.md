@@ -95,3 +95,16 @@ This proposer is an offline decision-support primitive only. It is not yet conne
 - `identity_consistency` is only a human observation (`PASS`, `FLAG`, or `NOT_ASSESSED`). It is not canonical character approval and cannot unlock image/video generation.
 - The schema does not inspect video pixels, infer emotion, measure visual realism, or claim automated computer-vision accuracy. It does not collect account credentials, fetch Instagram data, persist records, or change a story.
 - This supplies a reliable input contract for a future scene-level diagnostic. It is intentionally not yet wired to Producer or used to automatically rank creative quality.
+
+
+## Side-by-side creative evidence reporter (2026-11-30)
+
+- `diagnostics/instagram-creative-evidence-report.cjs` joins already validated baseline-comparison calculations with an independently validated human annotation for the exact same `source_ref`.
+- The reporter rejects unvalidated comparison wrappers, malformed result records, duplicate metric comparisons, cross-item joins, and annotation-source mismatches.
+- If no human annotation is supplied, it explicitly reports creative context as unavailable rather than filling gaps or guessing.
+- Performance values remain labelled `CALCULATION`; creative observations remain labelled `FACT`; an eligible controlled test remains labelled `HYPOTHESIS` and `RECOMMENDATION`. The report explicitly says side-by-side evidence only and no causal inference.
+- At most one existing allowlisted experiment proposal is included. Manual entries and model estimates can be displayed descriptively but cannot trigger an experiment.
+- No automated creative diagnosis is inferred from the annotation. In particular, a human note about hook, pacing, or identity consistency is not claimed to explain a performance metric.
+- Output is immutable at the report/performance/annotation wrapper level and explicitly states that no automatic changes, generation, or publishing occurred.
+
+The reporter is an offline composition primitive only. It is not wired into Producer, does not fetch Instagram data, inspect video pixels, persist reports, or bypass human approval, identity locks, or generation-budget authorization. Its CI test uses synthetic fixtures and is not evidence of live account access or real-world performance.
