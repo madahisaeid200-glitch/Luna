@@ -216,3 +216,15 @@ Until the user explicitly approves an exact candidate ID, the following are prov
 ### Next controlled step
 
 Prepare one three-quarter view from the same selected studio candidate, preserving the exact face identity and changing only head angle. Review side-by-side against the source before creating a profile or full-body reference. No video generation, provider selection, paid retry, or production use is authorized by this review.
+
+
+### Controlled-angle attempt — lineage check failed
+
+- Test ID: `LUNA-ANGLE-TEST-20261130-001`
+- Generation ID: `e1acd800-a79f-40ad-8649-45fc641a4f0c`
+- Library file ID: `file_00000000c2c881f591e2d1d42d543a6a`
+- SHA-256: `094edba9d24699a6c77f0f824f5ae25d844da5e3a019085949196548f4226864`
+- PNG: 1199 × 1312
+- The result is visually similar in broad traits, but generation metadata reports no parent image lineage. Therefore it cannot prove that it preserves the exact source identity.
+- Status: **NOT ACCEPTED INTO THE REFERENCE PACK**. Do not use as an alternate angle or image-to-video reference. Retain only as a rejected process test.
+- Process correction: no further independently prompted portraits should be represented as the same LUNA face. A future angle reference must be produced by an image-edit operation demonstrably linked to the exact selected source, then pass direct visual comparison. If that lineage cannot be established, stop rather than introduce face drift.
