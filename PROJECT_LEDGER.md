@@ -254,3 +254,13 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 1. Reconcile PR #37 with current main without losing its six-file backup-export work; retain draft status until real-browser verification is complete.
 2. Recover exact LUNA/LEO candidate-to-feedback mapping and prepare the review set; keep all candidates non-canonical until explicit approval.
 3. Continue only after the real mobile download test or character-reference evidence is available; do not claim either as complete based on CI or documentation.
+
+
+## 17. Focused LUNA/LEO candidate review — 2026-11-30
+
+- Recovered exact 2026-11-19 user feedback: both faces then shown were rejected at 08:24:23 UTC; the later LEO image was described as “not bad” but not approved; the LUNA candidate was rejected at 08:31:42; dark hair and light eyes were requested as an experiment at 08:33:15. Exact image-to-message mapping is still not proven.
+- Re-opened the two original 2026-11-19 couple PNGs and the six-panel portrait sheet from Library. Candidate Glamorous Couple in Warm Luxury.png visibly has darker brown hair and light blue/grey-looking eyes, so it is the closest visual match to the requested LUNA experiment; this is not proof that it was generated from that request or approved.
+- Luxury Couple Portrait.png is retained only as a nearby comparison. The six-panel sheet remains comparison-only and its female full-body panel conflicts with the natural-proportion requirement.
+- Recorded direct observations and strict production exclusions in docs/ASSET_REGISTRY.md. No candidate was promoted to APPROVED; no AI image/video generation or quota use occurred.
+- PR #37 current head a72c8e27eae6aa41b5abd3c66188c11dd1215b74 passed quality-gates run #616 (46257819531), all four jobs. This validates automated checks only; real Android browser backup export/digest and restore tests remain outstanding. PR #37 remains draft and unmerged.
+- Next: prepare separate LUNA and LEO neutral multi-angle/full-body reference candidates, with explicit user approval for each; keep image-to-video blocked until then.
