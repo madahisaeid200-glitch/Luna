@@ -30,6 +30,9 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
       return deny('PROVISION_FIELD_MISSING_' + key.toUpperCase());
     }
   }
+  if (typeof options.actor !== 'string' || !options.actor.trim() || options.actor.length > 128) {
+    return deny('AUTHENTICATED_ACTOR_REQUIRED');
+  }
   if (!policy || typeof policy !== 'object' || !Array.isArray(policy.allowedProviders) ||
       !Number.isFinite(policy.maxCostUsd) || policy.maxCostUsd <= 0 ||
       !Number.isFinite(policy.maxLifetimeMs) || policy.maxLifetimeMs <= 0) {
@@ -86,6 +89,8 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
 
   const existingIds = Array.isArray(options.existingBudgetIds) ? options.existingBudgetIds : [];
   if (existingIds.includes(input.budget_id)) return deny('BUDGET_ID_ALREADY_EXISTS');
+  const existingRequestIds = Array.isArray(options.existingRequestIds) ? options.existingRequestIds : [];
+  if (existingRequestIds.includes(input.request_id)) return deny('REQUEST_ID_ALREADY_EXISTS');
 
   const record = {
     budget_id: input.budget_id,
