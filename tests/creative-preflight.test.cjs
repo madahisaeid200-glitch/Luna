@@ -61,7 +61,7 @@ const brief = {
   assert.equal(browserWindow.LUNACreativePreflight.analyzeCreativeBrief(brief).score,
     analyzeCreativeBrief(brief).score, 'Browser and Node entry points must use identical scoring logic');
   const producerHtml = fs.readFileSync(require.resolve('../producer.html'), 'utf8');
-  assert.match(producerHtml, /src="\\.\\/diagnostics\\/creative-preflight\\.js"/,
+  assert.ok(producerHtml.includes('src="./diagnostics/creative-preflight.js"'),
     'Producer must load the shared creative preflight module');
   assert.match(producerHtml, /id="runCreativePreflight"/,
     'Producer must expose the offline analysis action');
