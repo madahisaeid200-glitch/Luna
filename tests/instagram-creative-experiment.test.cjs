@@ -46,6 +46,11 @@ const comparison = (metric_name, position = 'BELOW_BASELINE', overrides = {}) =>
   assert.equal(multiple.recommendation.experiment_type, 'HOOK_VARIANT');
   assert.equal(multiple.deferred_signal_count, 1);
 
+  const noMutation = JSON.stringify(comparison('three_second_view_rate'));
+  proposeCreativeExperiment([comparison('three_second_view_rate')]);
+  assert.equal(JSON.stringify(comparison('three_second_view_rate')), noMutation,
+    'Proposal generation must not mutate supplied evidence');
+
   console.log('INSTAGRAM CREATIVE EXPERIMENT PROPOSER: PASS (evidence eligibility, metric allowlist, one-variable tests, no causal claims, identity/budget/human gates)');
   console.log('OFFLINE PROPOSAL ONLY: NO CONTENT EDITS, GENERATION, ACCOUNT ACCESS, OR PUBLISHING.');
 })();
