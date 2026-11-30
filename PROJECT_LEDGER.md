@@ -264,3 +264,16 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Recorded direct observations and strict production exclusions in docs/ASSET_REGISTRY.md. No candidate was promoted to APPROVED; no AI image/video generation or quota use occurred.
 - PR #37 current head a72c8e27eae6aa41b5abd3c66188c11dd1215b74 passed quality-gates run #616 (46257819531), all four jobs. This validates automated checks only; real Android browser backup export/digest and restore tests remain outstanding. PR #37 remains draft and unmerged.
 - Next: prepare separate LUNA and LEO neutral multi-angle/full-body reference candidates, with explicit user approval for each; keep image-to-video blocked until then.
+
+
+## 18. Preview registry isolation and CI verification — 2026-11-30
+
+- Added `docs/PREVIEW_REGISTRY_ISOLATION_2026-11-30.md`, a dedicated Preview-only KV setup plan; no KV namespace, binding, secret, or Production setting was created or changed.
+- Added `tests/preview-registry-isolation.test.cjs` and PR-only workflow `.github/workflows/luna-preview-registry-isolation.yml`. The guard verifies the registry binding is absent from both top-level Production config and Preview config until a dedicated Preview namespace is provisioned and reviewed.
+- Extended `tests/worker-character-reference-registry.test.cjs` to verify an empty but configured registry returns HTTP 423, reports registry configured, does not verify a reference, and never starts generation.
+- Exact latest HEAD at verification: `6f700234c6cbc3c4f43f73b4a768c9387894b871`.
+- Quality gates run #669 (`46374575270`) passed all four jobs: static/QA tests, Production read-only health/auth, Preview no-quota health/auth, and Cloudflare secret-binding names-only audit.
+- Independent Preview isolation workflow run #3 (`46374575166`) passed.
+- Cloudflare Workers Builds automatically created PR Preview deployments for earlier commits. The latest Preview URL reported by the PR bot during inspection referred to commit `3955efa`, so deployment of the current HEAD is not claimed. No manual deployment command or Cloudflare resource/configuration mutation was performed in this task.
+- PR #42 remains OPEN, DRAFT, and unmerged. No AI image/video generation, provider call, retry, failover, or quota spend occurred.
+- Next: verify exact-HEAD Preview deployment status, then separately plan creation of a dedicated Preview KV namespace and Preview-only secret. Keep Production untouched and generation budget gate closed.
