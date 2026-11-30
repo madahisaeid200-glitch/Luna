@@ -61,6 +61,12 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(result.code, "BUDGET_ALREADY_CLAIMED_OR_INACTIVE");
 
   ({ object } = makeDO());
+  result = await object.claim({ ...claim, unexpected_admin_flag: true });
+  assert.equal(result.code, "UNKNOWN_CLAIM_FIELD");
+  assert.equal(result.httpStatus, 400);
+  assert.equal(result.generationStarted, false);
+
+  ({ object } = makeDO());
   result = await object.claim({ ...claim, reference_sha256: "d".repeat(64) });
   assert.equal(result.code, "BUDGET_BINDING_MISMATCH_REFERENCE_SHA256");
 
@@ -106,6 +112,10 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
 
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "GET" }));
   assert.equal(response.status, 405);
+  response = await responseObject.fetch(new Request("https://budget-do.invalid/provision", { method: "POST", body: JSON.stringify({ budget }) }));
+  assert.equal(response.status, 404);
+  response = await responseObject.fetch(new Request("https://budget-do.invalid/revoke", { method: "POST", body: "{}" }));
+  assert.equal(response.status, 404);
   response = await responseObject.fetch(new Request("https://budget-do.invalid/not-claim", { method: "POST", body: "{}" }));
   assert.equal(response.status, 404);
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
