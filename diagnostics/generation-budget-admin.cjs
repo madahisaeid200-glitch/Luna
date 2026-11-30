@@ -186,13 +186,16 @@ function prepareBudgetRevocation(current, request, options = {}) {
     return deny('INVALID_REVOCATION_REQUEST');
   }
   if (!exactKeys(request, REVOCATION_FIELDS)) return deny('UNKNOWN_REVOCATION_FIELD');
+  if (!current || typeof current !== 'object' || Array.isArray(current)) {
+    return deny('INVALID_CURRENT_BUDGET_RECORD');
+  }
+  if (current.status !== 'ACTIVE') return deny('BUDGET_NOT_ACTIVE_FOR_REVOCATION');
   if (!validActiveRecord(current)) return deny('INVALID_CURRENT_BUDGET_RECORD');
   if (!Number.isInteger(request.expected_revision) || request.expected_revision < 1 ||
       typeof request.actor !== 'string' || !request.actor.trim() || request.actor.trim().length > 128 ||
       typeof request.reason !== 'string' || !request.reason.trim() || request.reason.trim().length > 500) {
     return deny('INVALID_REVOCATION_METADATA');
   }
-  if (current.status !== 'ACTIVE') return deny('BUDGET_NOT_ACTIVE_FOR_REVOCATION');
   if (current.revision !== request.expected_revision) return deny('BUDGET_REVISION_CONFLICT');
   const actor = request.actor.trim();
   const reason = request.reason.trim();
