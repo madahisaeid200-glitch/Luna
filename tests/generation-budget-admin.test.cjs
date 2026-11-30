@@ -122,6 +122,18 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(prepareBudgetRevocation(active, {
     expected_revision: 5, actor: 'preview-operator', reason: 'ok'
   }, { now: 1e100 }).code, 'INVALID_VALIDATION_CLOCK');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: ' '.repeat(1000000), reason: 'ok'
+  }, { now }).code, 'INVALID_REVOCATION_METADATA');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: 'preview\\noperator', reason: 'ok'
+  }, { now }).code, 'INVALID_REVOCATION_METADATA');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'ok'.repeat(251)
+  }, { now }).code, 'INVALID_REVOCATION_METADATA');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'approval\\u0000withdrawn'
+  }, { now }).code, 'INVALID_REVOCATION_METADATA');
 
   console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation schema, record integrity, primitive input types, revision, clock)');
   console.log('PURE PROPOSAL TEST ONLY: NO STORAGE WRITE, AUTHENTICATION, CLOUDFLARE API, SECRET, OR GENERATION CALL.');
