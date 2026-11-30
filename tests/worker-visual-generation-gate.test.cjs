@@ -2,15 +2,15 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const worker = fs.readFileSync('worker.js', 'utf8');
-assert.match(worker, /const checkCharacterReferenceRegistry = async \\(operation\\) =>/,
+assert.match(worker, /const checkCharacterReferenceRegistry = async \(operation\) =>/,
   'Worker must load the canonical registry from a server-side binding');
-assert.match(worker, /const rejectUnapprovedVisualGeneration = async \\(operation\\) =>/,
+assert.match(worker, /const rejectUnapprovedVisualGeneration = async \(operation\) =>/,
   'Worker must keep a separate fail-closed visual-generation barrier');
 assert.match(worker, /GENERATION_BUDGET_AUTHORIZATION_REQUIRED/,
   'Even verified identity references must remain locked without a separate budget authorization');
 assert.match(worker, /generationStarted: false/,
   'Worker must explicitly confirm rejected requests did not start generation');
-assert.match(worker, /env\\.LUNA_CHARACTER_REFERENCE_REGISTRY/,
+assert.match(worker, /env\.LUNA_CHARACTER_REFERENCE_REGISTRY/,
   'Worker must use only the server-side registry binding');
 
 const routes = [
