@@ -73,6 +73,11 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(provision({ max_cost_usd: 0.051 }).code, 'PROVISION_COST_OUT_OF_POLICY');
   assert.equal(provision({ expires_at: new Date(now + 16 * 60_000).toISOString() }).code, 'PROVISION_EXPIRY_OUT_OF_POLICY');
   assert.equal(provision({ budget_id: input.budget_id, unexpected: true }).code, 'UNKNOWN_PROVISION_FIELD');
+  assert.equal(provision({ budget_id: 123 }).code, 'INVALID_PROVISION_BINDING');
+  assert.equal(provision({ candidate_id: { toString: () => input.candidate_id } }).code, 'INVALID_PROVISION_BINDING');
+  assert.equal(provision({ reference_sha256: { toString: () => digest } }).code, 'INVALID_PROVISION_BINDING');
+  assert.equal(provision({ provider: 42 }).code, 'INVALID_PROVISION_BINDING');
+  assert.equal(provision({ model: {} }).code, 'INVALID_PROVISION_BINDING');
   assert.equal(provision({}, { ...registryFixture(), candidates: [{ ...registryFixture().candidates[0], status: 'EXPERIMENTAL' }] }).code, 'CANDIDATE_NOT_EXACTLY_APPROVED');
   assert.equal(provision({}, { ...registryFixture(), approvals: [] }).code, 'TRUSTED_REGISTRY_INVALID');
   assert.equal(provision({}, { ...registryFixture(), lineage: [] }).code, 'TRUSTED_REGISTRY_INVALID');
@@ -105,6 +110,12 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(prepareBudgetRevocation({ ...active, revision: 0 }, {
     expected_revision: 0, actor: 'preview-operator', reason: 'invalid revision'
   }, { now }).code, 'INVALID_CURRENT_BUDGET_RECORD');
+  assert.equal(prepareBudgetRevocation({ ...active, injected: true }, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'unknown persisted field'
+  }, { now }).code, 'INVALID_CURRENT_BUDGET_RECORD');
+  assert.equal(prepareBudgetRevocation({ ...active, candidate_id: 123 }, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'wrong field type'
+  }, { now }).code, 'INVALID_CURRENT_BUDGET_RECORD');
   assert.equal(prepareBudgetRevocation(active, {
     expected_revision: 5, actor: '  preview-operator  ', reason: '  approval withdrawn  '
   }, { now }).record.revoked_by, 'preview-operator');
@@ -112,6 +123,6 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
     expected_revision: 5, actor: 'preview-operator', reason: 'ok'
   }, { now: 1e100 }).code, 'INVALID_VALIDATION_CLOCK');
 
-  console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation schema, record integrity, revision, clock)');
+  console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation schema, record integrity, primitive input types, revision, clock)');
   console.log('PURE PROPOSAL TEST ONLY: NO STORAGE WRITE, AUTHENTICATION, CLOUDFLARE API, SECRET, OR GENERATION CALL.');
 })();
