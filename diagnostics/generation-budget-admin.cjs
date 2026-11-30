@@ -18,6 +18,36 @@ function exactKeys(value, allowed) {
   return Object.keys(value).every(key => allowed.has(key));
 }
 
+const ACTIVE_RECORD_FIELDS = new Set([
+  'budget_id', 'status', 'revision', 'character_id', 'candidate_id',
+  'reference_sha256', 'approval_record_id', 'source_lineage_id', 'operation',
+  'provider', 'model', 'request_id', 'max_requests', 'expires_at',
+  'max_cost_usd', 'created_at', 'created_by'
+]);
+
+function validActiveRecord(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record) ||
+      Object.keys(record).length !== ACTIVE_RECORD_FIELDS.size ||
+      !exactKeys(record, ACTIVE_RECORD_FIELDS)) return false;
+  return record.status === 'ACTIVE' &&
+    typeof record.budget_id === 'string' && ID.test(record.budget_id) &&
+    Number.isInteger(record.revision) && record.revision >= 1 &&
+    ['LUNA', 'LEO'].includes(record.character_id) &&
+    typeof record.candidate_id === 'string' && ID.test(record.candidate_id) &&
+    typeof record.reference_sha256 === 'string' && SHA256.test(record.reference_sha256) &&
+    typeof record.approval_record_id === 'string' && ID.test(record.approval_record_id) &&
+    typeof record.source_lineage_id === 'string' && ID.test(record.source_lineage_id) &&
+    OPERATIONS.has(record.operation) &&
+    typeof record.provider === 'string' && !!record.provider.trim() && record.provider.length <= 128 &&
+    typeof record.model === 'string' && !!record.model.trim() && record.model.length <= 256 &&
+    typeof record.request_id === 'string' && ID.test(record.request_id) &&
+    record.max_requests === 1 &&
+    typeof record.expires_at === 'string' && Number.isFinite(Date.parse(record.expires_at)) &&
+    Number.isFinite(record.max_cost_usd) && record.max_cost_usd > 0 &&
+    typeof record.created_at === 'string' && Number.isFinite(Date.parse(record.created_at)) &&
+    typeof record.created_by === 'string' && !!record.created_by.trim() && record.created_by.length <= 128;
+}
+
 /**
  * Pure proposal validator. It does not write storage, authenticate an operator,
  * or create a budget. The caller must supply trusted registry and policy data.
@@ -40,10 +70,17 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
       !Number.isFinite(policy.maxLifetimeMs) || policy.maxLifetimeMs <= 0) {
     return deny('INVALID_TRUSTED_POLICY');
   }
-  if (!ID.test(input.budget_id) || !ID.test(input.candidate_id) ||
-      !ID.test(input.approval_record_id) || !ID.test(input.source_lineage_id) ||
-      !ID.test(input.request_id) || !['LUNA', 'LEO'].includes(input.character_id) ||
-      !SHA256.test(input.reference_sha256) || !OPERATIONS.has(input.operation)) {
+  if (typeof input.budget_id !== 'string' || !ID.test(input.budget_id) ||
+      typeof input.candidate_id !== 'string' || !ID.test(input.candidate_id) ||
+      typeof input.approval_record_id !== 'string' || !ID.test(input.approval_record_id) ||
+      typeof input.source_lineage_id !== 'string' || !ID.test(input.source_lineage_id) ||
+      typeof input.request_id !== 'string' || !ID.test(input.request_id) ||
+      typeof input.character_id !== 'string' || !['LUNA', 'LEO'].includes(input.character_id) ||
+      typeof input.reference_sha256 !== 'string' || !SHA256.test(input.reference_sha256) ||
+      typeof input.operation !== 'string' || !OPERATIONS.has(input.operation) ||
+      typeof input.provider !== 'string' || !input.provider.trim() || input.provider.length > 128 ||
+      typeof input.model !== 'string' || !input.model.trim() || input.model.length > 256 ||
+      typeof input.expires_at !== 'string') {
     return deny('INVALID_PROVISION_BINDING');
   }
   if (!Number.isFinite(input.max_cost_usd) || input.max_cost_usd <= 0 ||
@@ -149,10 +186,7 @@ function prepareBudgetRevocation(current, request, options = {}) {
     return deny('INVALID_REVOCATION_REQUEST');
   }
   if (!exactKeys(request, REVOCATION_FIELDS)) return deny('UNKNOWN_REVOCATION_FIELD');
-  if (typeof current.budget_id !== 'string' || !ID.test(current.budget_id) ||
-      !Number.isInteger(current.revision) || current.revision < 1) {
-    return deny('INVALID_CURRENT_BUDGET_RECORD');
-  }
+  if (!validActiveRecord(current)) return deny('INVALID_CURRENT_BUDGET_RECORD');
   if (!Number.isInteger(request.expected_revision) || request.expected_revision < 1 ||
       typeof request.actor !== 'string' || !request.actor.trim() || request.actor.trim().length > 128 ||
       typeof request.reason !== 'string' || !request.reason.trim() || request.reason.trim().length > 500) {
