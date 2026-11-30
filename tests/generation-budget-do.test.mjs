@@ -100,6 +100,10 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   result = await object.claim(claim);
   assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
 
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, candidate_id: undefined } }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
+
   ({ object, storage } = makeDO());
   const pair = await Promise.all([object.claim(claim), object.claim(claim)]);
   assert.equal(pair.filter(x => x.ok).length, 1, "exactly one concurrent request may consume the budget");
