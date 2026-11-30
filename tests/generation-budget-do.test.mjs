@@ -90,6 +90,15 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   result = await object.claim(claim);
   assert.equal(result.code, "BUDGET_INVALID_OR_EXPIRED");
 
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, unexpected_admin_flag: true } }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
+  assert.equal(result.generationStarted, false);
+
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, created_by: "   " } }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
+
   ({ object, storage } = makeDO());
   const pair = await Promise.all([object.claim(claim), object.claim(claim)]);
   assert.equal(pair.filter(x => x.ok).length, 1, "exactly one concurrent request may consume the budget");
@@ -121,6 +130,6 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
   assert.equal(response.status, 400);
 
-  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, cost, mismatch, concurrency, storage outage, HTTP guards)");
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, cost, mismatch, concurrency, storage outage, HTTP guards)");
   console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
