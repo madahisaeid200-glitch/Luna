@@ -2,7 +2,8 @@
 
 /**
  * Offline contract for a one-shot generation budget.
- * No storage, network, clock, provider, or secret access is performed here.
+ * No storage, network, provider, or secret access is performed here.
+ * Time is read from the system clock unless options.now is injected for deterministic tests.
  * Production must supply an atomic durable claim (e.g. a Durable Object transaction).
  */
 const SHA256 = /^[a-f0-9]{64}$/;
