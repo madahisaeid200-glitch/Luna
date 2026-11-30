@@ -4,7 +4,7 @@ const INTERACTION_METRICS = ['likes', 'comments', 'shares', 'saves'];
 
 function invalid(code) { return { ok: false, code, label: 'FACT' }; }
 function sameScope(a, b) {
-  return a.source_ref === b.source_ref && a.period === b.period &&
+  return a.source_type === b.source_type && a.source_ref === b.source_ref && a.period === b.period &&
     a.since === b.since && a.until === b.until &&
     a.availability_status === 'AVAILABLE' &&
     b.availability_status === 'AVAILABLE';
