@@ -25,3 +25,11 @@ The mock test verifies the code's transaction contract but is not proof of deplo
 - The claim path now validates the complete stored budget record against an exact allowlist before trusting it. ACTIVE and CONSUMED records have separate permitted schemas; malformed identifiers, digest, operation, provider/model, request ID, expiry, cost, creation metadata, or unknown properties fail closed.
 - Added tests for unexpected persisted fields and blank creator metadata. A valid CONSUMED record remains recognizable for replay rejection.
 - This is code plus mock-storage test coverage only. It does not add provisioning, authentication, persistence outside the isolated class, Cloudflare namespace/binding, Worker wiring, provider access, or generation.
+
+
+## Atomic consumption audit — 2026-11-30
+
+- A successful one-shot claim now writes the CONSUMED budget record and a separate immutable-shaped audit event in the same Durable Object storage transaction.
+- The event records event/budget IDs, previous and resulting revisions, request ID, character/reference/approval/lineage identifiers, operation, provider/model, consumed estimate, and server timestamp. It contains no secret values.
+- If either write fails, the transaction must roll back as a unit; the claim returns a fail-closed storage error and never starts generation.
+- Mock transaction tests assert one audit event accompanies the single winning claim, including a concurrent claim race. This is not yet a real Cloudflare SQLite namespace test.
