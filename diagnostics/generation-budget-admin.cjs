@@ -192,8 +192,10 @@ function prepareBudgetRevocation(current, request, options = {}) {
   if (current.status !== 'ACTIVE') return deny('BUDGET_NOT_ACTIVE_FOR_REVOCATION');
   if (!validActiveRecord(current)) return deny('INVALID_CURRENT_BUDGET_RECORD');
   if (!Number.isInteger(request.expected_revision) || request.expected_revision < 1 ||
-      typeof request.actor !== 'string' || !request.actor.trim() || request.actor.trim().length > 128 ||
-      typeof request.reason !== 'string' || !request.reason.trim() || request.reason.trim().length > 500) {
+      typeof request.actor !== 'string' || request.actor.length > 128 || !request.actor.trim() ||
+      /[\\u0000-\\u001f\\u007f]/.test(request.actor) ||
+      typeof request.reason !== 'string' || request.reason.length > 500 || !request.reason.trim() ||
+      /[\\u0000-\\u001f\\u007f]/.test(request.reason)) {
     return deny('INVALID_REVOCATION_METADATA');
   }
   if (current.revision !== request.expected_revision) return deny('BUDGET_REVISION_CONFLICT');
