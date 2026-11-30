@@ -1,6 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { analyzeCreativeBrief, scoreBand } = require('../diagnostics/creative-preflight.cjs');
 
 const brief = {
@@ -50,6 +52,25 @@ const brief = {
   assert.equal(scoreBand(65), 'promising');
   assert.equal(scoreBand(45), 'needs_revision');
   assert.equal(scoreBand(10), 'underdeveloped');
+
+  const browserSource = fs.readFileSync(require.resolve('../diagnostics/creative-preflight.js'), 'utf8');
+  const browserWindow = {};
+  vm.runInNewContext(browserSource, { window: browserWindow });
+  assert.equal(typeof browserWindow.LUNACreativePreflight.analyzeCreativeBrief, 'function',
+    'Browser module must expose the same analyzer API');
+  assert.equal(browserWindow.LUNACreativePreflight.analyzeCreativeBrief(brief).score,
+    analyzeCreativeBrief(brief).score, 'Browser and Node scoring must match');
+  const producerHtml = fs.readFileSync(require.resolve('../producer.html'), 'utf8');
+  assert.match(producerHtml, /id="creativeIntelligence"/);
+  assert.match(producerHtml, /id="runCreativePreflight"/);
+  assert.match(producerHtml, /identity_lock_confirmed:false/,
+    'Producer must never self-approve character identity');
+  assert.match(producerHtml, /پیش‌بینی عملکرد اینستاگرام: انجام نمی‌شود/,
+    'Producer must not present the deterministic score as Instagram performance analytics');
+  assert.doesNotMatch(producerHtml, /Luna notices an unexpected detail in the reservation/,
+    'Missing script scenes must not be silently replaced with invented generic scenes');
+  assert.match(producerHtml, /تقسیم زمانی برابر و تخمینی/,
+    'Estimated scene timing must be labelled as an estimate');
 
   console.log('LUNA CREATIVE PREFLIGHT: PASS (valid brief, weighted scores, identity blocker, duration integrity, strict schema, non-authorizing result)');
   console.log('OFFLINE EDITORIAL CHECK ONLY: NO MODEL, NETWORK, INSTAGRAM DATA, STORAGE, OR GENERATION.');
