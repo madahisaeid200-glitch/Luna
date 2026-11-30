@@ -114,5 +114,26 @@ blockedButton.disabled = false;
 pageshowHandler();
 assert.equal(blockedButton.disabled, true, 'Page restoration must re-lock a re-enabled generation control');
 
+function extractFunction(name, signature) {
+  const match = html.match(new RegExp('function ' + name + signature + '\\s*\\{[\\s\\S]*?\\n\\}'));
+  assert.ok(match, 'Missing function: ' + name);
+  return new Function(match[0] + '; return ' + name + ';')();
+}
+const validateLunaImageQa = extractFunction('validateLunaImageQa', '\\(analysis,requireTwo=false\\)');
+const cleanVisualQa = [
+  'CAST CHECK: PASS',
+  'VISIBLE PEOPLE: 2',
+  'FACES IN ARTWORK: NO',
+  'PHOTOREALISM: 9',
+  'HANDS/ANATOMY: 8',
+  'VISIBLE DEFECTS: none'
+].join('\\n');
+assert.equal(validateLunaImageQa(cleanVisualQa, true).pass, true,
+  'A complete QA report with no visible defects should pass');
+assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none', 'VISIBLE DEFECTS: malformed fingers'), true).pass, false,
+  'A reported visual defect must fail QA');
+assert.equal(validateLunaImageQa(cleanVisualQa.replace('VISIBLE DEFECTS: none\\n', ''), true).pass, false,
+  'Missing defect disclosure must fail QA');
+
 console.log('LUNA Producer reference gate: static and simulated-DOM assertions passed.');
 console.log('Image/video generation remains locked until exact LUNA and LEO approvals exist.');
