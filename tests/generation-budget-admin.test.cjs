@@ -96,7 +96,22 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(prepareBudgetRevocation(active, {
     expected_revision: 5, actor: '', reason: 'missing actor'
   }, { now }).code, 'INVALID_REVOCATION_METADATA');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'ok', extra: true
+  }, { now }).code, 'UNKNOWN_REVOCATION_FIELD');
+  assert.equal(prepareBudgetRevocation({ ...active, budget_id: undefined }, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'invalid record'
+  }, { now }).code, 'INVALID_CURRENT_BUDGET_RECORD');
+  assert.equal(prepareBudgetRevocation({ ...active, revision: 0 }, {
+    expected_revision: 0, actor: 'preview-operator', reason: 'invalid revision'
+  }, { now }).code, 'INVALID_CURRENT_BUDGET_RECORD');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: '  preview-operator  ', reason: '  approval withdrawn  '
+  }, { now }).record.revoked_by, 'preview-operator');
+  assert.equal(prepareBudgetRevocation(active, {
+    expected_revision: 5, actor: 'preview-operator', reason: 'ok'
+  }, { now: 1e100 }).code, 'INVALID_VALIDATION_CLOCK');
 
-  console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation revision)');
+  console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation schema, record integrity, revision, clock)');
   console.log('PURE PROPOSAL TEST ONLY: NO STORAGE WRITE, AUTHENTICATION, CLOUDFLARE API, SECRET, OR GENERATION CALL.');
 })();
