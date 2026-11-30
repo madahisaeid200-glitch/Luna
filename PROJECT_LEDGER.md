@@ -288,3 +288,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Latest branch commits for this hardening: `743f8868c3aa6e6807954156c7c9fd5fc3b95d3d` (test), followed by `83528dab5968731e97489a752a2c2acbc5215d65` (documentation).
 - No Wrangler production or Preview resource configuration, KV namespace, secret, deployment, AI provider call, or generation quota was changed.
 - Next: verify CI on the exact latest HEAD. If successful, inspect Cloudflare's Preview deployment status for that exact commit. Keep PR #42 OPEN/DRAFT and keep all image/video generation blocked.
+
+## 20. Exact-HEAD verification and next gate — 2026-11-30
+
+- Re-read the current PR #42 head from GitHub: `7e43802fd7f8aefff0e2a323367718c78f88db0b`; PR remains OPEN, DRAFT, and unmerged.
+- Re-queried workflows associated with that exact head. Both `LUNA pull request quality gates` and `LUNA Preview registry isolation guard` completed successfully. This is automated source/test validation only; it is not a production deployment or a real media-generation test.
+- Re-inspected the server-side visual-generation barrier. Image, source-linked image-edit, and image-to-video requests are rejected with HTTP 423 before provider execution. Even a registry-verified reference returns `GENERATION_BUDGET_AUTHORIZATION_REQUIRED`; `generationStarted` remains false.
+- Re-inspected the current reference data: five LUNA candidates are recorded as non-approved, there are zero approval records and zero lineage records, and no LEO candidate exists. No exact candidate approval is inferred from prior positive feedback.
+- Confirmed no Cloudflare account-management / KV namespace action is available in the connected tool set. Therefore no dedicated Preview KV namespace can be provisioned from this session. Do not bind Preview to Production KV, do not copy Production secrets, and do not guess a namespace ID.
+- No image/video provider request, retry, failover, generation quota, Worker deployment, secret read/write, KV creation, or Production change occurred.
+- **Current blockers:** (1) exact LUNA and LEO reference packs require explicit user approval and verifiable source lineage; (2) dedicated Preview-only registry KV must be provisioned and bound separately; (3) a one-shot generation budget gate and private output handling must be implemented and tested before any provider call.
+- **Next engineering action:** keep generation closed; prepare a provider-independent, no-network budget-authorization contract/test suite that proves one explicit request allowance is consumed atomically and cannot be replayed. Do not wire it to a provider or enable generation in this milestone.
