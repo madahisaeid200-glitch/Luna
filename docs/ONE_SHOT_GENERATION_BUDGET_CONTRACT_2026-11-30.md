@@ -1,6 +1,6 @@
 # One-shot generation budget contract — 2026-11-30
 
-Status: offline contract and tests only. This is not a deployed budget service and does not authorize any media generation.
+Status: offline contract and tests only. This is not a deployed budget service and does not authorize any media generation. The validator performs no storage, network, provider, or secret access; it reads the system clock for expiry checks unless a deterministic `options.now` value is injected.
 
 ## Required behavior
 A future generation attempt must be bound to one exact:
