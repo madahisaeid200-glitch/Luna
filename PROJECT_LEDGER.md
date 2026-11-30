@@ -319,3 +319,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - **Not wired or deployed:** no import/export from the production Worker, no Durable Object binding or Wrangler migration, no namespace, no provisioning/revocation route, no registry-to-budget integration, and no provider call. The mock test is not a substitute for real Cloudflare Preview concurrency/rollback testing.
 - Official Cloudflare docs checked: SQLite-backed Durable Objects are recommended for new namespaces and support transactional storage; transaction closures provide atomic read-modify-write behavior. See Cloudflare Durable Objects storage docs.
 - No Production or Preview settings, secrets, namespace, or quota were changed.
+
+
+## 23. Budget validator clock documentation correction — 2026-11-30
+
+- A code/documentation consistency audit found that the offline budget validator used `Date.now()` when no deterministic `options.now` was supplied, while its header and contract had said it performed no clock access.
+- Corrected the validator comment and contract: no storage, network, provider, or secret access occurs; expiry validation uses the system clock by default, and tests can inject `options.now` for deterministic behavior.
+- No executable logic or authorization behavior changed. The Durable Object remains isolated and unwired; visual generation remains blocked. No provider, quota, secret, namespace, or deployment was touched.
+- Follow-up CI is expected on the updated PR head; its exact result must be checked before calling this documentation correction fully validated.
