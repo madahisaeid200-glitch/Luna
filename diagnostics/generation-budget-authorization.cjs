@@ -64,11 +64,21 @@ async function authorizeOneShotGenerationBudget(request, budget, options = {}) {
 
   let claimed;
   try {
+    // Match the Durable Object /claim payload exactly: the atomic store
+    // must re-check every bound field rather than trusting this preflight.
     claimed = await atomicClaim({
       budget_id: budget.budget_id,
       expected_revision: budget.revision,
-      request_id: budget.request_id,
-      max_requests: 1
+      character_id: request.character_id,
+      candidate_id: request.candidate_id,
+      reference_sha256: request.reference_sha256,
+      approval_record_id: request.approval_record_id,
+      source_lineage_id: request.source_lineage_id,
+      operation: request.operation,
+      provider: request.provider,
+      model: request.model,
+      request_id: request.request_id,
+      estimated_cost_usd: request.estimated_cost_usd
     });
   } catch {
     return deny('ATOMIC_CLAIM_FAILED');
