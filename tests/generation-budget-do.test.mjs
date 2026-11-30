@@ -34,7 +34,8 @@ const budget = {
   source_lineage_id: "LINEAGE-TEST", operation: "source_linked_edit",
   provider: "approved-test-provider", model: "approved-image-model",
   request_id: "REQUEST-DO-001", max_requests: 1,
-  expires_at: new Date(now + 60_000).toISOString(), max_cost_usd: 0.08
+  expires_at: new Date(now + 60_000).toISOString(), max_cost_usd: 0.08,
+  created_at: new Date(now - 60_000).toISOString(), created_by: "test-operator"
 };
 const claim = {
   budget_id: budget.budget_id, expected_revision: budget.revision,
