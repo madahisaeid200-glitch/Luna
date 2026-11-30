@@ -499,3 +499,13 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Corrected the negative fixture to exceed the documented tolerance. No production logic was weakened or changed to satisfy the test.
 - Exact-head checks on `5f6cb7c79734719aba3812ecb0207fbd0a7deb91`: quality gates run #46404682422 and Preview isolation run #46404682261 both passed. All static/QA tests and read-only Worker health/auth plus secret-name audit jobs passed.
 - PR #42 remains open/draft. No merge, deployment, model/provider call, Instagram connection, or media generation occurred.
+
+
+## 43. Producer creative preflight hardening and exact-head CI — 2026-11-30
+
+- Reviewed the existing Producer creative-intelligence panel and its browser-loaded deterministic analyzer. The analyzer remains offline and explicitly non-predictive; it does not read Instagram metrics, inspect rendered images/video, rewrite stories, or authorize generation.
+- Hardened draft seeding so missing or unparseable screenplay scenes are no longer silently replaced with generic invented scene beats. The editor must provide real scene summaries before scoring can proceed.
+- Clarified that per-scene durations are an equal split estimate based on the selected Short/Episode length, not measured timing from an edited video.
+- Extended tests/creative-preflight.test.cjs to verify the browser global and Node entry point produce identical scores, Producer UI wiring is present, identity confirmation remains false, and invented fallback scenes cannot return.
+- Exact-head validation on 019352a0cc49f2f1e5322e16bce90ab01a7cf528: quality-gates run #46406441593 and Preview isolation run #46406441574 both passed. The creative preflight unit test, Producer UI wiring test, all existing static/QA tests, read-only Worker health/auth, and secret-name-only audit passed.
+- PR #42 remains OPEN/DRAFT and unmerged. No image/video provider, Meta API, quota, secret value, Production deployment, or live Cloudflare resource was accessed or changed.
