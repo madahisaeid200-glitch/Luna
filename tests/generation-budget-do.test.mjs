@@ -127,6 +127,43 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(result.httpStatus, 503);
   assert.equal(result.generationStarted, false);
 
+  // A failure after the budget write but before the audit write must roll back both.
+  class FailSecondPutStorage extends MockStorage {
+    async transaction(callback) {
+      let release;
+      const previous = this.tail;
+      this.tail = new Promise(resolve => { release = resolve; });
+      await previous;
+      const working = new Map(this.data);
+      let writes = 0;
+      const txn = {
+        get: async key => working.get(key),
+        put: async (key, value) => {
+          writes += 1;
+          if (writes === 2) throw new Error("simulated audit write failure");
+          working.set(key, structuredClone(value));
+        }
+      };
+      try {
+        const value = await callback(txn);
+        this.data = working;
+        return value;
+      } finally {
+        release();
+      }
+    }
+  }
+  const rollbackStorage = new FailSecondPutStorage({
+    ["generation-budget:" + budget.budget_id]: structuredClone(budget)
+  });
+  const rollbackObject = new GenerationBudgetDO({ storage: rollbackStorage }, {});
+  result = await rollbackObject.claim(claim);
+  assert.equal(result.code, "ATOMIC_BUDGET_STORE_UNAVAILABLE");
+  assert.equal(result.generationStarted, false);
+  assert.equal(rollbackStorage.data.size, 1);
+  assert.equal(rollbackStorage.data.get("generation-budget:" + budget.budget_id).status, "ACTIVE");
+  assert.equal(rollbackStorage.data.has(auditKey), false);
+
   const responseObject = makeDO().object;
   let response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(claim)
@@ -146,6 +183,6 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
   assert.equal(response.status, 400);
 
-  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, atomic audit, cost, mismatch, concurrency, storage outage, HTTP guards)");
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, atomic audit, cost, mismatch, concurrency, storage outage, audit-write rollback, HTTP guards)");
   console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
