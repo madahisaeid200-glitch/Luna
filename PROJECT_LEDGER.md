@@ -445,3 +445,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Revocation now accepts only a complete, exact-schema ACTIVE budget record; unknown persisted properties, coercible/non-string identifiers, malformed digest, dates, cost, and creator metadata are rejected before a revocation proposal is formed.
 - Added negative tests for numeric/object-coercible provisioning values and malformed/extra-field current records.
 - This remains an offline validator. Actor authentication, persistent writes, CAS enforcement, durable audit, namespace wiring, and live Preview tests remain unimplemented.
+
+
+## 36. CI failure diagnosis and correction — 2026-11-30
+
+- The first strict-record hardening CI run exposed a test-order contract mismatch: revocation of a CONSUMED record was reported as malformed ACTIVE schema instead of the more precise terminal-state denial.
+- Corrected revocation validation to reject non-ACTIVE states explicitly before validating the exact ACTIVE schema. This preserves fail-closed behavior while making consumed/revoked terminal states deterministic.
+- The correction is queued for exact-head CI verification; no deployment or merge.
