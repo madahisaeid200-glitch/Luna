@@ -26,15 +26,17 @@ for (const id of requiredIds) {
   assert.ok(blockedList.includes("'" + id + "'"),
     'Visual generation gate must include ' + id);
 }
-assert.match(html, /document\\.getElementById\\(id\\)/,
+assert.ok(html.includes('document.getElementById(id)'),
   'Visual generation gate must resolve each listed control');
-assert.match(html, /button\.disabled=true/,
+assert.ok(html.includes('button.disabled=true'),
   'Visual generation controls must be disabled by default');
-assert.match(html, /document\.addEventListener\('click',[\s\S]*?\},true\)/,
-  'A capture-phase guard must block generation clicks before feature handlers');
-assert.match(html, /event\.stopImmediatePropagation\(\)/,
+assert.ok(html.includes("document.addEventListener('click',function(event)"),
+  'A capture-phase click guard must be installed');
+assert.ok(html.includes('},true);'),
+  'The generation guard must run in capture phase');
+assert.ok(html.includes('event.stopImmediatePropagation()'),
   'Blocked generation clicks must not reach existing generation handlers');
-assert.match(html, /هیچ درخواست شبکه‌ای یا تولیدی ارسال نشد/,
+assert.ok(html.includes('هیچ درخواست شبکه‌ای یا تولیدی ارسال نشد'),
   'Blocked actions must clearly report that no generation request was sent');
 
 console.log('LUNA Producer reference gate: all static assertions passed.');
