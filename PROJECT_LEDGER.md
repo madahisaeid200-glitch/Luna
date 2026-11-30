@@ -377,3 +377,15 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - **Boundary:** this is pure offline proposal validation only. It does not authenticate an operator, persist records, enforce concurrent uniqueness, write audit events, call Cloudflare, or authorize generation. Returned records/audits are proposals, not persisted facts. No public route was added.
 - No namespace, binding, migration, Worker wiring, provider request, image/video generation, secret access, quota spend, Production change, or PR merge occurred.
 - Next gate: exact-HEAD CI validation, then implement the trusted out-of-band persistence adapter only after a dedicated Preview-only SQLite Durable Object namespace and credentials are available. Character-reference approval and lineage remain separate prerequisites.
+
+
+
+## 29. Instagram Content Intelligence Analyzer scope — 2026-11-30
+
+- Added `docs/INSTAGRAM_CONTENT_INTELLIGENCE_ANALYZER_SCOPE_2026-11-30.md` to capture the requested Instagram analyzer as a future LUNA Studio / Episode Producer capability without diverting the active engineering sequence.
+- Scope includes authorized insights ingestion, metric/data-quality validation, creative diagnostics, account-specific cohort comparison, story/format decision support, controlled experiments, and a post-publication learning loop.
+- Reliability requirements explicitly distinguish FACT, CALCULATION, HYPOTHESIS, and RECOMMENDATION; preserve source/time/unit/scope; abstain on insufficient or incompatible data; never invent missing metrics or claim private Insights access without authorization.
+- Recommendations may propose alternate hooks, pacing, duration, format, or story edits, but require human approval and cannot bypass canonical identity, visual reference, budget, generation, or publishing gates.
+- Delivery is phased: metric contract, offline deterministic analyzer, authorized export ingestion, optional official account connection, Producer integration, experiment tracking, then optional trend intelligence.
+- This is a product-scope document only. No Instagram account/API connection, data import, scraping, Producer UI, Worker, or publishing behavior was changed.
+- Exact-HEAD CI for `e68969326cce99ee6313d3b8f29876a2e2e0120d`: Preview isolation run #46391811697 and PR quality-gates run #46391811759 both completed successfully. PR #42 remains OPEN and DRAFT; no merge or deployment.
