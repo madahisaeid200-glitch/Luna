@@ -437,3 +437,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Durable Object stored-record validation now has distinct exact schemas for ACTIVE, CONSUMED, and REVOKED states. REVOKED requires valid revocation timestamp, nonblank bounded actor, and nonblank bounded reason.
 - A valid REVOKED record is recognized as terminal/inactive and cannot be claimed; malformed revocation metadata fails closed as a stored-record integrity error.
 - Added tests for valid revoked records and malformed revocation metadata. This does not implement persistent revocation, authentication, Cloudflare namespace wiring, or deployment.
+
+
+## 35. Budget administration input and record hardening — 2026-11-30
+
+- Hardened pure budget provisioning validation against JavaScript type coercion: IDs, candidate identifiers, SHA-256, character, operation, provider/model, and expiry must be correctly typed primitive values.
+- Revocation now accepts only a complete, exact-schema ACTIVE budget record; unknown persisted properties, coercible/non-string identifiers, malformed digest, dates, cost, and creator metadata are rejected before a revocation proposal is formed.
+- Added negative tests for numeric/object-coercible provisioning values and malformed/extra-field current records.
+- This remains an offline validator. Actor authentication, persistent writes, CAS enforcement, durable audit, namespace wiring, and live Preview tests remain unimplemented.
