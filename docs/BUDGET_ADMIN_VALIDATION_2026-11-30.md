@@ -8,7 +8,7 @@ Status: offline proposal validation only. No persistence or administrative endpo
 - It requires one exact APPROVED candidate, matching approval record, matching source lineage, exact digest, allowlisted provider/model, a bounded cost ceiling, short expiry, an authenticated operator identity, and unique budget/request IDs.
 - It builds an ACTIVE revision-1, max_requests-1 record and a non-secret audit proposal.
 - The same module validates a monotonic ACTIVE-to-REVOKED proposal using an exact expected revision, actor, and reason.
-- Unknown provisioning fields, duplicate IDs, stale revisions, consumed/revoked records, mismatched evidence, and out-of-policy values fail closed.
+- Unknown provisioning or revocation fields, malformed current records, duplicate IDs, stale revisions, consumed/revoked records, mismatched evidence, invalid clocks, and out-of-policy values fail closed. Revocation metadata is trimmed and bounded before the proposal is built.
 
 ## Important boundary
 
