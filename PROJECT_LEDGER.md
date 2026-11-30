@@ -528,3 +528,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Added offline tests for valid multi-record imports, zero vs unavailable values, source mismatch, duplicates, unit conflicts, timestamps, timezone, attestation, and size limits. Added the test to PR quality gates.
 - JSON validation only: no CSV parser, persistence, cross-import duplicate ledger, source-file authenticity proof, account ownership verification, Meta OAuth/API request, token, scraping, or publication action.
 - No Production deployment, merge, provider call, image/video generation, or quota spend.
+
+
+## 46. Budget revocation metadata hardening — 2026-11-30
+
+- Tightened the pure budget-revocation proposal validator to enforce raw input length limits before trimming and reject ASCII control characters in operator labels and reasons.
+- Added negative tests for oversized whitespace-only actors, newline/control-character injection, overlong reasons, and NUL characters.
+- This remains proposal validation only: actor authentication, durable persistence, transactional compare-and-swap, trusted audit writing, Cloudflare provisioning, and generation authorization are not implemented by this change.
+- No public endpoint, secret access, provider call, Instagram request, media generation, merge, or deployment.
