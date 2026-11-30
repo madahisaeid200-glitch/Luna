@@ -509,3 +509,13 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Extended tests/creative-preflight.test.cjs to verify the browser global and Node entry point produce identical scores, Producer UI wiring is present, identity confirmation remains false, and invented fallback scenes cannot return.
 - Exact-head validation on 019352a0cc49f2f1e5322e16bce90ab01a7cf528: quality-gates run #46406441593 and Preview isolation run #46406441574 both passed. The creative preflight unit test, Producer UI wiring test, all existing static/QA tests, read-only Worker health/auth, and secret-name-only audit passed.
 - PR #42 remains OPEN/DRAFT and unmerged. No image/video provider, Meta API, quota, secret value, Production deployment, or live Cloudflare resource was accessed or changed.
+
+
+## 44. Strict visual-defect gate and canonical asset runtime contract — 2026-11-30
+
+- Tightened Producer image QA: a candidate now fails unless the model explicitly reports `VISIBLE DEFECTS: none` (or an equivalent explicit no-defect phrase). Missing disclosure, uncertainty, or any reported defect fails the QA parser; a high photorealism/anatomy score cannot override it.
+- Added direct tests for clean QA, reported defects, and missing defect disclosure. The first negative-test fixture mistakenly attempted to remove a newline after the final line; corrected the fixture rather than weakening the QA rule.
+- Added docs/REFERENCE_ASSET_RUNTIME_CONTRACT_2026-11-30.md after inspecting the Worker. Current registry validation checks metadata only and does not retrieve/hash canonical image bytes or supply them as provider conditioning input. This is a hard future-release blocker; prompt-only fallback must never be described as identity preservation.
+- The document defines private immutable asset storage, runtime byte hashing, provider reference-conditioning capability, source-linked scene/video lineage, strict QA, privacy, and mandatory negative tests.
+- Exact-head validation on 2ead21eda2bb20b10a006ce6c882bde0614de9a6 exposed only the incorrect missing-field test fixture. After correction, quality-gates run #46407162698 and Preview isolation run #46407162687 both passed on b8caa8d59c5460efc873ef70127e2ec7dc1e744a.
+- PR #42 remains OPEN/DRAFT and unmerged. No generation, provider request, Meta API call, quota spend, Worker/Production change, private asset-store provisioning, or user identity approval occurred.
