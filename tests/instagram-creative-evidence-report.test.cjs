@@ -74,8 +74,8 @@ const annotation = source_ref => validateCreativeAnnotation({
     'ANNOTATION_MUST_BE_VALIDATED_HUMAN_REVIEW');
   assert.equal(buildCreativeEvidenceReport([comparisons[0], comparisons[0]]).code, 'DUPLICATE_METRIC_COMPARISON');
 
-  const manualCurrent = { ...makeMetric('three_second_view_rate', 1, sourceRef), source_type: 'MANUAL_ENTRY' };
-  const manualBaseline = baseline('three_second_view_rate').map(item => ({ ...item, source_type: 'MANUAL_ENTRY' }));
+  const manualCurrent = { ...makeMetric('saves_per_reach', 1, sourceRef), source_type: 'MANUAL_ENTRY' };
+  const manualBaseline = baseline('saves_per_reach').map(item => ({ ...item, source_type: 'MANUAL_ENTRY' }));
   const manualComparison = compareAgainstBaseline(manualCurrent, manualBaseline);
   const manualReport = buildCreativeEvidenceReport([manualComparison]);
   assert.equal(manualReport.ok, true);
