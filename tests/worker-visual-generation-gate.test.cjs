@@ -21,7 +21,7 @@ for (const [mode, operation] of routes) {
   const start = worker.indexOf(marker);
   assert.ok(start >= 0, 'Missing Worker route: ' + mode);
   const routeBody = worker.slice(start, start + 700);
-  assert.match(routeBody, new RegExp('return rejectUnapprovedVisualGeneration\\("' + operation + '"\\);'),
+  assert.match(routeBody, new RegExp('return (?:await )?rejectUnapprovedVisualGeneration\\("' + operation + '"\\);'),
     mode + ' must be rejected before any provider work');
   const guard = routeBody.indexOf('return rejectUnapprovedVisualGeneration');
   const providerCalls = [
