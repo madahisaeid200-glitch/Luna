@@ -73,7 +73,7 @@ const metadata = {
 
   result = await invoke('{broken', metadata);
   assert.equal(result.status, 423);
-  assert.equal(result.body.code, 'CHARACTER_REFERENCE_REGISTRY_INVALID');
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_REGISTRY_UNREADABLE');
 
   result = await invoke(baseRegistry, metadata);
   assert.equal(result.status, 423);
