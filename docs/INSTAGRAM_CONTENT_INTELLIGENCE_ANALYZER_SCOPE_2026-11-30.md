@@ -73,7 +73,7 @@ G. Optional trend/competitor intelligence with citations and freshness labels.
 
 ## Current boundary
 
-This file records scope only. No Instagram account was connected, no data was collected, no API permission was requested, no scraping or external request was made, and no Producer UI or Worker behavior was changed. The current visual-reference, budget, and CI work remains the active engineering path.
+No Instagram account is connected, no live account data has been collected, no API permission was requested, and no scraping or Instagram request was made. Producer now contains a read-only report-import/viewer panel; no Worker behavior, generation flow, publishing flow, or character identity gate was changed.
 
 
 ## Implemented creative experiment proposer (2026-11-30)
@@ -111,3 +111,13 @@ The reporter is an offline composition primitive only. It is not wired into Prod
 
 
 - Mixed-provenance guard: owner-export/API comparisons may support the single allowlisted experiment proposal while manual/model-estimate rows remain visible as descriptive context only. Duplicate metric rows for the same media item are rejected. This is covered by the mixed-source fixture in the reporter test.
+
+
+## Producer read-only evidence viewer (2026-11-30)
+
+- `diagnostics/instagram-evidence-viewer.js` validates and renders a pre-built `buildCreativeEvidenceReport` JSON result in Producer. It does not calculate metrics itself and does not treat arbitrary pasted values as verified account data.
+- The viewer requires the report wrapper, same-item source references, strict calculation fields, supported provenance labels, a validated human-review annotation when present, and explicit no-causal-inference/no-auto-action flags. Invalid or incomplete reports are rejected.
+- The panel keeps performance calculations, human observations, and experiment recommendations visibly distinct. It identifies the content item, cohort, period, source type, sample size, and relative difference; it displays when human creative context is unavailable.
+- Input is processed in the current page only. There is no localStorage/sessionStorage persistence, account authorization, API fetch, upload, generation, story modification, or publishing action.
+- The Producer panel is intentionally read-only. Real analysis still requires authorized Meta/Instagram export data or owner-entered observations; synthetic CI fixtures do not represent real account performance.
+- `tests/instagram-evidence-viewer.test.cjs` validates strict provenance, rejects malformed JSON, duplicate metrics, mismatched source references, invalid human annotations, and unsafe report flags. The PR quality-gates workflow runs this test offline.
