@@ -19,7 +19,7 @@
 <div class="field"><label id="toneLabel" for="tone">حال‌وهوای داستان</label><select id="tone"><option value="romcom">عاشقانه و بامزه</option><option value="chaos">سوءتفاهم و آشوب</option><option value="luxury">لوکس و سفر</option></select></div>
 <div class="field"><label id="langLabel" for="scriptLang">زبان متن خروجی</label><select id="scriptLang"><option value="en">English</option><option value="fa">فارسی</option><option value="both">هر دو زبان / Both</option></select></div>
 <div class="actions"><button class="primary" id="generate">ساخت پیش‌نویس قسمت</button><button class="primary" id="autoProduce" type="button">تولید خودکار ویدئو از ابتدا تا WebM</button><button id="save">ذخیره در داشبورد</button></div><p class="hint">تولید خودکار، مراحل سناریو، بسته تولید، تصویر مرجع و ویدئوی واقعی را به‌ترتیب اجرا می‌کند؛ در صورت وجود تصویر ذخیره‌شده از همان استفاده می‌کند.</p><div id="autoErrorPanel" class="output" style="display:none;margin-top:12px;border:1px solid #b66b6b"><strong>گزارش خطای تولید خودکار</strong><pre id="autoErrorText" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><button type="button" id="copyAutoError">کپی همین خطا</button><p class="hint">اگر کپی نشد، متن بالا را لمس طولانی کن و Copy را بزن.</p></div><p class="hint" id="saveHint">ذخیره در همین مرورگر انجام می‌شود؛ برای انتقال به دستگاه دیگر باید خروجی را کپی کنی.</p></section>
-<section class="panel"><div class="eyebrow" id="outputEyebrow">SCRIPT DRAFT</div><h2 id="outputTitle">پیش‌نویس داستان</h2><div class="output" id="output">برای شروع، عنوان و اتفاق اصلی را وارد کن و روی «ساخت پیش‌نویس قسمت» بزن.</div><div class="actions"><button id="copy">کپی متن</button><button id="download">دانلود فایل متنی</button><button id="exportProductionJson" disabled>خروجی استاندارد برای موتور ویدئو (JSON)</button><a href="./render/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 16px;border:1px solid #b98b68;border-radius:10px;color:inherit;text-decoration:none">رندر MP4 روی همین دستگاه</a><button class="primary" id="makeProductionPack">ساخت بسته تولید ویدئو / Video pack</button><button id="makeDirectorPlan" disabled>ساخت نقشه کارگردانی سینمایی (مرحلهٔ جدید)</button><button id="downloadDirectorPlan" disabled>دانلود نقشهٔ فیلم‌سازی JSON</button></div></section>
+<section class="panel"><div class="eyebrow" id="outputEyebrow">SCRIPT DRAFT</div><h2 id="outputTitle">پیش‌نویس داستان</h2><div class="output" id="output">برای شروع، عنوان و اتفاق اصلی را وارد کن و روی «ساخت پیش‌نویس قسمت» بزن.</div><div class="actions"><button id="copy">کپی متن</button><button id="download">دانلود فایل متنی</button><button id="exportProductionJson" disabled>خروجی استاندارد برای موتور ویدئو (JSON)</button><a id="localMp4RenderLink" href="./render/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 16px;border:1px solid #b98b68;border-radius:10px;color:inherit;text-decoration:none">رندر MP4 روی همین دستگاه</a><button class="primary" id="makeProductionPack">ساخت بسته تولید ویدئو / Video pack</button><button id="makeDirectorPlan" disabled>ساخت نقشه کارگردانی سینمایی (مرحلهٔ جدید)</button><button id="downloadDirectorPlan" disabled>دانلود نقشهٔ فیلم‌سازی JSON</button></div></section>
 </div>
 
 <section class="panel" id="characterManager">
@@ -1381,24 +1381,29 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     'makePreviewVideo',
     'makeVoicedVideo',
     'assembleWanClips',
-    'testImageUpload'
+    'localMp4RenderLink'
   ];
   const status = document.getElementById('characterReferenceGateStatus');
   const blocked = new Set(blockedIds);
   function lockControls(){
     for(const id of blockedIds){
-      const button=document.getElementById(id);
-      if(!button) continue;
-      button.disabled=true;
-      button.setAttribute('aria-disabled','true');
-      button.title='مسدود: مرجع دقیق و تأییدشدهٔ LUNA و LEO هنوز ثبت نشده است.';
+      const control=document.getElementById(id);
+      if(!control) continue;
+      control.setAttribute('aria-disabled','true');
+      control.title='مسدود: مرجع دقیق و تأییدشدهٔ LUNA و LEO هنوز ثبت نشده است.';
+      if(control.tagName==='BUTTON') control.disabled=true;
+      if(control.tagName==='A'){
+        control.style.pointerEvents='none';
+        control.style.opacity='0.55';
+        control.setAttribute('tabindex','-1');
+      }
     }
   }
   lockControls();
   document.addEventListener('click',function(event){
-    const button=event.target && event.target.closest
-      ? event.target.closest('button') : null;
-    if(!button || !blocked.has(button.id)) return;
+    const control=event.target && event.target.closest
+      ? event.target.closest('button,a') : null;
+    if(!control || !blocked.has(control.id)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     lockControls();
