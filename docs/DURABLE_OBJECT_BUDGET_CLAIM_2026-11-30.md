@@ -18,3 +18,10 @@ This milestone adds an isolated SQLite-backed Durable Object class and determini
 5. A separate explicit user authorization before any generation attempt.
 
 The mock test verifies the code's transaction contract but is not proof of deployed Cloudflare concurrency behavior. A separate adapter test invokes the actual validator and Durable Object class together against serialized mock storage, proving that the validator emits the exact `/claim` payload and that replay is rejected. This remains a mock integration test, not a live Cloudflare namespace test. The adapter test also races two validator calls against one shared mock record and asserts exactly one successful claim, one rejection, and a single revision increment. No Wrangler migration, namespace, binding, secret, production Worker, or provider route is changed here.
+
+
+## Stored-record schema hardening — 2026-11-30
+
+- The claim path now validates the complete stored budget record against an exact allowlist before trusting it. ACTIVE and CONSUMED records have separate permitted schemas; malformed identifiers, digest, operation, provider/model, request ID, expiry, cost, creation metadata, or unknown properties fail closed.
+- Added tests for unexpected persisted fields and blank creator metadata. A valid CONSUMED record remains recognizable for replay rejection.
+- This is code plus mock-storage test coverage only. It does not add provisioning, authentication, persistence outside the isolated class, Cloudflare namespace/binding, Worker wiring, provider access, or generation.
