@@ -491,3 +491,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Missing identity confirmation is a blocker in the editorial readiness report. This is not a trusted security control and cannot bypass the canonical reference registry or Worker generation gate.
 - Added offline tests and the test to PR quality gates; documented the contract and limitations in `docs/CREATIVE_PREFLIGHT_CONTRACT_2026-11-30.md`.
 - No Producer UI wiring, model call, Instagram API, storage write, media generation, provider call, quota spend, deployment, or merge has occurred in this step. Exact-head CI is pending.
+
+
+## 42. Creative preflight fixture correction and exact-head CI — 2026-11-30
+
+- The first creative-preflight CI run exposed a test fixture issue: the modified scene duration differed from the episode total by only two seconds, which was intentionally within the analyzer's documented reconciliation tolerance. The analyzer correctly accepted it; the test incorrectly expected a mismatch.
+- Corrected the negative fixture to exceed the documented tolerance. No production logic was weakened or changed to satisfy the test.
+- Exact-head checks on `5f6cb7c79734719aba3812ecb0207fbd0a7deb91`: quality gates run #46404682422 and Preview isolation run #46404682261 both passed. All static/QA tests and read-only Worker health/auth plus secret-name audit jobs passed.
+- PR #42 remains open/draft. No merge, deployment, model/provider call, Instagram connection, or media generation occurred.
