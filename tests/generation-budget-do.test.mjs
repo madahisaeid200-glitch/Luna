@@ -99,6 +99,23 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   result = await object.claim(claim);
   assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
 
+  const revokedRecord = {
+    ...budget, status: "REVOKED", revision: budget.revision + 1,
+    revoked_at: new Date(now).toISOString(), revoked_by: "preview-operator",
+    revocation_reason: "approval withdrawn"
+  };
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: revokedRecord }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "BUDGET_ALREADY_CLAIMED_OR_INACTIVE");
+  assert.equal(result.generationStarted, false);
+
+  ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: {
+    ...revokedRecord, revocation_reason: " "
+  } }));
+  result = await object.claim(claim);
+  assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
+  assert.equal(result.generationStarted, false);
+
   ({ object } = makeDO({ ["generation-budget:" + budget.budget_id]: { ...budget, unexpected_admin_flag: true } }));
   result = await object.claim(claim);
   assert.equal(result.code, "STORED_BUDGET_RECORD_INVALID");
@@ -183,6 +200,6 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
   assert.equal(response.status, 400);
 
-  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, atomic audit, cost, mismatch, concurrency, storage outage, audit-write rollback, HTTP guards)");
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, revoked-state validation, atomic audit, cost, mismatch, concurrency, storage outage, audit-write rollback, HTTP guards)");
   console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
