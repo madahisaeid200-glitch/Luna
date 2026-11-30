@@ -481,3 +481,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Restore-managed data is limited to `lunaCharacterProfile`, `lunaEpisodes`, and IndexedDB `luna-image-library/images`. Current Producer/Dashboard managed writes use `withAppWrite`; managed bootstrap reads follow the awaited startup barrier; backup/export preview paths read the same data.
 - Classified adjacent keys separately: `lunaAiEndpoint` (connection setting), `lunaDiagnostics` and `lunaVoiceDiagnostics` (diagnostic logs), and `sessionStorage.lunaAccessToken` (per-tab session credential). These are not in the current restore payload; token must never enter an export or migration snapshot.
 - Documented that the inventory is a source audit, not proof of exhaustive runtime behavior or stale-tab isolation. No runtime code or user data was changed.
+
+### 2026-11-30 — Versioned-generation and late-write containment design
+
+- Added a design-only architecture for isolating the active LUNA profile, episode, and image stores in a new versioned generation that legacy builds never address.
+- Critical correction: namespace isolation protects active data but cannot stop an old suspended tab from writing to legacy keys after migration. A single post-cutover scan cannot prove quiescence.
+- Required policy: preserve legacy stores indefinitely; fingerprint the migration baseline; re-scan on startup and safe lifecycle checkpoints; surface changed legacy data as quarantined late writes; reconcile only through a read-only comparison and explicit user choice; never silently overwrite active-generation data.
+- Specified a verified populate/read-back/activation sequence, exclusive-lock compare-and-set cutover, recovery behavior, and acceptance tests for stale tabs, late writes, conflicting edits, quota failures, and crashes on Android Chrome.
+- This is documentation/design only. No runtime keys, database names, migration, activation pointer, restore UI, deployment, or user data were changed. PR #37 remains draft and unmerged; restore remains disabled.
+
