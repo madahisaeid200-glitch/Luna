@@ -44,6 +44,8 @@ jobs:
       - name: Build side-by-side Instagram creative evidence report (offline; no causal inference or auto-actions)
         run: node tests/instagram-creative-evidence-report.test.cjs
       - name: Test deterministic LUNA creative preflight (offline; no generation)
+      - name: Validate read-only Instagram evidence viewer (strict provenance; no account access or auto-actions)
+        run: node tests/instagram-evidence-viewer.test.cjs
         run: node tests/creative-preflight.test.cjs
       - name: Test Producer creative preflight UI wiring (offline; no generation)
         run: node tests/creative-preflight-ui.test.cjs
