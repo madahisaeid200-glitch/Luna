@@ -21,6 +21,8 @@ jobs:
         run: node tests/preview-budget-do-config.test.cjs
       - name: Import Preview Worker and Durable Object entrypoint
         run: node tests/preview-budget-do-entry.test.mjs
+      - name: Test Preview-only Access-gated budget admin routes (mock RPC; no Cloudflare calls)
+        run: node tests/preview-budget-admin-handler.test.mjs
       - name: Test fail-closed visual generation gate
         run: node tests/worker-visual-generation-lock.test.mjs
       - name: Test generation budget validators and mock atomic storage
