@@ -103,6 +103,13 @@ const replay = await object.provision(proposal.record, identity.principal.actor)
 assert.equal(replay.ok, false);
 assert.equal(replay.code, "BUDGET_ID_ALREADY_EXISTS");
 
+const revoked = await object.revoke(input.budget_id, 1, identity.principal.actor, "Preview integration test cleanup");
+assert.equal(revoked.ok, true);
+assert.equal(revoked.generationStarted, false);
+assert.equal(storage.data.get("generation-budget:" + input.budget_id).status, "REVOKED");
+assert.equal(storage.data.get("generation-budget:" + input.budget_id).revoked_by, "owner@example.com");
+assert.equal(storage.data.get("generation-budget-audit:" + input.budget_id + ":2").event_type, "BUDGET_REVOKED");
+
 const actorMismatch = await object.provision({
   ...proposal.record, budget_id: "BUDGET-ADMIN-INTEGRATION-002",
   request_id: "REQUEST-ADMIN-INTEGRATION-002"
@@ -111,5 +118,5 @@ assert.equal(actorMismatch.ok, false);
 assert.equal(actorMismatch.code, "INVALID_PROVISIONED_BUDGET");
 
 assert.equal(storage.data.size, 3, "one budget, one request index, and one audit event only");
-console.log("PREVIEW ADMIN-TO-DO PROVISIONING ADAPTER: PASS (Cloudflare Access identity helper, allowlist, trusted registry/policy validation, atomic DO provisioning, audit, replay, actor binding)");
+console.log("PREVIEW ADMIN-TO-DO PROVISIONING ADAPTER: PASS (Cloudflare Access identity helper, allowlist, trusted registry/policy validation, atomic DO provisioning/revocation, audit, replay, actor binding)");
 console.log("MOCK INTEGRATION ONLY: no live Access application, Cloudflare namespace, secret, provider, or generation call.");
