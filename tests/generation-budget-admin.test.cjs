@@ -68,6 +68,12 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(prepareBudgetProvision(input, registryFixture(), policy, {
     now, actor: 'preview-operator', existingBudgetIds: []
   }).code, 'TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
+  assert.equal(prepareBudgetProvision(input, registryFixture(), policy, {
+    now, actor: 'preview-operator', atomicUniquenessEnforced: true
+  }).ok, true, 'atomic writer may replace preflight ID snapshots only when it enforces uniqueness transactionally');
+  assert.equal(prepareBudgetProvision(input, registryFixture(), policy, {
+    now, actor: 'preview-operator', existingBudgetIds: [], atomicUniquenessEnforced: true
+  }).code, 'TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED', 'partial snapshots must never be treated as trusted');
   assert.equal(provision({}, registryFixture(), { existingRequestIds: ['!malformed!'] }).code, 'TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
   assert.equal(provision({}, registryFixture(), { existingBudgetIds: [input.budget_id] }).code, 'BUDGET_ID_ALREADY_EXISTS');
   assert.equal(provision({}, registryFixture(), { existingRequestIds: [input.request_id] }).code, 'REQUEST_ID_ALREADY_EXISTS');
