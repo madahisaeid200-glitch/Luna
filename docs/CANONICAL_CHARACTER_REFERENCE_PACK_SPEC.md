@@ -293,3 +293,12 @@ Use this exact approved asset as the only LEO face anchor for a source-linked th
 - Process correction: do not claim a source-linked edit unless the image tool returns verifiable source lineage. If the tool cannot edit the exact private source image, stop and use a genuine image-edit workflow that accepts the source asset; do not keep prompting independent portraits and calling them LEO.
 - Refinement target: preserve the recognizable face geometry, hairline and wavy dark hairstyle, eye appearance, beard pattern, jaw and jaw-to-neck relationship. Make only subtle changes to reduce editorial perfection: realistic skin pores and microtexture, slight natural asymmetry, fine facial hair, less retouched under-eye/cheek detail, softer plausible lighting, and more natural expression. Do not change age presentation, ethnicity, facial proportions, or overall masculine styling.
 - Current status: LEO-003 is the preferred provisional baseline only. Naturalistic reference approval, multi-angle pack, and all image/video production gates remain blocked.
+
+
+### 2026-12-01 — Character appeal / “face charm” requirement
+
+- User clarified that realism alone is not sufficient: both LUNA and LEO should have **more facial charm and stronger model-level attractiveness**. The intended quality is a memorable, appealing, charismatic face — not merely technically realistic skin.
+- Apply this as a separate review axis for both characters: (1) eye appeal and expressive gaze; (2) warm, engaging expression with a subtle hint of playfulness; (3) harmonious, photogenic facial balance; (4) distinctive charisma that remains recognizable; and (5) believable, non-plastic skin and anatomy.
+- Improve appeal through restrained refinements only. Avoid exaggerated proportions, generic beauty-filter faces, over-sharpened jawlines, oversized eyes/lips, or glossy/plastic skin. Preserve each character's identity anchor and natural age presentation.
+- For LEO-003 specifically, the target is **more handsome, engaging and charismatic as well as more natural**, while preserving his recognizable identity. This is a refinement goal, not permission to replace the source with an unrelated portrait.
+- This appeal criterion does not relax the source-lineage requirement: any claimed edit must demonstrably use the exact source image. If no verifiable source-linked editing route is available, do not generate a substitute and do not claim the edit was completed.
