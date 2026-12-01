@@ -145,6 +145,74 @@ export class GenerationBudgetDO {
     }
   }
 
+  /**
+   * Internal RPC-only revocation primitive. There is intentionally no HTTP
+   * /revoke route. The caller must derive actor from the same invocation's
+   * Cloudflare Access identity and enforce the explicit operator allowlist.
+   */
+  async revoke(budgetId, expectedRevision, actor, reason) {
+    if (!validId(budgetId) || !Number.isInteger(expectedRevision) || expectedRevision < 1 ||
+        typeof actor !== "string" || !actor.trim() || actor.length > 128 ||
+        /[\\u0000-\\u001f\\u007f]/.test(actor) ||
+        typeof reason !== "string" || !reason.trim() || reason.length > 500 ||
+        /[\\u0000-\\u001f\\u007f]/.test(reason)) {
+      return deny("INVALID_REVOCATION_METADATA", 400);
+    }
+    const normalizedActor = actor.trim();
+    const normalizedReason = reason.trim();
+    try {
+      return await this.ctx.storage.transaction(async txn => {
+        const key = "generation-budget:" + budgetId;
+        const current = await txn.get(key);
+        if (!current) return deny("BUDGET_NOT_FOUND", 404);
+        if (!validStoredBudget(current)) return deny("STORED_BUDGET_RECORD_INVALID", 409);
+        if (current.status !== "ACTIVE") return deny("BUDGET_NOT_ACTIVE_FOR_REVOCATION", 409);
+        if (current.revision !== expectedRevision) return deny("BUDGET_REVISION_CONFLICT", 409);
+
+        const revokedAt = new Date().toISOString();
+        const revoked = {
+          ...current,
+          status: "REVOKED",
+          revision: current.revision + 1,
+          revoked_at: revokedAt,
+          revoked_by: normalizedActor,
+          revocation_reason: normalizedReason
+        };
+        const audit = {
+          event_id: budgetId + ":" + revoked.revision,
+          event_type: "BUDGET_REVOKED",
+          budget_id: budgetId,
+          previous_revision: current.revision,
+          revision: revoked.revision,
+          request_id: current.request_id,
+          character_id: current.character_id,
+          candidate_id: current.candidate_id,
+          reference_sha256: current.reference_sha256,
+          approval_record_id: current.approval_record_id,
+          source_lineage_id: current.source_lineage_id,
+          operation: current.operation,
+          provider: current.provider,
+          model: current.model,
+          revoked_by: normalizedActor,
+          revocation_reason: normalizedReason,
+          occurred_at: revokedAt
+        };
+        await txn.put(key, revoked);
+        await txn.put("generation-budget-audit:" + audit.event_id, audit);
+        return {
+          ok: true,
+          code: "BUDGET_REVOKED_GENERATION_NOT_STARTED",
+          budget_id: budgetId,
+          revision: revoked.revision,
+          generationStarted: false,
+          retryable: false
+        };
+      });
+    } catch {
+      return deny("ATOMIC_BUDGET_STORE_UNAVAILABLE", 503);
+    }
+  }
+
   async claim(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) return deny("INVALID_REQUEST", 400);
     if (Object.keys(input).some(key => !CLAIM_FIELDS.has(key))) return deny("UNKNOWN_CLAIM_FIELD", 400);
