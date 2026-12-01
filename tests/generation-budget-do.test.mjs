@@ -67,6 +67,16 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(provisioned.code, "REQUEST_ID_ALREADY_EXISTS");
   assert.equal(storage.data.has("generation-budget:BUDGET-DO-002"), false);
 
+  // Concurrent provisioning with the same request ID must be serialized atomically.
+  const { object: concurrentProvisionObject, storage: concurrentProvisionStorage } = makeDO({});
+  const concurrentProvision = await Promise.all([
+    concurrentProvisionObject.provision(budget, "test-operator"),
+    concurrentProvisionObject.provision({ ...budget, budget_id: "BUDGET-DO-003" }, "test-operator")
+  ]);
+  assert.equal(concurrentProvision.filter(item => item.ok).length, 1);
+  assert.equal(concurrentProvision.filter(item => item.code === "REQUEST_ID_ALREADY_EXISTS").length, 1);
+  assert.equal(concurrentProvisionStorage.data.size, 3, "only one budget, request index, and audit event may commit");
+
   provisioned = await object.provision({ ...budget, created_by: "someone-else" }, "test-operator");
   assert.equal(provisioned.code, "INVALID_PROVISIONED_BUDGET");
 
