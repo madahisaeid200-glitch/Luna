@@ -50,7 +50,7 @@ function registryFixture() {
 }
 function provision(overrides = {}, registry = registryFixture(), options = {}) {
   return prepareBudgetProvision({ ...input, ...overrides }, registry, policy, {
-    now, actor: 'preview-operator', existingBudgetIds: [], ...options
+    now, actor: 'preview-operator', existingBudgetIds: [], existingRequestIds: [], ...options
   });
 }
 
@@ -65,6 +65,10 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
   assert.equal(result.audit.outcome, 'VALIDATION_ONLY');
   assert.equal(result.generationStarted, false);
 
+  assert.equal(prepareBudgetProvision(input, registryFixture(), policy, {
+    now, actor: 'preview-operator', existingBudgetIds: []
+  }).code, 'TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
+  assert.equal(provision({}, registryFixture(), { existingRequestIds: ['!malformed!'] }).code, 'TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
   assert.equal(provision({}, registryFixture(), { existingBudgetIds: [input.budget_id] }).code, 'BUDGET_ID_ALREADY_EXISTS');
   assert.equal(provision({}, registryFixture(), { existingRequestIds: [input.request_id] }).code, 'REQUEST_ID_ALREADY_EXISTS');
   assert.equal(prepareBudgetProvision(input, registryFixture(), policy, { now }).code, 'AUTHENTICATED_ACTOR_REQUIRED');
