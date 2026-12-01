@@ -41,6 +41,16 @@ const { resolvePreviewAdminIdentity } = require('../diagnostics/preview-admin-ac
   }, ['owner@example.com', 42]);
   assert.equal(result.code, 'PREVIEW_ADMIN_ALLOWLIST_NOT_CONFIGURED');
 
+  result = await resolvePreviewAdminIdentity({
+    getIdentity: async () => ({ email: 'owner@example.com' })
+  }, ['not-an-email']);
+  assert.equal(result.code, 'PREVIEW_ADMIN_ALLOWLIST_NOT_CONFIGURED');
+
+  result = await resolvePreviewAdminIdentity({
+    getIdentity: async () => ({ email: 'owner@example.com' + String.fromCharCode(10) + 'attacker' })
+  }, ['owner@example.com']);
+  assert.equal(result.code, 'CLOUDFLARE_ACCESS_IDENTITY_INVALID');
+
   console.log('PREVIEW ADMIN ACCESS IDENTITY: PASS (missing context, missing allowlist, unauthorized identity, normalized allowlist match, malformed identity, platform lookup failure)');
   console.log('UNIT TEST ONLY: ctx.access is mocked; no Cloudflare Access application or Worker configuration was changed.');
 })().catch(error => { console.error(error); process.exitCode = 1; });
