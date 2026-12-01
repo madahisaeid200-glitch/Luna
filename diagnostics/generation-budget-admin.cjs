@@ -131,13 +131,22 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
   // cannot prevent races unless the eventual writer enforces uniqueness atomically.
   const existingIds = options.existingBudgetIds;
   const existingRequestIds = options.existingRequestIds;
-  if (!Array.isArray(existingIds) || !Array.isArray(existingRequestIds) ||
-      existingIds.some(id => typeof id !== 'string' || !ID.test(id)) ||
-      existingRequestIds.some(id => typeof id !== 'string' || !ID.test(id))) {
+  const atomicUniquenessEnforced = options.atomicUniquenessEnforced === true;
+  const hasUniquenessSnapshot = Array.isArray(existingIds) && Array.isArray(existingRequestIds);
+  if (!hasUniquenessSnapshot && !atomicUniquenessEnforced) {
     return deny('TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
   }
-  if (existingIds.includes(input.budget_id)) return deny('BUDGET_ID_ALREADY_EXISTS');
-  if (existingRequestIds.includes(input.request_id)) return deny('REQUEST_ID_ALREADY_EXISTS');
+  if (hasUniquenessSnapshot &&
+      (existingIds.some(id => typeof id !== 'string' || !ID.test(id)) ||
+       existingRequestIds.some(id => typeof id !== 'string' || !ID.test(id)))) {
+    return deny('TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
+  }
+  if (hasUniquenessSnapshot &&
+      (existingIds.includes(input.budget_id) || existingRequestIds.includes(input.request_id))) {
+    return deny(existingIds.includes(input.budget_id) ? 'BUDGET_ID_ALREADY_EXISTS' : 'REQUEST_ID_ALREADY_EXISTS');
+  }
+  // This flag is only valid when the caller immediately persists through a
+  // writer that enforces both IDs atomically in the same storage transaction.
 
   const record = {
     budget_id: input.budget_id,
