@@ -1,7 +1,7 @@
 # LUNA + LEO — Canonical Character Reference Pack Specification
 
 Date: 2026-12-01  
-Status: proposed specification; LEO face candidate `LEO-CAND-ARCH-003` has exact user approval as the selected face reference. Full reference pack and production/video authorization remain blocked.
+Status: proposed specification; `LEO-CAND-ARCH-003` is the user's preferred baseline over candidates 001 and 002, but it still requires naturalization. It is not yet a final naturalistic face reference. Full reference pack and production/video authorization remain blocked.
 
 ## 1. Purpose and approval boundary
 
@@ -262,7 +262,7 @@ Three private Library images listed in the asset registry were materialized and 
 
 - The user explicitly selected **`LEO-CAND-ARCH-003`** and rejected **`LEO-CAND-ARCH-001`** and **`LEO-CAND-ARCH-002`**. This exact-ID decision was confirmed in chat on 2026-12-01.
 - The selected asset is `Elegant Portrait in a Luxurious Interior.png`, Library file ID `file_0000000023b08210ad32808058757ead`, SHA-256 `54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf`, PNG 1024 × 1536.
-- `LEO-CAND-ARCH-003` is now the **APPROVED LEO FACE REFERENCE (face anchor only)**. This approval does not certify the other two images as the same person, nor does it approve a complete multi-angle/body reference pack.
+- `LEO-CAND-ARCH-003` is the user's **preferred baseline** over 001 and 002, but the user says it still looks unnatural and needs subtle changes to become more natural. Treat it as a provisional identity anchor for refinement, not as a final naturalistic reference.
 - `LEO-CAND-ARCH-001` and `LEO-CAND-ARCH-002` are **REJECTED** and must not be used as LEO references, derivatives, or image-to-video inputs.
 - The selected image shows an adult man with dark wavy hair and short beard/stubble, wearing a black tailored suit in a warm luxury interior. It is the cleanest neutral face crop of the three. Rendering is polished/editorial rather than proven natural live-action; later realism checks must inspect skin microtexture, eye detail, hairline, face-to-neck continuity, hands, and identity stability across controlled angles.
 - The selected image may be used as the single source face anchor for controlled reference-pack preparation. Do not generate unrelated text-to-image portraits and label them the same LEO. Any derivative must be source-linked to this exact asset and pass side-by-side identity comparison. If source-linked editing/lineage cannot be verified, stop rather than invent a matching face.
@@ -276,11 +276,20 @@ Three private Library images listed in the asset registry were materialized and 
 - Exact asset: `Elegant Portrait in a Luxurious Interior.png`
 - Library file ID: `file_0000000023b08210ad32808058757ead`
 - SHA-256: `54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf`
-- User decision: explicit confirmation of candidate 003; candidates 001 and 002 rejected.
-- Approval date: 2026-12-01
-- Status: **APPROVED — FACE ANCHOR ONLY**
-- Known limitation: no verified source lineage or alternate-angle/body pack yet.
+- User decision: candidate 003 is better than candidates 001 and 002; 001 and 002 rejected. User additionally states 003 is still unnatural and requires subtle naturalizing changes.
+- Decision date: 2026-12-01
+- Status: **PREFERRED PROVISIONAL BASELINE — NATURALIZATION REQUIRED; NOT FINAL APPROVAL**
+- Known limitations: no verified source lineage for derived views; original is polished/editorial and still needs more natural skin/lighting/detail.
 
 ### Next controlled action
 
 Use this exact approved asset as the only LEO face anchor for a source-linked three-quarter view test. Preserve facial geometry, hairstyle/hairline, eye appearance, beard pattern, skin texture, jaw, and jaw-to-neck transition. Compare directly against the source before any further view. Keep generation and video gates blocked if the edit lineage or identity match cannot be demonstrated.
+
+
+### 2026-12-01 — Naturalization feedback and failed edit lineage
+
+- User clarified that LEO-CAND-ARCH-003 is only the best of the three candidates; it is still too unnatural. They want subtle changes that make him look more like a real person while retaining the appeal and identity direction of 003. Candidates 001 and 002 remain rejected.
+- Two exploratory images were generated during this turn, but both returned `parent_gen_id: null` and `edit_op: null`. They are independent generations, **not edits of LEO-003**, and are not accepted as LEO derivatives or replacement references. Do not use them in the character pack or video pipeline.
+- Process correction: do not claim a source-linked edit unless the image tool returns verifiable source lineage. If the tool cannot edit the exact private source image, stop and use a genuine image-edit workflow that accepts the source asset; do not keep prompting independent portraits and calling them LEO.
+- Refinement target: preserve the recognizable face geometry, hairline and wavy dark hairstyle, eye appearance, beard pattern, jaw and jaw-to-neck relationship. Make only subtle changes to reduce editorial perfection: realistic skin pores and microtexture, slight natural asymmetry, fine facial hair, less retouched under-eye/cheek detail, softer plausible lighting, and more natural expression. Do not change age presentation, ethnicity, facial proportions, or overall masculine styling.
+- Current status: LEO-003 is the preferred provisional baseline only. Naturalistic reference approval, multi-angle pack, and all image/video production gates remain blocked.
