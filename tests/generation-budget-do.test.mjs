@@ -51,6 +51,31 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
 }
 
 (async () => {
+  let { object, storage } = makeDO({});
+  let provisioned = await object.provision(budget, "test-operator");
+  assert.equal(provisioned.ok, true);
+  assert.equal(provisioned.generationStarted, false);
+  assert.equal(storage.data.get("generation-budget:" + budget.budget_id).status, "ACTIVE");
+  assert.equal(storage.data.get("generation-budget-request:" + budget.request_id).budget_id, budget.budget_id);
+  assert.equal(storage.data.get("generation-budget-audit:" + budget.budget_id + ":1").event_type, "BUDGET_PROVISIONED");
+
+  provisioned = await object.provision(budget, "test-operator");
+  assert.equal(provisioned.code, "BUDGET_ID_ALREADY_EXISTS");
+
+  const duplicateRequestBudget = { ...budget, budget_id: "BUDGET-DO-002" };
+  provisioned = await object.provision(duplicateRequestBudget, "test-operator");
+  assert.equal(provisioned.code, "REQUEST_ID_ALREADY_EXISTS");
+  assert.equal(storage.data.has("generation-budget:BUDGET-DO-002"), false);
+
+  provisioned = await object.provision({ ...budget, created_by: "someone-else" }, "test-operator");
+  assert.equal(provisioned.code, "INVALID_PROVISIONED_BUDGET");
+
+  let { object: outageObject } = makeDO({});
+  outageObject.ctx.storage.transaction = async () => { throw new Error("storage outage"); };
+  provisioned = await outageObject.provision(budget, "test-operator");
+  assert.equal(provisioned.code, "ATOMIC_BUDGET_STORE_UNAVAILABLE");
+  assert.equal(provisioned.generationStarted, false);
+
   let { object, storage } = makeDO();
   let result = await object.claim(claim);
   assert.equal(result.ok, true);
