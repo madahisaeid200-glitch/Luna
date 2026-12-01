@@ -30,7 +30,7 @@ function parseJsonSetting(value) {
 
 async function readJsonBody(request) {
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\\/json(?:\\s*;|\\s*$)/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
     return { ok: false, response: reply({ ok: false, code: "JSON_CONTENT_TYPE_REQUIRED", generationStarted: false }, 415) };
   }
   const raw = await request.text();
