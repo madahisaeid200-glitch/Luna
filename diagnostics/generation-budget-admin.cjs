@@ -132,8 +132,10 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
   const existingIds = options.existingBudgetIds;
   const existingRequestIds = options.existingRequestIds;
   const atomicUniquenessEnforced = options.atomicUniquenessEnforced === true;
+  const anyUniquenessSnapshot = existingIds !== undefined || existingRequestIds !== undefined;
   const hasUniquenessSnapshot = Array.isArray(existingIds) && Array.isArray(existingRequestIds);
-  if (!hasUniquenessSnapshot && !atomicUniquenessEnforced) {
+  if ((!hasUniquenessSnapshot && !atomicUniquenessEnforced) ||
+      (anyUniquenessSnapshot && !hasUniquenessSnapshot)) {
     return deny('TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
   }
   if (hasUniquenessSnapshot &&
