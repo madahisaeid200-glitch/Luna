@@ -1,0 +1,17 @@
+name = "luna-preview-budget-isolated"
+main = "worker.preview.js"
+compatibility_date = "2026-10-26"
+workers_dev = true
+
+# Dedicated Preview deployment only. Never deploy with the Production config.
+# No AI binding, registry KV, provider credentials, or Production namespace.
+[[durable_objects.bindings]]
+name = "GENERATION_BUDGETS"
+class_name = "GenerationBudgetDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["GenerationBudgetDO"]
+
+[secrets]
+required = ["LUNA_ACCESS_TOKEN"]
