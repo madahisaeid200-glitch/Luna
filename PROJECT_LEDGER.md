@@ -590,3 +590,14 @@ Recover the original LEO design conversation and map the user's “ugly/not hand
 - Prepare a source-linked three-quarter view from the exact approved LEO-003 asset only, changing head angle while preserving identity, hairline, beard, skin texture, jaw, and jaw-to-neck transition.
 - Verify source lineage and compare side-by-side. If source-linked editing cannot be verified or the face drifts, stop; do not substitute a fresh generation.
 - Keep image-to-video and production gates blocked until LUNA's exact reference is approved and both characters pass full identity, anatomy, realism, and continuity checks.
+
+
+## 2026-12-01 — LEO naturalization feedback
+
+- User clarified that candidate 003 is only the best among the three; it is still visibly unnatural and needs subtle naturalizing changes. Candidates 001 and 002 remain rejected.
+- Revised the character reference specification: LEO-003 is now recorded as the preferred provisional baseline, **not a final naturalistic reference approval**.
+- Two exploratory image outputs generated in this turn had no parent-image lineage (`parent_gen_id: null`, `edit_op: null`). They are independent generations and are not accepted as LEO derivatives or replacements. Do not use them in the reference pack or video pipeline.
+- Documentation commit: `a1cfc42b6f69b410a4d6aed36e282d8a3e86f31e`.
+- Required next step: use a genuine image-edit workflow that accepts the exact private LEO-003 source file and can preserve/verify source lineage. Refine only skin microtexture, natural asymmetry, fine facial hair, less retouched details, lighting and expression. Preserve the recognizable face geometry, hairline, eye appearance, beard pattern, jaw and jaw-to-neck relationship. If source-linked editing is unavailable, stop rather than create more unrelated portraits.
+- No production Pages/Worker changes, paid provider calls, image-to-video runs, or public uploads of private image bytes.
+- PR #42 remains Draft/open/unmerged; all production gates remain blocked.
