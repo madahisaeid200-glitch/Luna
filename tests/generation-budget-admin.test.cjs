@@ -136,7 +136,7 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
     expected_revision: 5, actor: 'preview-operator', reason: 'ok'.repeat(251)
   }, { now }).code, 'INVALID_REVOCATION_METADATA');
   assert.equal(prepareBudgetRevocation(active, {
-    expected_revision: 5, actor: 'preview-operator', reason: 'approval\\u0000withdrawn'
+    expected_revision: 5, actor: 'preview-operator', reason: 'approval' + String.fromCharCode(0) + 'withdrawn'
   }, { now }).code, 'INVALID_REVOCATION_METADATA');
 
   console.log('BUDGET_ADMIN_VALIDATION: PASS (registry match, allowlists, uniqueness, cost, expiry, revocation schema, record integrity, primitive input types, revision, clock)');
