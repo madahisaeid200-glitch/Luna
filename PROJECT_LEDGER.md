@@ -547,3 +547,26 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - No new image was generated, no private asset was copied to GitHub, and no image/video provider, Worker endpoint, quota, or Production resource was used.
 - Current visual blocker remains unchanged: no explicitly approved LEO canonical reference pack with verifiable source lineage. Keep image editing, scene generation, animatic assembly, and image-to-video fail-closed.
 - PR #42 remains OPEN/DRAFT/unmerged. This is a documentation-only update; await exact-head CI before claiming verification.
+
+
+## 2026-12-01 — LEO archive visual audit
+
+### Completed
+- Resumed from the 2026-11-30 checkpoint without touching the production site or Worker.
+- Retrieved three private Library LEO candidates and inspected the original PNGs at full resolution:
+  - `LEO-CAND-ARCH-001`: `Leo on a Parisian Luxury Balcony.png`, Library ID `file_00000000858c82109069993facf40c0d`, SHA-256 `3bb8417a6601401ec52a770c66552a2846e44a35eed88655e831a9e61778cacb`.
+  - `LEO-CAND-ARCH-002`: `Confident Portrait Overlooking Paris.png`, Library ID `file_000000007798821094b376c2c2e19980`, SHA-256 `a1cb0ea90f24639a1f6c7462fdb3ba57fe0a050e622856af2e11e2cca9d81b6a`.
+  - `LEO-CAND-ARCH-003`: `Elegant Portrait in a Luxurious Interior.png`, Library ID `file_0000000023b08210ad32808058757ead`, SHA-256 `54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf`.
+- Visual findings: all three show a similar dark-wavy-haired, short-stubble, luxury-European male concept. Candidate 003 is the cleanest neutral face crop; 001 provides wider body/neck/shoulder evidence; 002 provides additional arm/hand evidence but has foreground perspective distortion. Similarity does not prove common source lineage.
+- No exact user approval, parent-image lineage, original prompt, model/version, or seed was recovered for these three exact files. They remain EXPERIMENTAL / UNVERIFIED.
+- Added the detailed inventory, hashes, direct inspection notes, and restrictions to `docs/CANONICAL_CHARACTER_REFERENCE_PACK_SPEC.md` on this branch. Private image bytes were not uploaded to the repository.
+- The documentation commit is `f8125acd77d15266ad07559fcd8ed75c4491fc8b`. No workflow run was returned for this docs-only commit. Existing exact-head code validation run #648 (4/4 jobs) remains the latest recorded successful code validation.
+
+### Preserved constraints
+- Do not select or canonize any LEO candidate without explicit approval tied to its exact candidate ID.
+- Do not generate more images merely to create a six-image pack. The user's prior limit was one experimental image at a time; no new generation was performed.
+- Do not start video generation or consume provider quota while either character's approved reference pack is incomplete.
+- PR #42 remains Draft/open and unmerged. Production Pages and Worker remain unchanged.
+
+### Next single action
+Recover the original LEO design conversation and map the user's “ugly/not handsome” → “better” → “more natural” feedback to an exact historical image/file ID. If the mapping cannot be proven, present only a small labeled review of existing private candidates and ask for an exact-ID decision; do not infer approval.
