@@ -130,7 +130,7 @@ function provision(overrides = {}, registry = registryFixture(), options = {}) {
     expected_revision: 5, actor: ' '.repeat(1000000), reason: 'ok'
   }, { now }).code, 'INVALID_REVOCATION_METADATA');
   assert.equal(prepareBudgetRevocation(active, {
-    expected_revision: 5, actor: 'preview\\noperator', reason: 'ok'
+    expected_revision: 5, actor: 'preview' + String.fromCharCode(10) + 'operator', reason: 'ok'
   }, { now }).code, 'INVALID_REVOCATION_METADATA');
   assert.equal(prepareBudgetRevocation(active, {
     expected_revision: 5, actor: 'preview-operator', reason: 'ok'.repeat(251)
