@@ -93,6 +93,58 @@ export class GenerationBudgetDO {
     return result(body, status);
   }
 
+  /**
+   * Internal RPC-only provisioning primitive. There is intentionally no
+   * /provision HTTP route: only a Worker with this DO binding may call it.
+   * The caller must authenticate the operator and validate registry/policy
+   * before invoking this method. Uniqueness is enforced inside this transaction.
+   */
+  async provision(record, actor) {
+    if (!validStoredBudget(record) || record.status !== "ACTIVE" ||
+        typeof actor !== "string" || !actor.trim() || actor.length > 128 ||
+        record.created_by !== actor.trim()) {
+      return deny("INVALID_PROVISIONED_BUDGET", 400);
+    }
+    try {
+      return await this.ctx.storage.transaction(async txn => {
+        const budgetKey = "generation-budget:" + record.budget_id;
+        const requestKey = "generation-budget-request:" + record.request_id;
+        if (await txn.get(budgetKey)) return deny("BUDGET_ID_ALREADY_EXISTS", 409);
+        if (await txn.get(requestKey)) return deny("REQUEST_ID_ALREADY_EXISTS", 409);
+        const audit = {
+          event_id: record.budget_id + ":1",
+          event_type: "BUDGET_PROVISIONED",
+          budget_id: record.budget_id,
+          revision: record.revision,
+          request_id: record.request_id,
+          character_id: record.character_id,
+          candidate_id: record.candidate_id,
+          reference_sha256: record.reference_sha256,
+          approval_record_id: record.approval_record_id,
+          source_lineage_id: record.source_lineage_id,
+          operation: record.operation,
+          provider: record.provider,
+          model: record.model,
+          max_cost_usd: record.max_cost_usd,
+          created_by: actor.trim(),
+          occurred_at: record.created_at
+        };
+        await txn.put(budgetKey, record);
+        await txn.put(requestKey, { budget_id: record.budget_id });
+        await txn.put("generation-budget-audit:" + audit.event_id, audit);
+        return {
+          ok: true,
+          code: "BUDGET_PROVISIONED_GENERATION_NOT_STARTED",
+          budget_id: record.budget_id,
+          revision: record.revision,
+          generationStarted: false
+        };
+      });
+    } catch {
+      return deny("ATOMIC_BUDGET_STORE_UNAVAILABLE", 503);
+    }
+  }
+
   async claim(input) {
     if (!input || typeof input !== "object" || Array.isArray(input)) return deny("INVALID_REQUEST", 400);
     if (Object.keys(input).some(key => !CLAIM_FIELDS.has(key))) return deny("UNKNOWN_CLAIM_FIELD", 400);
