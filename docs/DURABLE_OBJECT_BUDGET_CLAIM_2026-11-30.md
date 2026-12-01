@@ -47,3 +47,11 @@ The mock test verifies the code's transaction contract but is not proof of deplo
 - Duplicate budget IDs, duplicate request IDs, malformed records, actor mismatch, and storage errors fail closed. The method always returns `generationStarted: false`.
 - Mock tests cover successful provisioning, duplicate budget/request IDs, actor mismatch, and storage outage. They do not prove deployed Cloudflare SQLite behavior.
 - Important: this RPC primitive is not yet called by Worker code. The Worker has no Durable Object namespace binding, no authenticated administrative endpoint, and no real Preview namespace. No live budget can be provisioned until those separately reviewed pieces exist.
+
+## Internal atomic revocation primitive — 2026-12-01
+
+- Added `GenerationBudgetDO.revoke(budgetId, expectedRevision, actor, reason)` as an internal RPC-only method; there is deliberately no public `/revoke` HTTP route.
+- The method validates the active stored record, exact expected revision, bounded actor/reason metadata, and performs `ACTIVE -> REVOKED` plus an audit write inside one storage transaction.
+- A claim racing a revocation serializes through the same transaction mechanism; exactly one terminal transition may win. Repeated, stale, malformed, consumed, and revoked requests fail closed.
+- The caller is responsible for deriving the actor from the same invocation's Cloudflare Access identity and enforcing the explicit operator allowlist. The method itself does not authenticate callers.
+- Regression tests use serialized mock storage only. No Cloudflare Access app, Preview namespace, Worker RPC wiring, provider, or generation route is configured or enabled.
