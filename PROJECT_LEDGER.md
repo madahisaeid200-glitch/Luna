@@ -570,3 +570,23 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 
 ### Next single action
 Recover the original LEO design conversation and map the user's “ugly/not handsome” → “better” → “more natural” feedback to an exact historical image/file ID. If the mapping cannot be proven, present only a small labeled review of existing private candidates and ask for an exact-ID decision; do not infer approval.
+
+
+## 2026-12-01 — Exact LEO face-anchor approval recorded
+
+### User decision
+- The user explicitly confirmed **LEO-CAND-ARCH-003** as the selected LEO face reference.
+- LEO-CAND-ARCH-001 and LEO-CAND-ARCH-002 are rejected and must not be used as LEO references or derivatives.
+- Approved source: `Elegant Portrait in a Luxurious Interior.png`; private Library ID `file_0000000023b08210ad32808058757ead`; SHA-256 `54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf`.
+- Approval scope is **face anchor only**. It does not approve a complete multi-angle/body pack, paid generation, image-to-video, or production release.
+
+### Documentation update
+- Updated `docs/CANONICAL_CHARACTER_REFERENCE_PACK_SPEC.md` with the exact approval record, rejected IDs, asset hash, and limitations.
+- Commit: `0cb1382717234c86cfbedb68c7a9891a6e6d5041`.
+- Private image bytes remain in the Library; no private image was uploaded to GitHub.
+- PR #42 remains Draft/open/unmerged. This docs-only change does not modify production Pages, Worker, secrets, or provider settings.
+
+### Next controlled step
+- Prepare a source-linked three-quarter view from the exact approved LEO-003 asset only, changing head angle while preserving identity, hairline, beard, skin texture, jaw, and jaw-to-neck transition.
+- Verify source lineage and compare side-by-side. If source-linked editing cannot be verified or the face drifts, stop; do not substitute a fresh generation.
+- Keep image-to-video and production gates blocked until LUNA's exact reference is approved and both characters pass full identity, anatomy, realism, and continuity checks.
