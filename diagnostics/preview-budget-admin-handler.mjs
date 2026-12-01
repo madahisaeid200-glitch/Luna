@@ -78,9 +78,14 @@ export async function handlePreviewBudgetAdmin(request, env, ctx) {
     return reply({ ok: false, code: "INVALID_ADMIN_REQUEST", generationStarted: false }, 400);
   }
 
-  const stub = env.GENERATION_BUDGETS.get(
-    env.GENERATION_BUDGETS.idFromName(DO_INSTANCE_NAME)
-  );
+  let stub;
+  try {
+    stub = env.GENERATION_BUDGETS.get(
+      env.GENERATION_BUDGETS.idFromName(DO_INSTANCE_NAME)
+    );
+  } catch {
+    return reply({ ok: false, code: "PREVIEW_BUDGET_STUB_UNAVAILABLE", generationStarted: false }, 503);
+  }
   if (!stub) {
     return reply({ ok: false, code: "PREVIEW_BUDGET_STUB_UNAVAILABLE", generationStarted: false }, 503);
   }
@@ -99,7 +104,15 @@ export async function handlePreviewBudgetAdmin(request, env, ctx) {
     if (typeof stub.provision !== "function") {
       return reply({ ok: false, code: "PREVIEW_BUDGET_PROVISION_RPC_UNAVAILABLE", generationStarted: false }, 503);
     }
-    const persisted = await stub.provision(proposal.record, auth.principal.actor);
+    let persisted;
+    try {
+      persisted = await stub.provision(proposal.record, auth.principal.actor);
+    } catch {
+      return reply({ ok: false, code: "PREVIEW_BUDGET_PROVISION_RPC_FAILED", generationStarted: false }, 503);
+    }
+    if (!persisted || typeof persisted !== "object") {
+      return reply({ ok: false, code: "PREVIEW_BUDGET_PROVISION_RPC_INVALID_RESPONSE", generationStarted: false }, 503);
+    }
     return reply(persisted, persisted.httpStatus || (persisted.ok ? 200 : 409));
   }
 
@@ -113,11 +126,19 @@ export async function handlePreviewBudgetAdmin(request, env, ctx) {
   if (typeof stub.revoke !== "function") {
     return reply({ ok: false, code: "PREVIEW_BUDGET_REVOKE_RPC_UNAVAILABLE", generationStarted: false }, 503);
   }
-  const revoked = await stub.revoke(
-    input.budget_id,
-    input.expected_revision,
-    auth.principal.actor,
-    input.reason
-  );
+  let revoked;
+  try {
+    revoked = await stub.revoke(
+      input.budget_id,
+      input.expected_revision,
+      auth.principal.actor,
+      input.reason
+    );
+  } catch {
+    return reply({ ok: false, code: "PREVIEW_BUDGET_REVOKE_RPC_FAILED", generationStarted: false }, 503);
+  }
+  if (!revoked || typeof revoked !== "object") {
+    return reply({ ok: false, code: "PREVIEW_BUDGET_REVOKE_RPC_INVALID_RESPONSE", generationStarted: false }, 503);
+  }
   return reply(revoked, revoked.httpStatus || (revoked.ok ? 200 : 409));
 }
