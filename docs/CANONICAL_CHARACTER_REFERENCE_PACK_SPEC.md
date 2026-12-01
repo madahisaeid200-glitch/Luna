@@ -240,3 +240,32 @@ Prepare one three-quarter view from the same selected studio candidate, preservi
 - Result: similar overall visual direction in a luxury interior, but generation metadata again reports `parent_gen_id: null` and `edit_op: null`. It is a fresh generation, not a verifiable edit of the source.
 - Status: **EXPERIMENTAL — NOT AN IDENTITY-PRESERVING DERIVATIVE; NOT APPROVED FOR VIDEO OR CANONICAL PACK**.
 - Decision: do not mistake visual resemblance for identity locking. Keep the studio candidate as the sole provisional face reference. Further independently generated scene portraits are paused until a genuine source-linked edit workflow is available and its lineage can be verified.
+
+
+## 13. LEO archive candidate inspection — 2026-12-01
+
+Three private Library images listed in the asset registry were materialized and visually inspected at full resolution on 2026-12-01. The original image bytes remain in the private Library; only identifiers, hashes, dimensions, and visual QA notes are recorded here.
+
+| Candidate ID | Exact asset / Library file ID | Library created (UTC) | SHA-256 | Dimensions |
+|---|---|---|---|---|
+| `LEO-CAND-ARCH-001` | `Leo on a Parisian Luxury Balcony.png` / `file_00000000858c82109069993facf40c0d` | 2026-11-21 09:42:45 | `3bb8417a6601401ec52a770c66552a2846e44a35eed88655e831a9e61778cacb` | 1199 × 1312 |
+| `LEO-CAND-ARCH-002` | `Confident Portrait Overlooking Paris.png` / `file_000000007798821094b376c2c2e19980` | 2026-11-21 09:50:54 | `a1cb0ea90f24639a1f6c7462fdb3ba57fe0a050e622856af2e11e2cca9d81b6a` | 1199 × 1312 |
+| `LEO-CAND-ARCH-003` | `Elegant Portrait in a Luxurious Interior.png` / `file_0000000023b08210ad32808058757ead` | 2026-11-21 09:52:58 | `54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf` | 1024 × 1536 |
+
+### Direct visual inspection
+
+- **001:** Adult man, dark wavy hair, short natural-looking beard/stubble, dark navy shirt, light trousers, seated/leaning on a Paris balcony. Face is unobstructed; one forearm/hand is visible near the railing. The wider framing provides more body and neck/shoulder evidence than a close portrait.
+- **002:** Adult man with a very similar broad visual concept to 001: dark wavy hair, short beard/stubble, dark navy shirt, seated in a Paris-view interior. Face is unobstructed; forearms cross the lower foreground. The pose gives some hand/arm evidence but introduces perspective distortion in the foreground.
+- **003:** Adult man with a similar dark wavy hairstyle and short beard/stubble, wearing a black tailored suit and shirt in a warm luxury interior. Neutral direct-facing portrait with unobstructed face and visible jaw-to-neck transition; hands are not prominent. This is the cleanest neutral face crop of these three for visual comparison, not an approval decision.
+
+### What this inspection establishes — and does not establish
+
+- All three are usable **historical LEO review candidates**; none is a verified canonical reference.
+- Their visible facial styling appears related, but visual resemblance alone does not establish that they share the exact same generated identity or source lineage.
+- No parent-image/edit lineage, original prompt, model/version, seed, or exact user approval tied to any one of these three exact file IDs was recovered in this inspection.
+- Rendering is polished/editorial rather than proven natural live-action. Later realism checks must inspect skin microtexture, eye detail, hairline, face-to-neck continuity, hands, and identity stability across controlled angles.
+- Do not select one as canonical, derive new views from it, or send it to image-to-video until the user approves an exact candidate ID and its provenance is sufficiently established.
+
+### Next recovery action
+
+Search the original October–November design conversations and Library metadata for the exact LEO image the user previously preferred, including the later revision described as improved but still needing more naturalism. Match that evidence to one exact file ID before presenting a small, labeled choice for explicit approval. Keep the LEO registry status `UNVERIFIED` and all generation gates blocked meanwhile.
