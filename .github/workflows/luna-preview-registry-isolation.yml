@@ -17,3 +17,9 @@ jobs:
           node-version: 22
       - name: Assert registry KV remains unbound pending isolated namespace review
         run: node tests/preview-registry-isolation.test.cjs
+      - name: Test fail-closed visual generation gate
+        run: node tests/worker-visual-generation-lock.test.mjs
+      - name: Test generation budget validators and mock atomic storage
+        run: |
+          node tests/generation-budget-admin.test.cjs
+          node tests/generation-budget-do.test.mjs
