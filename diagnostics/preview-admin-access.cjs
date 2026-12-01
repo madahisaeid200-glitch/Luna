@@ -13,7 +13,7 @@ async function resolvePreviewAdminIdentity(accessContext, allowedEmails) {
     return { ok: false, code: 'CLOUDFLARE_ACCESS_CONTEXT_REQUIRED' };
   }
   const validEmail = value => typeof value === 'string' && value.length <= 254 &&
-    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.trim());
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
   if (!Array.isArray(allowedEmails) || allowedEmails.length === 0 ||
       allowedEmails.some(value => !validEmail(value))) {
     return { ok: false, code: 'PREVIEW_ADMIN_ALLOWLIST_NOT_CONFIGURED' };
