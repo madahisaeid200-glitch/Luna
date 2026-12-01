@@ -37,3 +37,13 @@ The mock test verifies the code's transaction contract but is not proof of deplo
 - Added a failure-injection test that throws on the second transactional write (the audit event). It verifies the claim fails closed, the ACTIVE budget remains unchanged, and no audit row is left behind in the mock transaction. This exercises rollback semantics in the mock only; Cloudflare SQLite behavior still needs an isolated live Preview test.
 
 - The stored-record validator now recognizes the exact terminal REVOKED schema produced by the offline revocation proposal contract. A valid revoked record is treated as inactive; malformed revocation metadata remains a stored-record integrity failure. The revocation transition is still not persisted or wired to Cloudflare.
+
+
+## Internal atomic provisioning primitive — 2026-12-01
+
+- Added `GenerationBudgetDO.provision(record, actor)` as an internal Durable Object RPC method; no HTTP `/provision` route was added.
+- The method accepts only a fully schema-valid ACTIVE record whose `created_by` matches the authenticated actor supplied by its caller.
+- Inside one storage transaction it checks both the budget key and a dedicated request-ID index, then writes the ACTIVE record, uniqueness index, and provisioning audit event atomically.
+- Duplicate budget IDs, duplicate request IDs, malformed records, actor mismatch, and storage errors fail closed. The method always returns `generationStarted: false`.
+- Mock tests cover successful provisioning, duplicate budget/request IDs, actor mismatch, and storage outage. They do not prove deployed Cloudflare SQLite behavior.
+- Important: this RPC primitive is not yet called by Worker code. The Worker has no Durable Object namespace binding, no authenticated administrative endpoint, and no real Preview namespace. No live budget can be provisioned until those separately reviewed pieces exist.
