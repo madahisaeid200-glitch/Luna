@@ -216,6 +216,43 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(rollbackStorage.data.get("generation-budget:" + budget.budget_id).status, "ACTIVE");
   assert.equal(rollbackStorage.data.has(auditKey), false);
 
+  // Internal RPC-only revocation is atomic, audited, revision-bound, and one-way.
+  ({ object, storage } = makeDO());
+  const revoked = await object.revoke(budget.budget_id, budget.revision, "preview-operator", "Reference approval withdrawn");
+  assert.equal(revoked.ok, true);
+  assert.equal(revoked.generationStarted, false);
+  assert.equal(revoked.revision, budget.revision + 1);
+  const revokedStored = storage.data.get("generation-budget:" + budget.budget_id);
+  assert.equal(revokedStored.status, "REVOKED");
+  assert.equal(revokedStored.revoked_by, "preview-operator");
+  assert.equal(revokedStored.revocation_reason, "Reference approval withdrawn");
+  const revokeAudit = storage.data.get("generation-budget-audit:" + budget.budget_id + ":" + (budget.revision + 1));
+  assert.equal(revokeAudit.event_type, "BUDGET_REVOKED");
+  assert.equal(revokeAudit.previous_revision, budget.revision);
+  const repeatRevoke = await object.revoke(budget.budget_id, budget.revision + 1, "preview-operator", "repeat");
+  assert.equal(repeatRevoke.code, "BUDGET_NOT_ACTIVE_FOR_REVOCATION");
+
+  ({ object, storage } = makeDO());
+  const staleRevoke = await object.revoke(budget.budget_id, budget.revision + 1, "preview-operator", "stale");
+  assert.equal(staleRevoke.code, "BUDGET_REVISION_CONFLICT");
+  assert.equal(storage.data.get("generation-budget:" + budget.budget_id).status, "ACTIVE");
+
+  ({ object, storage } = makeDO());
+  const terminalRace = await Promise.all([
+    object.revoke(budget.budget_id, budget.revision, "preview-operator", "race revoke"),
+    object.claim(claim)
+  ]);
+  assert.equal(terminalRace.filter(item => item.ok).length, 1, "claim and revoke must have exactly one winning terminal transition");
+  assert.equal(terminalRace.every(item => item.generationStarted === false), true);
+  const terminalRecord = storage.data.get("generation-budget:" + budget.budget_id);
+  assert.ok(["CONSUMED", "REVOKED"].includes(terminalRecord.status));
+  assert.equal(storage.data.size, 2, "one terminal transition and exactly one audit event must commit");
+
+  ({ object } = makeDO());
+  const invalidRevoke = await object.revoke(budget.budget_id, budget.revision, "preview-operator", "bad\\nreason");
+  assert.equal(invalidRevoke.code, "INVALID_REVOCATION_METADATA");
+  assert.equal(invalidRevoke.generationStarted, false);
+
   const responseObject = makeDO().object;
   let response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(claim)
@@ -235,6 +272,6 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   response = await responseObject.fetch(new Request("https://budget-do.invalid/claim", { method: "POST", body: "{" }));
   assert.equal(response.status, 400);
 
-  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_CLAIM: PASS (single claim, replay, revision, expiry, stored-record schema, revoked-state validation, atomic audit, cost, mismatch, concurrency, storage outage, audit-write rollback, HTTP guards)");
+  console.log("DURABLE_OBJECT_ATOMIC_BUDGET_STATE: PASS (provision, claim, revoke, replay, revision, expiry, schema, cost, mismatch, concurrent claim/revoke, storage outage, audit rollback, HTTP guards)");
   console.log("MOCK TRANSACTION TEST ONLY: NO CLOUDFLARE NAMESPACE, PROVIDER, SECRET, OR GENERATION CALL.");
 })().catch(error => { console.error(error); process.exitCode = 1; });
