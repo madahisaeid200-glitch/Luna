@@ -153,9 +153,9 @@ export class GenerationBudgetDO {
   async revoke(budgetId, expectedRevision, actor, reason) {
     if (!validId(budgetId) || !Number.isInteger(expectedRevision) || expectedRevision < 1 ||
         typeof actor !== "string" || !actor.trim() || actor.length > 128 ||
-        /[\\u0000-\\u001f\\u007f]/.test(actor) ||
+        /[\x00-\x1f\x7f]/.test(actor) ||
         typeof reason !== "string" || !reason.trim() || reason.length > 500 ||
-        /[\\u0000-\\u001f\\u007f]/.test(reason)) {
+        /[\x00-\x1f\x7f]/.test(reason)) {
       return deny("INVALID_REVOCATION_METADATA", 400);
     }
     const normalizedActor = actor.trim();
