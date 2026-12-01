@@ -249,7 +249,7 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(storage.data.size, 2, "one terminal transition and exactly one audit event must commit");
 
   ({ object } = makeDO());
-  const invalidRevoke = await object.revoke(budget.budget_id, budget.revision, "preview-operator", "bad\\nreason");
+  const invalidRevoke = await object.revoke(budget.budget_id, budget.revision, "preview-operator", "bad" + String.fromCharCode(10) + "reason");
   assert.equal(invalidRevoke.code, "INVALID_REVOCATION_METADATA");
   assert.equal(invalidRevoke.generationStarted, false);
 
