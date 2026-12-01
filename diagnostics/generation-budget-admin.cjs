@@ -126,9 +126,17 @@ function prepareBudgetProvision(input, registry, policy, options = {}) {
     return deny('SOURCE_LINEAGE_MISMATCH');
   }
 
-  const existingIds = Array.isArray(options.existingBudgetIds) ? options.existingBudgetIds : [];
+  // Uniqueness is a trusted precondition, not an optional convenience.
+  // Missing or malformed snapshots must fail closed; this pure validator still
+  // cannot prevent races unless the eventual writer enforces uniqueness atomically.
+  const existingIds = options.existingBudgetIds;
+  const existingRequestIds = options.existingRequestIds;
+  if (!Array.isArray(existingIds) || !Array.isArray(existingRequestIds) ||
+      existingIds.some(id => typeof id !== 'string' || !ID.test(id)) ||
+      existingRequestIds.some(id => typeof id !== 'string' || !ID.test(id))) {
+    return deny('TRUSTED_UNIQUENESS_SNAPSHOT_REQUIRED');
+  }
   if (existingIds.includes(input.budget_id)) return deny('BUDGET_ID_ALREADY_EXISTS');
-  const existingRequestIds = Array.isArray(options.existingRequestIds) ? options.existingRequestIds : [];
   if (existingRequestIds.includes(input.request_id)) return deny('REQUEST_ID_ALREADY_EXISTS');
 
   const record = {
