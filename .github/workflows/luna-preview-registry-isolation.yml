@@ -27,3 +27,5 @@ jobs:
         run: |
           node tests/generation-budget-admin.test.cjs
           node tests/generation-budget-do.test.mjs
+      - name: Test Preview admin identity to Durable Object provisioning adapter
+        run: node tests/preview-budget-provisioning-adapter.test.mjs
