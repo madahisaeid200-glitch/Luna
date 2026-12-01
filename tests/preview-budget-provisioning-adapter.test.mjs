@@ -117,6 +117,6 @@ const actorMismatch = await object.provision({
 assert.equal(actorMismatch.ok, false);
 assert.equal(actorMismatch.code, "INVALID_PROVISIONED_BUDGET");
 
-assert.equal(storage.data.size, 3, "one budget, one request index, and one audit event only");
+assert.equal(storage.data.size, 4, "one budget, one request index, and provision/revocation audit events only");
 console.log("PREVIEW ADMIN-TO-DO PROVISIONING ADAPTER: PASS (Cloudflare Access identity helper, allowlist, trusted registry/policy validation, atomic DO provisioning/revocation, audit, replay, actor binding)");
 console.log("MOCK INTEGRATION ONLY: no live Access application, Cloudflare namespace, secret, provider, or generation call.");
