@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { GenerationBudgetDO } from "../diagnostics/generation-budget-do.mjs";
+
+const require = createRequire(import.meta.url);
+const { resolvePreviewAdminIdentity } = require("../diagnostics/preview-admin-access.cjs");
+const { prepareBudgetProvision } = require("../diagnostics/generation-budget-admin.cjs");
+
+class MockStorage {
+  constructor() { this.data = new Map(); this.tail = Promise.resolve(); }
+  async transaction(callback) {
+    let release;
+    const previous = this.tail;
+    this.tail = new Promise(resolve => { release = resolve; });
+    await previous;
+    const working = new Map(this.data);
+    const txn = {
+      get: async key => working.get(key),
+      put: async (key, value) => { working.set(key, structuredClone(value)); }
+    };
+    try {
+      const result = await callback(txn);
+      this.data = working;
+      return result;
+    } finally { release(); }
+  }
+}
+
+const now = Date.parse("2026-12-01T10:00:00Z");
+const digest = "f".repeat(64);
+const input = {
+  budget_id: "BUDGET-ADMIN-INTEGRATION-001",
+  character_id: "LEO",
+  candidate_id: "LEO-APPROVED-INTEGRATION",
+  reference_sha256: digest,
+  approval_record_id: "APPROVAL-INTEGRATION-001",
+  source_lineage_id: "LINEAGE-INTEGRATION-001",
+  operation: "source_linked_edit",
+  provider: "test-provider",
+  model: "test-image-model",
+  request_id: "REQUEST-ADMIN-INTEGRATION-001",
+  expires_at: new Date(now + 5 * 60_000).toISOString(),
+  max_cost_usd: 0.03
+};
+const registry = {
+  schema_version: 1, revision: 1,
+  candidates: [{
+    character_id: "LEO", candidate_id: input.candidate_id, sha256: digest,
+    status: "APPROVED", approval_record_id: input.approval_record_id,
+    source_lineage_id: input.source_lineage_id
+  }],
+  approvals: [{
+    approval_record_id: input.approval_record_id, status: "APPROVED",
+    character_id: "LEO", candidate_id: input.candidate_id, sha256: digest,
+    approved_by: "explicit-test-approval", approved_at: "2026-12-01T09:00:00Z"
+  }],
+  lineage: [{
+    lineage_id: input.source_lineage_id, character_id: "LEO",
+    candidate_id: input.candidate_id, operation: "source_linked_edit",
+    parent_sha256: "a".repeat(64)
+  }]
+};
+const policy = {
+  maxCostUsd: 0.05, maxLifetimeMs: 10 * 60_000,
+  allowedProviders: [{ provider: "test-provider", models: ["test-image-model"] }]
+};
+
+const denied = await resolvePreviewAdminIdentity(undefined, ["owner@example.com"]);
+assert.equal(denied.ok, false);
+assert.equal(denied.code, "CLOUDFLARE_ACCESS_CONTEXT_REQUIRED");
+
+const outsider = await resolvePreviewAdminIdentity({
+  getIdentity: async () => ({ email: "outsider@example.com" })
+}, ["owner@example.com"]);
+assert.equal(outsider.ok, false);
+assert.equal(outsider.code, "PREVIEW_ADMIN_NOT_ALLOWLISTED");
+
+const identity = await resolvePreviewAdminIdentity({
+  getIdentity: async () => ({ email: " OWNER@EXAMPLE.COM " })
+}, ["owner@example.com"]);
+assert.equal(identity.ok, true);
+
+const proposal = prepareBudgetProvision(input, registry, policy, {
+  now, actor: identity.principal.actor,
+  existingBudgetIds: [], existingRequestIds: []
+});
+assert.equal(proposal.ok, true);
+assert.equal(proposal.generationStarted, false);
+assert.equal(proposal.record.created_by, "owner@example.com");
+
+const storage = new MockStorage();
+const object = new GenerationBudgetDO({ storage }, {});
+const persisted = await object.provision(proposal.record, identity.principal.actor);
+assert.equal(persisted.ok, true);
+assert.equal(persisted.generationStarted, false);
+assert.equal(storage.data.get("generation-budget:" + input.budget_id).status, "ACTIVE");
+assert.equal(storage.data.get("generation-budget-request:" + input.request_id).budget_id, input.budget_id);
+const audit = storage.data.get("generation-budget-audit:" + input.budget_id + ":1");
+assert.equal(audit.event_type, "BUDGET_PROVISIONED");
+assert.equal(audit.created_by, "owner@example.com");
+
+const replay = await object.provision(proposal.record, identity.principal.actor);
+assert.equal(replay.ok, false);
+assert.equal(replay.code, "BUDGET_ID_ALREADY_EXISTS");
+
+const actorMismatch = await object.provision({
+  ...proposal.record, budget_id: "BUDGET-ADMIN-INTEGRATION-002",
+  request_id: "REQUEST-ADMIN-INTEGRATION-002"
+}, "untrusted-browser-actor");
+assert.equal(actorMismatch.ok, false);
+assert.equal(actorMismatch.code, "INVALID_PROVISIONED_BUDGET");
+
+assert.equal(storage.data.size, 3, "one budget, one request index, and one audit event only");
+console.log("PREVIEW ADMIN-TO-DO PROVISIONING ADAPTER: PASS (Cloudflare Access identity helper, allowlist, trusted registry/policy validation, atomic DO provisioning, audit, replay, actor binding)");
+console.log("MOCK INTEGRATION ONLY: no live Access application, Cloudflare namespace, secret, provider, or generation call.");
