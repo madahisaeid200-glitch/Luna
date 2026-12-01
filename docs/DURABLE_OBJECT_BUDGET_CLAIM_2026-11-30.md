@@ -36,7 +36,7 @@ The mock test verifies the code's transaction contract but is not proof of deplo
 
 - Added a failure-injection test that throws on the second transactional write (the audit event). It verifies the claim fails closed, the ACTIVE budget remains unchanged, and no audit row is left behind in the mock transaction. This exercises rollback semantics in the mock only; Cloudflare SQLite behavior still needs an isolated live Preview test.
 
-- The stored-record validator now recognizes the exact terminal REVOKED schema produced by the offline revocation proposal contract. A valid revoked record is treated as inactive; malformed revocation metadata remains a stored-record integrity failure. The revocation transition is still not persisted or wired to Cloudflare.
+- The stored-record validator recognizes the exact terminal REVOKED schema. A valid revoked record is treated as inactive; malformed revocation metadata remains a stored-record integrity failure. The internal Durable Object revocation transition is now implemented and mock-tested, but is not yet wired to Worker code or a live Cloudflare namespace.
 
 
 ## Internal atomic provisioning primitive — 2026-12-01
