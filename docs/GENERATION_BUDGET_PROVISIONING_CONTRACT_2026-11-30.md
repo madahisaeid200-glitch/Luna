@@ -1,10 +1,10 @@
 # LUNA one-shot generation budget provisioning and revocation contract
 
-Status: design-only; not implemented, not wired, and not deployed.
+Status: partially implemented and mock-tested; not wired to a live Worker admin caller, not deployed, and not validated against a live Cloudflare namespace.
 
 ## Purpose and trust boundary
 
-The isolated `GenerationBudgetDO` can atomically consume an already-existing one-shot budget. It intentionally cannot create, edit, or revoke budgets. This document defines the missing administrative contract without adding a public administration route or granting generation permission.
+The isolated `GenerationBudgetDO` exposes an HTTP `POST /claim` operation and internal RPC-only `provision(record, actor)` and `revoke(budgetId, expectedRevision, actor, reason)` methods. The administrative methods are implemented and covered by mock-storage tests, but no trusted live Worker caller invokes them. This document records the remaining administrative contract without adding public creation or revocation routes or granting generation permission.
 
 A budget record is a narrowly scoped, single-use authorization envelope. It is not a general account balance, provider credential, or permission to generate on its own. A successful atomic claim still returns `generationStarted: false`; a separate explicit generation authorization and provider invocation gate remain mandatory.
 
