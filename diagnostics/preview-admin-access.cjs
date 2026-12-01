@@ -12,8 +12,10 @@ async function resolvePreviewAdminIdentity(accessContext, allowedEmails) {
   if (!accessContext || typeof accessContext.getIdentity !== 'function') {
     return { ok: false, code: 'CLOUDFLARE_ACCESS_CONTEXT_REQUIRED' };
   }
+  const validEmail = value => typeof value === 'string' && value.length <= 254 &&
+    /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value.trim());
   if (!Array.isArray(allowedEmails) || allowedEmails.length === 0 ||
-      allowedEmails.some(value => typeof value !== 'string' || !value.trim())) {
+      allowedEmails.some(value => !validEmail(value))) {
     return { ok: false, code: 'PREVIEW_ADMIN_ALLOWLIST_NOT_CONFIGURED' };
   }
 
@@ -25,7 +27,7 @@ async function resolvePreviewAdminIdentity(accessContext, allowedEmails) {
   }
 
   if (!identity || typeof identity !== 'object' || Array.isArray(identity) ||
-      typeof identity.email !== 'string' || !identity.email.trim()) {
+      !validEmail(identity.email)) {
     return { ok: false, code: 'CLOUDFLARE_ACCESS_IDENTITY_INVALID' };
   }
 
