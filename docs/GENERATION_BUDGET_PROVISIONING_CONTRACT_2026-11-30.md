@@ -21,7 +21,7 @@ A budget record is a narrowly scoped, single-use authorization envelope. It is n
 
 - Revocation is an authenticated, out-of-band administrative operation; there is no public HTTP revocation endpoint.
 - It must atomically read the record, require an exact expected revision, change `ACTIVE` to `REVOKED`, increment revision, and record revocation actor/time/reason.
-- Revocation of a missing, consumed, already-revoked, or stale-revision record must fail closed and produce an audit event.
+- Revocation of a missing, consumed, already-revoked, or stale-revision record must fail closed; successful transitions produce an audit event.
 - A claim racing a revocation must serialize through the same Durable Object storage transaction. Exactly one terminal transition may win; the losing operation must observe the new state and fail.
 - Revocation cannot restore a consumed allowance or make a new request eligible.
 
@@ -50,8 +50,8 @@ A budget record is a narrowly scoped, single-use authorization envelope. It is n
 
 ## Current implementation status
 
-- The isolated Durable Object currently implements only `POST /claim`; no creation or revocation route exists.
-- No trusted provisioning CLI/tool, namespace, migration, Wrangler binding, or live Cloudflare concurrency test exists.
+- The isolated Durable Object exposes only `POST /claim` over HTTP; internal RPC-only `provision(record, actor)` and `revoke(budgetId, expectedRevision, actor, reason)` methods are implemented, with no public creation or revocation routes.
+- No trusted live provisioning caller/tool, Cloudflare Access application, Preview namespace deployment, or live Cloudflare concurrency test exists. A dedicated Preview Wrangler config and SQLite migration are present in the branch but have not been deployed.
 - The Worker is not wired to this Durable Object.
 - No provider request, media generation, Production change, or secret access is authorized by this design document.
 - A passing validator or consumed budget is not proof that generation has started or is permitted.
@@ -91,3 +91,11 @@ Official references:
 - Added the tests to the pull-request quality workflow.
 - This is a tested adapter contract only. No Access application, allowlist secret/variable, Worker route, admin API, Durable Object namespace, or Cloudflare configuration has been created or changed.
 - Provisioning and revocation remain non-operational; no budget is persisted, no generation is enabled, and no provider is called.
+
+
+## Internal revocation implementation update — 2026-12-01
+
+- Added an internal Durable Object revocation method that atomically checks the active record and expected revision, transitions it to REVOKED, and appends the audit event in the same transaction.
+- Added mock regression coverage for repeated/stale revocation and the race between claim and revoke. The winner is the only terminal state transition; no generation is started.
+- Added an offline integration test connecting the Cloudflare Access identity adapter, registry/policy validator, and internal provisioning/revocation methods.
+- These tests use mocked identity and storage. They do not authenticate a real operator, provision a live budget, or configure/deploy Cloudflare infrastructure.
