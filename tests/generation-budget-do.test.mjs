@@ -76,7 +76,7 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
   assert.equal(provisioned.code, "ATOMIC_BUDGET_STORE_UNAVAILABLE");
   assert.equal(provisioned.generationStarted, false);
 
-  let { object, storage } = makeDO();
+  ({ object, storage } = makeDO());
   let result = await object.claim(claim);
   assert.equal(result.ok, true);
   assert.equal(result.generationStarted, false);
