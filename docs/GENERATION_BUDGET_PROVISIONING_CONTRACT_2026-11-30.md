@@ -99,3 +99,14 @@ Official references:
 - Added mock regression coverage for repeated/stale revocation and the race between claim and revoke. The winner is the only terminal state transition; no generation is started.
 - Added an offline integration test connecting the Cloudflare Access identity adapter, registry/policy validator, and internal provisioning/revocation methods.
 - These tests use mocked identity and storage. They do not authenticate a real operator, provision a live budget, or configure/deploy Cloudflare infrastructure.
+
+
+## Preview-only Access-gated admin route implementation — 2026-12-01
+
+- Added `diagnostics/preview-budget-admin-handler.mjs`, imported only by `worker.preview.js`. It handles exactly `POST /__admin/budgets/provision` and `POST /__admin/budgets/revoke`; non-admin paths are delegated to the existing Worker handler.
+- The admin handler derives the actor only from `ctx.access.getIdentity()`, checks the explicit `PREVIEW_ADMIN_ALLOWED_EMAILS` allowlist, and fails closed if Access identity or the Durable Object binding is missing.
+- Provisioning requires trusted JSON settings `LUNA_CHARACTER_REFERENCE_REGISTRY` and `LUNA_BUDGET_POLICY`. The pure validator may omit ID snapshots only on this internal path because the immediately following Durable Object transaction atomically enforces both budget-ID and request-ID uniqueness.
+- Revocation accepts only `budget_id`, `expected_revision`, and `reason`; the actor is never accepted from the browser. Both RPC paths catch binding failures and return a closed 503 response. The route imposes JSON content-type and 16 KiB body limits.
+- Added offline route tests for missing/unauthorized Access identity, missing namespace/trusted settings, provision/revoke actor binding, strict request shape, method/content-type/body-size limits, and ensuring rejected requests never reach the Durable Object.
+- This is branch-only code and mock-tested route logic. The dedicated Preview Worker, Cloudflare Access application, allowlist variable, trusted registry/policy variables, and SQLite namespace have **not** been configured or deployed. Do not treat the admin endpoints as operational until the Preview hostname is protected by Cloudflare Access and those exact variables/binding are configured and tested in the live isolated Preview environment.
+- Production `worker.js` and `wrangler.toml` remain unchanged. The Preview route only provisions or revokes budget records; it never invokes a provider or starts media generation.
