@@ -8,6 +8,8 @@ const preview = fs.readFileSync('wrangler.preview.toml', 'utf8');
 const previewEntry = fs.readFileSync('worker.preview.js', 'utf8');
 const doModule = fs.readFileSync('diagnostics/generation-budget-do.mjs', 'utf8');
 
+// Static assertions below verify isolation; the ESM wrapper is imported by a separate runtime smoke test.
+
 assert.match(preview, /^name = "luna-preview-budget-isolated"$/m);
 assert.match(preview, /^main = "worker\.preview\.js"$/m);
 assert.match(preview, /^workers_dev = true$/m);
