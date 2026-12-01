@@ -601,3 +601,11 @@ Recover the original LEO design conversation and map the user's “ugly/not hand
 - Required next step: use a genuine image-edit workflow that accepts the exact private LEO-003 source file and can preserve/verify source lineage. Refine only skin microtexture, natural asymmetry, fine facial hair, less retouched details, lighting and expression. Preserve the recognizable face geometry, hairline, eye appearance, beard pattern, jaw and jaw-to-neck relationship. If source-linked editing is unavailable, stop rather than create more unrelated portraits.
 - No production Pages/Worker changes, paid provider calls, image-to-video runs, or public uploads of private image bytes.
 - PR #42 remains Draft/open/unmerged; all production gates remain blocked.
+
+
+## 2026-12-01 — Facial charm and model appeal requirement
+
+- User clarified that the goal is not only realism: both LUNA and LEO need a little more **face charm, attractiveness and charisma** — especially a more engaging gaze, appealing expression, photogenic facial harmony and a memorable presence.
+- Add “facial appeal / charm” as a separate QA axis alongside realism, identity consistency, anatomy and continuity. Keep it subtle and believable; no exaggerated features or beauty-filter/plastic finish.
+- For LEO-003, refinement must make him more naturally handsome and charismatic while preserving the exact identity anchor. LEO-003 remains provisional; 001 and 002 remain rejected.
+- No new independent portraits are to be passed off as edits. The source-linked editing limitation remains unresolved; production and video gates stay blocked until a genuine source-based edit can be verified.
