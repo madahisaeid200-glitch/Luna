@@ -19,6 +19,8 @@ jobs:
         run: node tests/preview-registry-isolation.test.cjs
       - name: Verify isolated Preview Durable Object configuration
         run: node tests/preview-budget-do-config.test.cjs
+      - name: Import Preview Worker and Durable Object entrypoint
+        run: node tests/preview-budget-do-entry.test.mjs
       - name: Test fail-closed visual generation gate
         run: node tests/worker-visual-generation-lock.test.mjs
       - name: Test generation budget validators and mock atomic storage
