@@ -609,3 +609,15 @@ Recover the original LEO design conversation and map the user's “ugly/not hand
 - Add “facial appeal / charm” as a separate QA axis alongside realism, identity consistency, anatomy and continuity. Keep it subtle and believable; no exaggerated features or beauty-filter/plastic finish.
 - For LEO-003, refinement must make him more naturally handsome and charismatic while preserving the exact identity anchor. LEO-003 remains provisional; 001 and 002 remain rejected.
 - No new independent portraits are to be passed off as edits. The source-linked editing limitation remains unresolved; production and video gates stay blocked until a genuine source-based edit can be verified.
+
+
+## 2026-12-01 — Visual generation and budget integration audit
+
+- Re-reviewed the exact PR #42 patches for `worker.js`, `producer.html`, the character registry, one-shot budget validator, Durable Object class, and related tests.
+- Confirmed the Worker intentionally returns HTTP 423 for image, source-linked image-edit, and image-to-video routes before any provider call. Even a registry-verified reference receives `GENERATION_BUDGET_AUTHORIZATION_REQUIRED`; no provider generation is enabled in this branch.
+- Important integration boundary: `docs/GENERATION_BUDGET_PROVISIONING_CONTRACT_2026-11-30.md` explicitly records that budget provisioning/revocation is design-only; no trusted provisioning tool, Preview Durable Object namespace, Wrangler binding, or Worker integration exists. The Durable Object class only implements atomic claim against a pre-existing record and is not wired to the Worker. A successful claim returns `generationStarted: false`.
+- The current budget authorization tests use an in-memory atomic-claim mock; the Durable Object tests use mock storage. They do not prove live Cloudflare SQLite concurrency, real administrative identity, budget persistence, or provider-call authorization.
+- The Worker registry gate validates server-side candidate/approval/lineage metadata, but it does not itself assess visual quality. CI static assertions and health checks do not prove photorealism, facial attractiveness, anatomy, or cross-scene identity continuity.
+- PR #42 remains Draft/open/unmerged. No production Pages/Worker deployment, Cloudflare binding/namespace change, secret read, provider request, paid generation, or quota consumption was performed during this audit.
+- Next engineering milestone, if later authorized: implement and test the isolated Preview-only budget provisioning and revocation boundary, deploy a Preview-only SQLite Durable Object namespace, wire the Worker to verify reference then claim the exact one-shot budget, and keep a separate explicit generation authorization gate. Do not connect this path to Production or invoke a provider without explicit approval and a defined spend ceiling.
+- Visual milestone remains independent and blocking: obtain a genuine source-linked edit of the exact LEO-003 image; do not substitute a fresh generation. LUNA's reference must also receive exact-ID approval. Both must pass identity, naturalism, anatomy, appeal/charm, and continuity checks before any video test.
