@@ -12,22 +12,31 @@ class MockStorage {
   constructor(seed = {}) {
     this.data = new Map(Object.entries(seed));
     this.tail = Promise.resolve();
+    this.working = null;
+    this.failOnWrite = 0;
+    this.writeCount = 0;
+  }
+  async get(key) {
+    return (this.working || this.data).get(key);
+  }
+  async put(key, value) {
+    this.writeCount += 1;
+    if (this.failOnWrite === this.writeCount) throw new Error("simulated storage write failure");
+    (this.working || this.data).set(key, structuredClone(value));
   }
   async transaction(callback) {
     let release;
     const previous = this.tail;
     this.tail = new Promise(resolve => { release = resolve; });
     await previous;
-    const working = new Map(this.data);
-    const txn = {
-      get: async key => working.get(key),
-      put: async (key, value) => { working.set(key, structuredClone(value)); }
-    };
+    this.working = new Map(this.data);
+    this.writeCount = 0;
     try {
-      const value = await callback(txn);
-      this.data = working;
+      const value = await callback();
+      this.data = this.working;
       return value;
     } finally {
+      this.working = null;
       release();
     }
   }
@@ -188,28 +197,9 @@ function makeDO(seed = { ["generation-budget:" + budget.budget_id]: structuredCl
 
   // A failure after the budget write but before the audit write must roll back both.
   class FailSecondPutStorage extends MockStorage {
-    async transaction(callback) {
-      let release;
-      const previous = this.tail;
-      this.tail = new Promise(resolve => { release = resolve; });
-      await previous;
-      const working = new Map(this.data);
-      let writes = 0;
-      const txn = {
-        get: async key => working.get(key),
-        put: async (key, value) => {
-          writes += 1;
-          if (writes === 2) throw new Error("simulated audit write failure");
-          working.set(key, structuredClone(value));
-        }
-      };
-      try {
-        const value = await callback(txn);
-        this.data = working;
-        return value;
-      } finally {
-        release();
-      }
+    constructor(seed = {}) {
+      super(seed);
+      this.failOnWrite = 2;
     }
   }
   const rollbackStorage = new FailSecondPutStorage({
