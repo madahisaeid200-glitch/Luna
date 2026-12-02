@@ -92,9 +92,21 @@ function validateCharacterReferenceRegistry(registry) {
         !['source_linked_edit', 'original_capture'].includes(item.operation)) {
       return invalid('MALFORMED_LINEAGE_RECORD', { lineage_id: item.lineage_id });
     }
-    if (item.parent_sha256 !== null && item.parent_sha256 !== undefined &&
-        (typeof item.parent_sha256 !== 'string' || !SHA256.test(item.parent_sha256))) {
-      return invalid('INVALID_LINEAGE_PARENT_DIGEST', { lineage_id: item.lineage_id });
+    if (item.operation === 'source_linked_edit') {
+      if (typeof item.parent_candidate_id !== 'string' || !item.parent_candidate_id.trim() ||
+          typeof item.parent_sha256 !== 'string' || !SHA256.test(item.parent_sha256) ||
+          item.parent_candidate_id === item.candidate_id) {
+        return invalid('SOURCE_LINKED_LINEAGE_PARENT_REQUIRED', { lineage_id: item.lineage_id });
+      }
+      const parents = registry.candidates.filter(candidate =>
+        candidate && candidate.candidate_id === item.parent_candidate_id);
+      if (parents.length !== 1 || parents[0].character_id !== item.character_id ||
+          parents[0].sha256 !== item.parent_sha256) {
+        return invalid('SOURCE_LINKED_LINEAGE_PARENT_MISMATCH', { lineage_id: item.lineage_id });
+      }
+    } else if ((item.parent_candidate_id !== null && item.parent_candidate_id !== undefined) ||
+        (item.parent_sha256 !== null && item.parent_sha256 !== undefined)) {
+      return invalid('ORIGINAL_CAPTURE_MUST_NOT_HAVE_PARENT', { lineage_id: item.lineage_id });
     }
   }
 
