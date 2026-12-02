@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 1,
-  "updated_at": "2026-11-30T00:00:00Z",
+  "revision": 2,
+  "updated_at": "2026-12-02T00:00:00Z",
   "environment": "example-only-not-connected",
   "candidates": [
     {
@@ -30,6 +30,15 @@
       "approval_record_id": null,
       "source_lineage_id": null,
       "asset_locator": "private-library:file_000000005a9881f585d1597f1b3873e7"
+    },
+    {
+      "character_id": "LEO",
+      "candidate_id": "LEO-CAND-ARCH-003",
+      "sha256": "54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf",
+      "status": "EXPERIMENTAL",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_0000000023b08210ad32808058757ead"
     },
     {
       "character_id": "LUNA",
