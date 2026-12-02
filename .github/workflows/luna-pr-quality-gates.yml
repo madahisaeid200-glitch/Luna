@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: ["main"]
   push:
-    branches: ["fix/episode-voice-sync-and-visual-qa"]
+    branches: ["fix/episode-voice-sync-and-visual-qa", "feat/luna-episode-qa-contract"]
 
 permissions:
   contents: read
@@ -17,6 +17,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test scene visual QA adapter contract (offline fixtures; provider disabled)
+        run: node --test tests/vision-qa-adapter.test.mjs
+      - name: Test video temporal QA contract (offline fixtures; no decoder or provider)
+        run: node --test tests/video-temporal-qa-contract.test.mjs
+      - name: Test face geometry continuity contract (offline fixtures; no face recognition)
+        run: node --test tests/face-geometry-continuity-contract.test.mjs
+      - name: Test unified episode QA report (offline fixtures; no media analysis or generation)
+        run: node --test tests/episode-qa-report.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
