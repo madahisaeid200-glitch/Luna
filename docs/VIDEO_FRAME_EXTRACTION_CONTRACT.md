@@ -8,7 +8,7 @@ Replace synthetic sampled-frame fixtures with a deterministic, offline extractio
 
 ## Required implementation boundary
 
-- Use a pinned, documented FFmpeg/ffprobe toolchain available in CI and in the local diagnostic environment. Do not silently download binaries at runtime.
+- Use an explicitly installed FFmpeg/ffprobe toolchain; record the exact runtime version in every extraction manifest. Do not silently download binaries at runtime. CI currently installs the Ubuntu runner's distribution package; pinning an exact package/build is a separate reproducibility requirement before release.
 - Invoke processes with argument arrays (never a shell command string); impose a wall-clock timeout and bounded stdout/stderr.
 - Accept only a regular local file. Reject symlinks, missing files, unsupported containers/codecs, and files over a conservative byte cap.
 - Probe metadata before decoding. Require exactly one selected video stream, finite positive duration, and a hard duration cap.
@@ -20,7 +20,7 @@ Replace synthetic sampled-frame fixtures with a deterministic, offline extractio
 
 ## Evidence boundary
 
-The extractor implementation is not yet release-verified. Once a real decoder smoke test passes, it can establish only that local frame bytes were decoded from a particular input using a recorded toolchain and that their digests match. It does **not** prove:
+The extractor implementation remains release-unverified until the real decoder smoke test below passes in CI. A passing smoke test can establish only that local frame bytes were decoded from a particular input using the recorded toolchain and that their digests match. It does **not** prove:
 - that LUNA or LEO is the person depicted;
 - that a face/landmark detector is accurate;
 - that motion is natural or identity is stable;
@@ -32,8 +32,8 @@ The existing temporal and geometry validators consume provider-reported structur
 ## Test strategy
 
 1. Unit-test timestamp planning, limits, manifest validation, digest mismatch, malformed probe metadata, and failure handling with deterministic fixtures.
-2. Add a tiny public-domain or generated synthetic video fixture to CI only after licensing and repository-size review. Never use private LUNA/LEO reference images as CI fixtures.
-3. Run a real FFmpeg smoke test in CI against that fixture; assert frame count, monotonic decoder timestamps, dimensions, MIME type, and SHA-256 recomputation.
+2. Generate a tiny synthetic test-pattern MP4 inside the CI runner; do not commit a video fixture and never use private LUNA/LEO reference images.
+3. Run a real FFmpeg smoke test in CI; assert frame count, monotonic decoder timestamps, dimensions, MIME type, input/frame SHA-256 recomputation, and manifest validation.
 4. Keep mock-only tests clearly labelled as contract tests. A mocked process runner is not evidence that FFmpeg successfully decoded media.
 5. Keep all existing generation locks and provider-transfer gates unchanged.
 
