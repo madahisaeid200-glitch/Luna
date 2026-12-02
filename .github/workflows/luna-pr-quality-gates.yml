@@ -432,17 +432,50 @@ jobs:
                 let payload;
                 try { payload = JSON.parse(Buffer.from(match[1], 'base64').toString('utf8')); }
                 catch { continue; }
-                const row = (payload.rows || []).find(item =>
-                  item && item.commit_hash === expectedSha && item.status === 'Deployed');
-                if (!row || !Array.isArray(row.deployment_urls)) continue;
-                const candidate = row.deployment_urls.find(value => {
-                  try {
-                    const parsed = new URL(value);
-                    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.workers.dev');
-                  } catch { return false; }
-                });
-                if (candidate) {
-                  console.log('Resolved Cloudflare Preview deployment for exact PR head:', expectedSha);
+                const deployedRows = (payload.rows || [])
+                  .filter(item => item && item.status === 'Deployed' && Array.isArray(item.deployment_urls))
+                  .sort((a, b) => Date.parse(b.modified_at || 0) - Date.parse(a.modified_at || 0));
+                for (const row of deployedRows) {
+                  const candidate = row.deployment_urls.find(value => {
+                    try {
+                      const parsed = new URL(value);
+                      return parsed.protocol === 'https:' && parsed.hostname.endsWith('.workers.dev');
+                    } catch { return false; }
+                  });
+                  if (!candidate) continue;
+
+                  if (row.commit_hash !== expectedSha) {
+                    // A PR may change only CI/docs after the last Worker deployment.
+                    // Reuse that Preview URL only when GitHub confirms every Worker runtime input is unchanged.
+                    const compareResponse = await fetch(
+                      `https://api.github.com/repos/${repo}/compare/${row.commit_hash}...${expectedSha}`,
+                      {
+                        headers: {
+                          Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                          Accept: 'application/vnd.github+json',
+                          'X-GitHub-Api-Version': '2022-11-28'
+                        },
+                        signal: AbortSignal.timeout(15000)
+                      }
+                    );
+                    if (!compareResponse.ok) continue;
+                    const comparison = await compareResponse.json();
+                    if (!['ahead', 'identical'].includes(comparison.status) || !Array.isArray(comparison.files)) continue;
+                    const runtimeInputsChanged = comparison.files.some(file =>
+                      file.filename === 'worker.js' ||
+                      file.filename === 'wrangler.toml' ||
+                      file.filename === 'package.json' ||
+                      file.filename === 'package-lock.json' ||
+                      /^(src|workers|durable-objects|bindings)\\//.test(file.filename)
+                    );
+                    if (runtimeInputsChanged) continue;
+                    console.log(
+                      'Using deployed Preview Worker from', row.commit_hash,
+                      'because GitHub confirms no Worker runtime inputs changed through', expectedSha
+                    );
+                  } else {
+                    console.log('Resolved Cloudflare Preview deployment for exact PR head:', expectedSha);
+                  }
                   return candidate;
                 }
               }
