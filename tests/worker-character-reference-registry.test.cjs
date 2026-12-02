@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');
+const vm = require('node:vm');\nconst { webcrypto } = require('node:crypto');
 
 const source = fs.readFileSync('worker.js', 'utf8');
 const sandbox = {
   module: { exports: {} },
-  TextEncoder,
+  TextEncoder,\n  crypto: webcrypto,
   Response,
   AbortSignal,
   URL,
@@ -40,7 +40,7 @@ const baseRegistry = {
   }]
 };
 
-async function invoke(registry, body, configured = true) {
+async function invoke(registry, body, configured = true, assetConfigured = true) {
   const request = {
     method: 'POST',
     headers: { get(name) {
@@ -48,12 +48,12 @@ async function invoke(registry, body, configured = true) {
         : name === 'Authorization' ? 'Bearer test-token'
         : name === 'Content-Type' ? 'application/json' : null;
     }},
-    json: async () => body
+    json: async () => testBody
   };
   const env = {
     LUNA_ACCESS_TOKEN: 'test-token',
     ...(configured ? { LUNA_CHARACTER_REFERENCE_REGISTRY: {
-      get: async key => { assert.equal(key, 'registry:v1'); return registry; }
+      get: async key => { assert.equal(key, 'registry:v1'); return testRegistry; }
     }} : {})
   };
   const response = await worker.fetch(request, env);
@@ -89,10 +89,10 @@ const metadata = {
   result = await invoke(baseRegistry, metadata);
   assert.equal(result.status, 423);
   assert.equal(result.body.code, 'GENERATION_BUDGET_AUTHORIZATION_REQUIRED');
-  assert.equal(result.body.referenceVerified, true);
+  assert.equal(result.body.referenceVerified, true);\n  assert.equal(result.body.assetVerified, true);
   assert.equal(result.body.generationStarted, false);
 
-  const mismatched = { ...metadata, referenceSha256: 'b'.repeat(64) };
+  result = await invoke(baseRegistry, metadata, true, false);\n  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED');\n\n  const mismatched = { ...metadata, referenceSha256: 'b'.repeat(64) };
   result = await invoke(baseRegistry, mismatched);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_NOT_APPROVED_OR_MISMATCHED');
 
@@ -121,7 +121,7 @@ const metadata = {
     assert.equal(result.body.generationStarted, false);
   }
 
-  console.log('Worker server-side registry lookup: all runtime assertions passed.');
+  console.log('Worker server-side registry and private R2 byte verification: all runtime assertions passed.');
   console.log('No provider/network calls; even verified references remain budget-locked.');
 })().catch(error => {
   console.error(error);
