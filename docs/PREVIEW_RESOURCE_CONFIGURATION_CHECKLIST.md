@@ -98,7 +98,7 @@ The current Worker contract is PNG-only and checks the exact object key, object 
 
 1. Confirm the main Worker Cloudflare bot comment reports a Preview URL and immutable deployment record for the exact PR head SHA.
 2. Run the exact-head main Worker GET health and invalid-token POST smoke. Expected POST: 401 when the Preview secret is configured; 503 only while it is absent.
-3. Create/update the isolated budget-admin branch Preview with `npx wrangler preview --config wrangler.preview.toml --name <isolated-preview-name>`; record and verify its own Preview URL, immutable deployment URL, and commit.
+3. Create/update the isolated budget-admin branch Preview with the explicitly pinned supported CLI: `npx --yes wrangler@4.135.0 preview --config wrangler.preview.toml --name <isolated-preview-name> --json`; authenticate Wrangler through the operator's local Cloudflare login or a narrowly scoped CI token (never paste credentials into chat or commit them). Record and verify its own Preview URL, immutable deployment URL, and commit. Use `preview`, never `deploy`, for this step.
 4. Confirm real Cloudflare Access identity and allowlist denial/acceptance against the isolated admin hostname. Do not expose identity tokens or email lists in logs.
 5. Confirm admin provision/revoke calls reach only the isolated Preview Durable Object and return `generationStarted: false`.
 6. After a dedicated R2 bucket is provisioned, verify a disposable PNG object against the real isolated Preview R2 binding.
@@ -128,7 +128,15 @@ The admin Worker uses `env.GENERATION_BUDGETS`, not `ctx.exports`. Cloudflare's 
 
 - Added the explicit Preview binding to `wrangler.preview.toml`.
 - Added a static regression assertion that the Preview binding exists and names the exact class.
-- Create the isolated environment with `wrangler preview --config wrangler.preview.toml`, not `wrangler deploy`. Cloudflare automatically provisions a separate SQLite Durable Object namespace/storage for each Preview.
+- Create the isolated environment with `npx --yes wrangler@4.135.0 preview --config wrangler.preview.toml --name <isolated-preview-name> --json`, not `wrangler deploy`. This pins the minimum supported Preview CLI and returns machine-readable deployment information. Cloudflare automatically provisions a separate SQLite Durable Object namespace/storage for each Preview.
 - CI dry-run of `wrangler deploy --dry-run` remains only a packaging/config check; it does not create a Preview or prove its Preview namespace exists.
 
 Official references: [Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/) · [Preview resource isolation](https://developers.cloudflare.com/workers/previews/resources/) · [Wrangler Preview command](https://developers.cloudflare.com/workers/wrangler/commands/workers/).
+
+
+## Latest CI verification — 2026-12-02
+
+- Current PR head at review: `a971bc2c6b85d52dd58b3d1f7614e130cf8dab32`.
+- Quality gates run [#46890320272](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890320272): SUCCESS (exact PR Preview read-only health/auth, Production read-only health/auth, static/QA, and secret-name audit).
+- Preview isolation run [#46890320470](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890320470): SUCCESS. Logs confirm the Durable Object config, Preview entrypoint routing, Access/admin HTTP guards, atomic budget state, provisioning adapter, and generation lock tests passed. The generation-lock test recorded Workers AI calls = 0 and outbound provider calls = 0.
+- These CI results are deterministic tests and read-only health checks. They do **not** mean the separate `luna-preview-budget-isolated` Worker Preview, its Access application, secrets, registry/policy, or R2 bucket have been provisioned. No live budget has been issued and no media generation has run.
