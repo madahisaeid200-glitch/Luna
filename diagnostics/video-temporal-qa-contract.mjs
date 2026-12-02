@@ -103,6 +103,7 @@ export function validateVideoTemporalQaEvidence({
     model: evidence.model,
     videoSha256,
     sampledFrameCount: sampledFrames.length,
+    sampledFrameManifest: sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
     identityVerified: false,
     humanReviewRequired: true,
     interpretation: "Provider-reported temporal evidence only; not biometric identity proof or human approval.",
