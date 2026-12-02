@@ -79,7 +79,7 @@ No reference is approved and no image/video generation is authorized by this doc
 
 - separate LUNA and LEO assessments with distinct detected subject IDs;
 - exact candidate and anchor digests bound to the same proposed-scene digest;
-- explicit PASS, visible/assessable face, and confidence/match scores at or above configured thresholds (default 0.90);
+- explicit PASS, visible/assessable face, and confidence/match scores at or above a hard minimum of 0.90 (the caller may raise, but never lower, either threshold);
 - complete assessment provenance and no reported mismatch observations.
 
 Malformed, missing, uncertain, cross-bound, low-confidence, or contradictory evidence is rejected. A successful validation is only acceptance of model-reported QA evidence; it is not definitive identity proof and always returns `generationAuthorized: false`.
