@@ -99,6 +99,14 @@ const metadata = {
   }});
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH');
 
+  const sameSizeTamper = new TextEncoder().encode('LUNA private reference tamper');
+  assert.equal(sameSizeTamper.byteLength, bytes.byteLength);
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: bytes.byteLength, customMetadata: { sha256: digest },
+    arrayBuffer: async () => sameSizeTamper.buffer.slice(sameSizeTamper.byteOffset, sameSizeTamper.byteOffset + sameSizeTamper.byteLength)
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_HASH_MISMATCH');
+
   result = await invoke(baseRegistry, { ...metadata, referenceSha256: 'b'.repeat(64) });
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_NOT_APPROVED_OR_MISMATCHED');
 
