@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - name: Parse Worker JavaScript
         run: node --check worker.js
+      - name: Guard read-only Worker smoke against generation routes
+        run: node tests/readonly-worker-smoke-workflow.test.cjs
       - name: Validate offline character reference registry (no network or quota)
         run: node tests/character-reference-registry.test.cjs
       - name: Test fail-closed character reference preflight (no network or quota)
