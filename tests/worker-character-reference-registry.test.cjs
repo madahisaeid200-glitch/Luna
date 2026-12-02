@@ -99,7 +99,7 @@ const metadata = {
   }});
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH');
 
-  const sameSizeTamper = new TextEncoder().encode('LUNA private reference tamper');
+  const sameSizeTamper = new TextEncoder().encode('LUNA private reference tamper!');
   assert.equal(sameSizeTamper.byteLength, bytes.byteLength);
   result = await invoke(baseRegistry, metadata, { assetOverride: {
     size: bytes.byteLength, customMetadata: { sha256: digest },
