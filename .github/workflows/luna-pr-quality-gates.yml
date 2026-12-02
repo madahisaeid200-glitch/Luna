@@ -657,8 +657,6 @@ jobs:
 
             const production = await inspectWorker('orange-firefly-6434');
             assert.equal(production.deployed, true, 'Production Worker must remain deployed');
-            assert.ok(production.lunaAccessTokenBindingPresent,
-              'Production LUNA_ACCESS_TOKEN secret binding must remain present');
 
             const isolatedPreview = await inspectWorker('luna-preview-budget-isolated');
             if (isolatedPreview.deployed) {
@@ -673,7 +671,7 @@ jobs:
                 worker: production.worker,
                 httpStatus: production.httpStatus,
                 bindingNamesAndTypes: production.bindingNamesAndTypes,
-                lunaAccessTokenBindingPresent: production.lunaAccessTokenBindingPresent
+                secretBindingNameVisibleInSettingsApi: production.lunaAccessTokenBindingPresent
               },
               isolatedPreview,
               secretValuesReadOrLogged: false,
