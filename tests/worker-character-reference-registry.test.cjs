@@ -36,7 +36,7 @@ const baseRegistry = {
 };
 
 async function invoke(registry, body, options = {}) {
-  const { registryConfigured = true, assetConfigured = true, assetOverride = null } = options;
+  const { registryConfigured = true, assetConfigured = true, assetOverride = null, assetReadFails = false, assetMissing = false } = options;
   const request = {
     method: 'POST',
     headers: { get(name) {
@@ -57,7 +57,11 @@ async function invoke(registry, body, options = {}) {
       get: async key => { assert.equal(key, 'registry:v1'); return registry; }
     }} : {}),
     ...(assetConfigured ? { LUNA_REFERENCE_ASSETS: {
-      get: async key => { assert.equal(key, assetKey); return asset; }
+      get: async key => {
+        assert.equal(key, assetKey);
+        if (assetReadFails) throw new Error('Simulated private R2 read failure');
+        return assetMissing ? null : asset;
+      }
     }} : {})
   };
   const response = await worker.fetch(request, env);
@@ -92,6 +96,38 @@ const metadata = {
 
   result = await invoke(baseRegistry, metadata, { assetConfigured: false });
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED');
+
+  result = await invoke(baseRegistry, metadata, { assetReadFails: true });
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_READ_FAILED');
+
+  result = await invoke(baseRegistry, metadata, { assetMissing: true });
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_NOT_FOUND');
+
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: 0, customMetadata: { sha256: digest }, arrayBuffer: async () => bytes.buffer
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_METADATA_INVALID');
+
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: 20 * 1024 * 1024 + 1, customMetadata: { sha256: digest }, arrayBuffer: async () => bytes.buffer
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_METADATA_INVALID');
+
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: bytes.byteLength, customMetadata: { sha256: '0'.repeat(64) }, arrayBuffer: async () => bytes.buffer
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_METADATA_INVALID');
+
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: bytes.byteLength, customMetadata: { sha256: digest },
+    arrayBuffer: async () => { throw new Error('Simulated body read failure'); }
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_HASH_FAILED');
+
+  const wrongLocator = structuredClone(baseRegistry);
+  wrongLocator.candidates[0].asset_key = `characters/LUNA/LUNA-TEST-001/${digest}.jpg`;
+  result = await invoke(wrongLocator, metadata);
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_LOCATOR_MISMATCH');
 
   result = await invoke(baseRegistry, metadata, { assetOverride: {
     size: bytes.byteLength, customMetadata: { sha256: digest },
