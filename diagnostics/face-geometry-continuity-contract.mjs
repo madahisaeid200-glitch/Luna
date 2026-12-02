@@ -1,3 +1,4 @@
+import { digestSampledFrameManifest } from "./video-frame-manifest.mjs";
 const SHA256 = /^[a-f0-9]{64}$/i;
 const CHARACTERS = ["LUNA", "LEO"];
 const GEOMETRY_KEYS = [
