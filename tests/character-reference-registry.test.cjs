@@ -11,13 +11,24 @@ const example = JSON.parse(fs.readFileSync(
 const valid = validateCharacterReferenceRegistry(example);
 assert.equal(valid.ok, true, valid.code);
 assert.equal(valid.code, 'REGISTRY_VALID_GENERATION_NOT_AUTHORIZED');
-assert.equal(valid.candidateCount, 5);
+assert.equal(valid.candidateCount, 6);
 assert.equal(valid.approvalCount, 0);
 assert.equal(valid.lineageCount, 0);
-assert.ok(example.candidates.every(x => x.character_id === 'LUNA'));
-assert.ok(example.candidates.every(x => x.status !== 'APPROVED'));
-assert.equal(example.candidates.find(x => x.candidate_id === 'LUNA-CAND-20261130-002').sha256,
+
+const luna002 = example.candidates.find(x => x.candidate_id === 'LUNA-CAND-20261130-002');
+assert.equal(luna002.character_id, 'LUNA');
+assert.equal(luna002.status, 'EXPERIMENTAL');
+assert.equal(luna002.sha256,
   '4cd20bb6ba5d0ffc0ef51348ef11a3ec38cbf697faec079a46000b0a23ac134d');
+
+const leo003 = example.candidates.find(x => x.candidate_id === 'LEO-CAND-ARCH-003');
+assert.equal(leo003.character_id, 'LEO');
+assert.equal(leo003.status, 'EXPERIMENTAL');
+assert.equal(leo003.sha256,
+  '54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf');
+assert.equal(leo003.approval_record_id, null);
+assert.equal(leo003.source_lineage_id, null);
+assert.ok(example.candidates.every(x => x.status !== 'APPROVED'));
 
 function expectFailure(mutator, code) {
   const candidate = structuredClone(example);
@@ -44,5 +55,5 @@ expectFailure(x => {
   });
 }, 'REVOKED_APPROVAL_MISSING_REVOCATION_TIME');
 
-console.log('LUNA reference registry schema: all assertions passed.');
-console.log('All known candidates remain non-approved; no LEO record; no generation authority.');
+console.log('LUNA/LEO reference registry schema: all assertions passed.');
+console.log('Both selected baselines remain EXPERIMENTAL; no approvals, no lineage, no generation authority.');
