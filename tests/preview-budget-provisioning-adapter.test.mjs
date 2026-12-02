@@ -94,6 +94,36 @@ const identity = await resolvePreviewAdminIdentity({
 }, ["owner@example.com"]);
 assert.equal(identity.ok, true);
 
+const noIdentityMethod = await resolvePreviewAdminIdentity({}, ["owner@example.com"]);
+assert.equal(noIdentityMethod.ok, false);
+assert.equal(noIdentityMethod.code, "CLOUDFLARE_ACCESS_CONTEXT_REQUIRED");
+
+const identityLookupFailure = await resolvePreviewAdminIdentity({
+  getIdentity: async () => { throw new Error("simulated Access identity failure"); }
+}, ["owner@example.com"]);
+assert.equal(identityLookupFailure.ok, false);
+assert.equal(identityLookupFailure.code, "CLOUDFLARE_ACCESS_IDENTITY_UNAVAILABLE");
+
+for (const malformedIdentity of [null, [], {}, { email: "not-an-email" }, { email: "owner@example.com\\nattacker@example.com" }]) {
+  const result = await resolvePreviewAdminIdentity({
+    getIdentity: async () => malformedIdentity
+  }, ["owner@example.com"]);
+  assert.equal(result.ok, false, "malformed Access identity must fail closed");
+  assert.equal(result.code, "CLOUDFLARE_ACCESS_IDENTITY_INVALID");
+}
+
+for (const malformedAllowlist of [undefined, [], [" "], ["owner@example.com", "not-an-email"]]) {
+  const result = await resolvePreviewAdminIdentity({
+    getIdentity: async () => ({ email: "owner@example.com" })
+  }, malformedAllowlist);
+  assert.equal(result.ok, false, "missing or malformed allowlist must fail closed");
+  assert.equal(result.code, "PREVIEW_ADMIN_ALLOWLIST_NOT_CONFIGURED");
+}
+
+assert.equal(identity.principal.actor, "owner@example.com");
+assert.equal(identity.principal.authentication, "cloudflare-access");
+assert.equal(Object.isFrozen(identity.principal), true, "resolved principal must be immutable");
+
 const proposal = prepareBudgetProvision(input, registry, policy, {
   now, actor: identity.principal.actor,
   existingBudgetIds: [], existingRequestIds: []
