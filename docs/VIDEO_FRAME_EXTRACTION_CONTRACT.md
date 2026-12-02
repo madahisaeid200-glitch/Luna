@@ -1,6 +1,6 @@
 # LUNA/LEO offline video frame extraction contract
 
-**Status:** specification only. No decoder, frame extraction, vision provider, or media upload is implemented by this document.
+**Status:** an offline FFmpeg extractor module now exists, but it has not yet passed a real decoder smoke test. No vision provider or media upload is implemented.
 
 ## Goal
 
@@ -20,7 +20,7 @@ Replace synthetic sampled-frame fixtures with a deterministic, offline extractio
 
 ## Evidence boundary
 
-The extractor proves only that local frame bytes were decoded from a particular input using a recorded toolchain and that their digests match. It does **not** prove:
+The extractor implementation is not yet release-verified. Once a real decoder smoke test passes, it can establish only that local frame bytes were decoded from a particular input using a recorded toolchain and that their digests match. It does **not** prove:
 - that LUNA or LEO is the person depicted;
 - that a face/landmark detector is accurate;
 - that motion is natural or identity is stable;
