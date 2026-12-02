@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: ["main"]
   push:
-    branches: ["fix/episode-voice-sync-and-visual-qa"]
+    branches: ["fix/episode-voice-sync-and-visual-qa", "docs/luna-leo-candidate-review-2026-11-30"]
 
 permissions:
   contents: read
