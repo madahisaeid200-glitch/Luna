@@ -5,7 +5,7 @@ Scope: Preview only. This document records the implementation and the remaining 
 
 ## Current Worker implementation
 
-The Worker now validates the server-side registry, exact candidate/approval/revocation/lineage records, and then retrieves the private R2 object through `env.LUNA_REFERENCE_ASSETS.get(key)`. It verifies object size (1 byte–20 MiB), `customMetadata.sha256`, reads the bytes, and independently recomputes SHA-256 using Web Crypto.
+The Worker now validates the server-side registry, exact candidate/approval/revocation/lineage records, and then retrieves the private R2 object through `env.LUNA_REFERENCE_ASSETS.get(key)`. It verifies object size (1 byte–20 MiB), `customMetadata.sha256`, checks the eight-byte PNG signature, reads the bytes, and independently recomputes SHA-256 using Web Crypto.
 
 The current implementation intentionally supports **PNG assets only**. The key is derived server-side as:
 
@@ -52,7 +52,7 @@ The Worker rejects the asset unless all of the following hold:
 2. The locator exactly matches the server-derived character ID, candidate ID, and 64-character lowercase SHA-256 digest; no caller-supplied arbitrary path is accepted.
 3. The object exists and has a non-zero size no greater than 20 MiB.
 4. `customMetadata.sha256` equals the registry digest.
-5. The Worker reads the object bytes and independently computes SHA-256 with Web Crypto; the computed digest equals the registry digest.
+5. The Worker verifies the PNG file signature, reads the object bytes, and independently computes SHA-256 with Web Crypto; the computed digest equals the registry digest.
 6. Any missing binding, missing object, metadata mismatch, invalid size, read error, unavailable crypto, or digest mismatch returns a distinct fail-closed error.
 7. A successful byte verification is only a reference-integrity result. It does not authorize image/video generation, consume a budget, or call a provider.
 
@@ -62,7 +62,7 @@ The Worker rejects the asset unless all of the following hold:
 - Add the `LUNA_REFERENCE_ASSETS` binding to the Preview environment only, using the exact confirmed bucket name.
 - Use a disposable PNG test object with a known digest and matching custom metadata.
 - Verify the exact object key and digest succeed against the actual Preview binding.
-- Verify missing bucket binding, missing object, wrong metadata, tampered bytes, unsupported extension, path mismatch, zero-byte object, and object larger than 20 MiB all fail closed.
+- Verify missing bucket binding, missing object, wrong metadata, non-PNG bytes (even under a `.png` key), tampered bytes, unsupported extension, path mismatch, zero-byte object, and object larger than 20 MiB all fail closed.
 - Verify image, source-linked edit, and image-to-video requests still return HTTP 423 and invoke no AI binding or external provider.
 - Verify Production configuration and resources are unchanged.
 
