@@ -7,7 +7,7 @@ const source = fs.readFileSync('worker.js', 'utf8');
 const sandbox = {
   module: { exports: {} }, TextEncoder, crypto: webcrypto,
   Response, AbortSignal, URL, URLSearchParams, FormData, Blob,
-  Uint8Array, atob: global.atob,
+  Uint8Array, ArrayBuffer, atob: global.atob,
   fetch: async () => { throw new Error('Provider/network call must not occur in registry-gate tests'); }
 };
 vm.runInNewContext(source.replace('export default {', 'module.exports = {'), sandbox);
