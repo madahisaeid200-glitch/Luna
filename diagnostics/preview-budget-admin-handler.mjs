@@ -28,6 +28,42 @@ function parseJsonSetting(value) {
   }
 }
 
+function normalizeBudgetRpcResult(value, expected) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      typeof value.ok !== "boolean" ||
+      typeof value.code !== "string" || !value.code.trim() ||
+      value.generationStarted !== false) return null;
+
+  if (value.ok) {
+    if (value.code !== expected.successCode ||
+        value.budget_id !== expected.budgetId ||
+        value.revision !== expected.revision) return null;
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        code: value.code,
+        budget_id: value.budget_id,
+        revision: value.revision,
+        generationStarted: false,
+        retryable: false
+      }
+    };
+  }
+
+  const status = value.httpStatus === undefined ? 409 : value.httpStatus;
+  if (![400, 404, 409, 503].includes(status) || value.retryable !== false) return null;
+  return {
+    status,
+    body: {
+      ok: false,
+      code: value.code,
+      generationStarted: false,
+      retryable: false
+    }
+  };
+}
+
 async function readJsonBody(request) {
   const contentType = request.headers.get("content-type") || "";
   if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
@@ -170,10 +206,15 @@ export async function handlePreviewBudgetAdmin(request, env, ctx) {
     } catch {
       return reply({ ok: false, code: "PREVIEW_BUDGET_PROVISION_RPC_FAILED", generationStarted: false }, 503);
     }
-    if (!persisted || typeof persisted !== "object") {
+    const normalized = normalizeBudgetRpcResult(persisted, {
+      successCode: "BUDGET_PROVISIONED_GENERATION_NOT_STARTED",
+      budgetId: proposal.record.budget_id,
+      revision: proposal.record.revision
+    });
+    if (!normalized) {
       return reply({ ok: false, code: "PREVIEW_BUDGET_PROVISION_RPC_INVALID_RESPONSE", generationStarted: false }, 503);
     }
-    return reply(persisted, persisted.httpStatus || (persisted.ok ? 200 : 409));
+    return reply(normalized.body, normalized.status);
   }
 
   const allowedKeys = new Set(["budget_id", "expected_revision", "reason"]);
@@ -197,8 +238,13 @@ export async function handlePreviewBudgetAdmin(request, env, ctx) {
   } catch {
     return reply({ ok: false, code: "PREVIEW_BUDGET_REVOKE_RPC_FAILED", generationStarted: false }, 503);
   }
-  if (!revoked || typeof revoked !== "object") {
+  const normalized = normalizeBudgetRpcResult(revoked, {
+    successCode: "BUDGET_REVOKED_GENERATION_NOT_STARTED",
+    budgetId: input.budget_id,
+    revision: input.expected_revision + 1
+  });
+  if (!normalized) {
     return reply({ ok: false, code: "PREVIEW_BUDGET_REVOKE_RPC_INVALID_RESPONSE", generationStarted: false }, 503);
   }
-  return reply(revoked, revoked.httpStatus || (revoked.ok ? 200 : 409));
+  return reply(normalized.body, normalized.status);
 }
