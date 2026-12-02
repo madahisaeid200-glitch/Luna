@@ -49,3 +49,21 @@ These checks validate provider-reported evidence structure and provenance.
 They do not establish that the provider's visual judgments are correct. A
 human must inspect the media and approve it separately. The current pipeline
 has no live vision provider or production generation authorization path.
+
+
+## Server trust boundary
+
+The authenticated Worker exposes `mode: "episode_qa"`, which reads only an
+episode identifier and returns a fail-closed `REVIEW` response while no
+trusted server-side provider is configured. Client-supplied scene assessments,
+video assessments, scores, `accepted`, `identityVerified`, and generation
+flags are ignored. The route makes no provider or generation calls.
+
+The offline aggregator above remains a contract validator for trusted
+server-owned evidence only. It must not be called with browser-submitted
+assessment objects in production. A future provider integration must fetch
+media from a server-controlled asset registry, verify its provenance, execute
+the visual/video validators inside the Worker or a trusted server service,
+and then pass only those internally produced results to the aggregator.
+Until that exists, the Worker gate always returns `REVIEW`; no PASS is
+possible through this endpoint.
