@@ -91,6 +91,18 @@ test("rejects digest, score and evidence-state inconsistencies", () => {
   assert.equal(buildEpisodeQaReport(unsafe).code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
 });
 
+test("binds temporal and geometry reports to the exact sampled-frame manifest", () => {
+  const wrongTemporal = input();
+  wrongTemporal.video.temporalAssessment.sampledFrameManifest = [
+    { index: 0, timestampMs: 0, sha256: hash(1) },
+    { index: 99, timestampMs: 500, sha256: hash(99) }
+  ];
+  assert.equal(buildEpisodeQaReport(wrongTemporal).code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+  const wrongGeometry = input();
+  wrongGeometry.video.geometryAssessment.sampledFrameManifest = [];
+  assert.equal(buildEpisodeQaReport(wrongGeometry).code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+});
+
 test("missing video evidence requires review and malformed video manifest rejects", () => {
   const missing = input();
   missing.video.geometryAssessment = null;
