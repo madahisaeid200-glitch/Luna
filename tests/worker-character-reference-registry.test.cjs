@@ -164,6 +164,28 @@ const metadata = {
   result = await invoke(brokenLineage, metadata);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_LINEAGE_INVALID');
 
+  const missingParentLineage = structuredClone(baseRegistry);
+  missingParentLineage.lineage[0] = {
+    lineage_id: 'LINEAGE-001', character_id: 'LUNA',
+    candidate_id: 'LUNA-TEST-001', operation: 'source_linked_edit',
+    parent_sha256: 'a'.repeat(64)
+  };
+  result = await invoke(missingParentLineage, metadata);
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_LINEAGE_PARENT_INVALID');
+
+  const mismatchedParentLineage = structuredClone(baseRegistry);
+  mismatchedParentLineage.candidates.push({
+    character_id: 'LEO', candidate_id: 'OTHER-CHARACTER-PARENT',
+    sha256: 'a'.repeat(64), status: 'EXPERIMENTAL'
+  });
+  mismatchedParentLineage.lineage[0] = {
+    lineage_id: 'LINEAGE-001', character_id: 'LUNA',
+    candidate_id: 'LUNA-TEST-001', operation: 'source_linked_edit',
+    parent_candidate_id: 'OTHER-CHARACTER-PARENT', parent_sha256: 'a'.repeat(64)
+  };
+  result = await invoke(mismatchedParentLineage, metadata);
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_LINEAGE_PARENT_INVALID');
+
   const duplicate = structuredClone(baseRegistry);
   duplicate.candidates.push({ ...duplicate.candidates[0] });
   result = await invoke(duplicate, metadata);
