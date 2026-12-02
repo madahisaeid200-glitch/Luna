@@ -109,7 +109,7 @@ assert.equal(result.code, "ASSESSMENT_ID_MISMATCH");
 input = fixture();
 input.characters.LEO.confidence = 1.01;
 result = validateFirstSceneIdentityAssessment(input);
-assert.equal(result.code, "IDENTITY_CONFIDENCE_BELOW_THRESHOLD");
+assert.equal(result.code, "IDENTITY_CONFIDENCE_INVALID");
 
 input = fixture();
 input.characters.LEO.anchorSha256 = lunaAnchor;
