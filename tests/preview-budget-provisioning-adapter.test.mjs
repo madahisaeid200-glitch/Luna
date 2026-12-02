@@ -57,6 +57,10 @@ const registry = {
     character_id: "LEO", candidate_id: input.candidate_id, sha256: digest,
     status: "APPROVED", approval_record_id: input.approval_record_id,
     source_lineage_id: input.source_lineage_id
+  }, {
+    character_id: "LEO", candidate_id: "LEO-SOURCE-INTEGRATION",
+    sha256: "a".repeat(64), status: "EXPERIMENTAL",
+    approval_record_id: null, source_lineage_id: null
   }],
   approvals: [{
     approval_record_id: input.approval_record_id, status: "APPROVED",
@@ -66,6 +70,7 @@ const registry = {
   lineage: [{
     lineage_id: input.source_lineage_id, character_id: "LEO",
     candidate_id: input.candidate_id, operation: "source_linked_edit",
+    parent_candidate_id: "LEO-SOURCE-INTEGRATION",
     parent_sha256: "a".repeat(64)
   }]
 };
