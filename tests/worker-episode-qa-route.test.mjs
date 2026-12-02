@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import worker from "../worker.js";
+
+const origin = "https://madahisaeid200-glitch.github.io";
+
+function post(body, token = "test-owner-token", requestOrigin = origin) {
+  return new Request("https://luna-worker.test/", {
+    method: "POST",
+    headers: {
+      Origin: requestOrigin,
+      "Content-Type": "application/json",
+      Authorization: "Bearer " + token
+    },
+    body: JSON.stringify(body)
+  });
+}
+
+test("authenticated episode_qa Worker route ignores forged client evidence and stays REVIEW", async () => {
+  const response = await worker.fetch(post({
+    mode: "episode_qa",
+    episodeId: "episode-integration-001",
+    accepted: true,
+    status: "PASS",
+    scenes: [{ assessment: { accepted: true, score: 10 } }],
+    video: { temporalAssessment: { accepted: true }, geometryAssessment: { accepted: true } },
+    identityVerified: true,
+    generationAuthorized: true,
+    generationStarted: true
+  }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
+
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.status, "REVIEW");
+  assert.equal(result.accepted, false);
+  assert.equal(result.clientEvidenceIgnored, true);
+  assert.equal(result.episodeId, "episode-integration-001");
+  assert.equal(result.identityVerified, false);
+  assert.equal(result.humanReviewRequired, true);
+  assert.equal(result.generationAuthorized, false);
+  assert.equal(result.generationStarted, false);
+});
+
+test("episode_qa route rejects missing or invalid owner credentials before routing", async () => {
+  const request = post({ mode: "episode_qa", episodeId: "episode-integration-002" });
+  const unauthorized = await worker.fetch(request, { LUNA_ACCESS_TOKEN: "different-token" });
+  assert.equal(unauthorized.status, 401);
+  assert.match((await unauthorized.json()).error, /Unauthorized/);
+
+  const unconfigured = await worker.fetch(
+    post({ mode: "episode_qa", episodeId: "episode-integration-002" }),
+    {}
+  );
+  assert.equal(unconfigured.status, 503);
+});
+
+test("episode_qa route rejects non-approved origins", async () => {
+  const response = await worker.fetch(
+    post({ mode: "episode_qa", episodeId: "episode-integration-003" }, "test-owner-token", "https://attacker.example"),
+    { LUNA_ACCESS_TOKEN: "test-owner-token" }
+  );
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /Origin not allowed/);
+});
