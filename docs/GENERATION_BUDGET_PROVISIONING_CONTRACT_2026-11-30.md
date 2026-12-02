@@ -1,10 +1,10 @@
 # LUNA one-shot generation budget provisioning and revocation contract
 
-Status: partially implemented and mock-tested; not wired to a live Worker admin caller, not deployed, and not validated against a live Cloudflare namespace.
+Status: Preview-only admin routes and Durable Object RPC methods are implemented in this branch and mock-tested; no live Preview deployment or Cloudflare namespace has been configured or validated.
 
 ## Purpose and trust boundary
 
-The isolated `GenerationBudgetDO` exposes an HTTP `POST /claim` operation and internal RPC-only `provision(record, actor)` and `revoke(budgetId, expectedRevision, actor, reason)` methods. The administrative methods are implemented and covered by mock-storage tests, but no trusted live Worker caller invokes them. This document records the remaining administrative contract without adding public creation or revocation routes or granting generation permission.
+The isolated `GenerationBudgetDO` exposes an HTTP `POST /claim` operation and internal RPC-only `provision(record, actor)` and `revoke(budgetId, expectedRevision, actor, reason)` methods. The dedicated `worker.preview.js` entrypoint invokes the administrative RPC methods only after same-invocation Cloudflare Access identity and allowlist checks. This branch code is not deployed; no public creation or revocation route exists and no generation permission is granted.
 
 A budget record is a narrowly scoped, single-use authorization envelope. It is not a general account balance, provider credential, or permission to generate on its own. A successful atomic claim still returns `generationStarted: false`; a separate explicit generation authorization and provider invocation gate remain mandatory.
 
@@ -51,8 +51,8 @@ A budget record is a narrowly scoped, single-use authorization envelope. It is n
 ## Current implementation status
 
 - The isolated Durable Object exposes only `POST /claim` over HTTP; internal RPC-only `provision(record, actor)` and `revoke(budgetId, expectedRevision, actor, reason)` methods are implemented, with no public creation or revocation routes.
-- No trusted live provisioning caller/tool, Cloudflare Access application, Preview namespace deployment, or live Cloudflare concurrency test exists. A dedicated Preview Wrangler config and SQLite migration are present in the branch but have not been deployed.
-- The Worker is not wired to this Durable Object.
+- The Preview-only caller exists in `worker.preview.js` and `diagnostics/preview-budget-admin-handler.mjs`, but no Cloudflare Access application, Preview namespace deployment, or live Cloudflare concurrency test exists. A dedicated Preview Wrangler config and SQLite migration are present in the branch but have not been deployed.
+- The Preview admin routes are wired to the Durable Object RPC methods in branch code. The public Worker claim path and media-generation routes are not wired to claim or consume these budgets.
 - No provider request, media generation, Production change, or secret access is authorized by this design document.
 - A passing validator or consumed budget is not proof that generation has started or is permitted.
 
@@ -118,3 +118,11 @@ Official references:
 - Updated `GenerationBudgetDO` to import `DurableObject` from `cloudflare:workers` and call `super(ctx, env)`. The Preview admin handler's `stub.provision()` and `stub.revoke()` calls now target a class using the documented RPC base.
 - Added a Node-only test loader for the Cloudflare built-in module and an explicit prototype assertion. This makes the mock unit tests verify the inheritance contract; it does not emulate Cloudflare's real RPC transport or replace a live Preview test.
 - The existing mock-storage tests continue to verify transaction logic only. A live isolated Preview deployment is still required to validate the actual namespace, binding, migration, and RPC transport.
+
+
+## Cloudflare SQLite transaction and RPC runtime alignment — 2026-12-02
+
+- `GenerationBudgetDO` extends the official `DurableObject` base class from `cloudflare:workers`, so public methods `provision` and `revoke` are exposed as RPC methods on the namespace stub. Node tests use a test-only module loader shim; deployed Workers resolve the platform built-in.
+- Provision, claim, and revoke now use `ctx.storage.transaction(async () => ...)` with `ctx.storage.get/put` calls inside the callback. This follows the current SQLite-backed Durable Object guidance: the legacy `txn` object is obsolete for SQLite-backed classes and storage operations on `ctx.storage` are included in the transaction.
+- Offline mock tests were updated to model this documented callback/API shape. They remain simulations, not proof of Cloudflare's actual SQLite concurrency or rollback behavior.
+- Official references: [Durable Object RPC methods](https://developers.cloudflare.com/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/) and [SQLite-backed Durable Object transactions](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/).
