@@ -72,3 +72,16 @@ After scene 1 passes, later scenes must still be compared against both approved 
 8. Later scene matches scene 1 but drifts from either approved anchor: reject.
 
 No reference is approved and no image/video generation is authorized by this document.
+
+## Offline evidence-contract validator
+
+`diagnostics/first-scene-identity-assessment.mjs` validates the shape and binding of a future vision model's structured output. It does not load images or call a model. It requires:
+
+- separate LUNA and LEO assessments with distinct detected subject IDs;
+- exact candidate and anchor digests bound to the same proposed-scene digest;
+- explicit PASS, visible/assessable face, and confidence/match scores at or above configured thresholds (default 0.90);
+- complete assessment provenance and no reported mismatch observations.
+
+Malformed, missing, uncertain, cross-bound, low-confidence, or contradictory evidence is rejected. A successful validation is only acceptance of model-reported QA evidence; it is not definitive identity proof and always returns `generationAuthorized: false`.
+
+The offline test suite exercises these rejection cases. No image bytes, external vision service, AI binding, provider quota, or generation path is used. A real vision adapter remains disabled until the user explicitly approves the provider, data transfer, and bounded cost/free-tier conditions.
