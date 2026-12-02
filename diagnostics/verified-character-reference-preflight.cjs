@@ -66,6 +66,22 @@ async function verifyApprovedCharacterReference(request, registry, dependencies 
       !['original_capture', 'source_linked_edit'].includes(lineages[0].operation)) {
     return deny('SOURCE_LINEAGE_MISMATCH');
   }
+  const lineage = lineages[0];
+  if (lineage.operation === 'source_linked_edit') {
+    const parents = registry.candidates.filter(item =>
+      item && item.candidate_id === lineage.parent_candidate_id);
+    if (typeof lineage.parent_candidate_id !== 'string' ||
+        !lineage.parent_candidate_id.trim() ||
+        !SHA256.test(lineage.parent_sha256 || '') ||
+        lineage.parent_candidate_id === request.candidate_id ||
+        parents.length !== 1 || parents[0].character_id !== request.character_id ||
+        parents[0].sha256 !== lineage.parent_sha256) {
+      return deny('SOURCE_LINEAGE_PARENT_MISMATCH');
+    }
+  } else if ((lineage.parent_candidate_id !== null && lineage.parent_candidate_id !== undefined) ||
+      (lineage.parent_sha256 !== null && lineage.parent_sha256 !== undefined)) {
+    return deny('ORIGINAL_CAPTURE_MUST_NOT_HAVE_PARENT');
+  }
 
   let resolveAsset = dependencies.resolveAsset;
   if (typeof resolveAsset !== 'function' && dependencies.bucket) {
