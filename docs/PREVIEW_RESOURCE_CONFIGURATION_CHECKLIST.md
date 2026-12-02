@@ -50,9 +50,16 @@ Before enabling this isolated admin surface, configure only Preview resources:
 | --- | --- | --- |
 | `LUNA_ACCESS_TOKEN` | Secret | Worker POST authentication; use a newly generated Preview-only value |
 | `PREVIEW_ADMIN_ALLOWED_EMAILS` | Variable | Comma-separated exact email allowlist for the Preview budget admin |
+| `PREVIEW_ACCESS_AUD` | Variable | Exact audience tag of the Cloudflare Access application; must equal `ctx.access.aud` |
 | Cloudflare Worker-level Access | Dashboard policy | Protect **all traffic** to the dedicated `luna-preview-budget-isolated` Worker, including its `workers.dev` URL and Preview deployments; provide the platform-authenticated `ctx.access` identity |
 
 Never copy the Production `LUNA_ACCESS_TOKEN`. Never place token values in Git, PR comments, workflow logs, or issue text. Before any endpoint test, enable Worker-level Access on the dedicated isolated Worker with scope **All traffic** and an allow policy limited to the owner's verified email. Do not rely on a hostname-only rule that leaves another Worker URL reachable. Verify that unauthenticated requests do not reach the handler and that the authenticated invocation receives `ctx.access`. Do not enable admin routes until Access and the exact email allowlist are verified. See [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+
+
+The Preview admin handler now checks both the verified identity email and the exact Access audience tag. A missing `PREVIEW_ACCESS_AUD` returns HTTP 503; a mismatch returns HTTP 403 before any Durable Object RPC. The Access application's audience tag is available in the Cloudflare Access application details and must be copied exactly; never guess it.
+
+Do not populate the trusted registry with the current experimental LUNA/LEO candidates. No final naturalistic character reference is approved yet. Do not create a provider allowlist or provision a real budget until the exact reference, provider/model, one-shot cost ceiling, and explicit owner authorization are established.
 
 The admin handler also requires reviewed Preview-only configuration:
 
