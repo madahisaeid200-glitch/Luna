@@ -30,12 +30,62 @@ function parseJsonSetting(value) {
 
 async function readJsonBody(request) {
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
+  if (!/^application\\/json(?:\\s*;|\\s*$)/i.test(contentType)) {
     return { ok: false, response: reply({ ok: false, code: "JSON_CONTENT_TYPE_REQUIRED", generationStarted: false }, 415) };
   }
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) {
-    return { ok: false, response: reply({ ok: false, code: "ADMIN_BODY_TOO_LARGE", generationStarted: false }, 413) };
+
+  // Reject a declared oversized body before consuming any bytes. Content-Length
+  // is only an early hint: the streaming counter below is the authoritative cap.
+  const contentLength = request.headers.get("content-length");
+  if (contentLength !== null) {
+    if (!/^\\d+$/.test(contentLength)) {
+      return { ok: false, response: reply({ ok: false, code: "INVALID_CONTENT_LENGTH", generationStarted: false }, 400) };
+    }
+    if (Number(contentLength) > MAX_BODY_BYTES) {
+      return { ok: false, response: reply({ ok: false, code: "ADMIN_BODY_TOO_LARGE", generationStarted: false }, 413) };
+    }
+  }
+
+  if (!request.body) {
+    return { ok: false, response: reply({ ok: false, code: "INVALID_ADMIN_JSON", generationStarted: false }, 400) };
+  }
+
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!(value instanceof Uint8Array)) {
+        await reader.cancel("Invalid request body chunk").catch(() => {});
+        return { ok: false, response: reply({ ok: false, code: "INVALID_ADMIN_BODY", generationStarted: false }, 400) };
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel("Admin request body limit exceeded").catch(() => {});
+        return { ok: false, response: reply({ ok: false, code: "ADMIN_BODY_TOO_LARGE", generationStarted: false }, 413) };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, response: reply({ ok: false, code: "ADMIN_BODY_READ_FAILED", generationStarted: false }, 400) };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  let raw;
+  try {
+    raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return { ok: false, response: reply({ ok: false, code: "INVALID_ADMIN_BODY_ENCODING", generationStarted: false }, 400) };
   }
   try {
     return { ok: true, value: JSON.parse(raw) };
