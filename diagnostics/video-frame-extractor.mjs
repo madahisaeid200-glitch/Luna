@@ -170,6 +170,7 @@ export async function extractVideoFrames({
   const frames = [];
   let totalFrameBytes = 0;
   for (const { index: ordinal, requestedTimestampMs } of ordinals) {
+    const sampleIndex = frames.length;
     const decoded = await runProcess(ffmpegPath, [
       "-v", "error", "-i", inputPath, "-map", "0:v:0",
       "-vf", `select=eq(n\\,${ordinal}),scale='min(1024,iw)':'min(1024,ih)':force_original_aspect_ratio=decrease`,
@@ -184,7 +185,8 @@ export async function extractVideoFrames({
       throw new Error("VIDEO_FRAME_DIMENSIONS_REJECTED");
     }
     frames.push({
-      index: ordinal,
+      index: sampleIndex,
+      sourceFrameOrdinal: ordinal,
       requestedTimestampMs,
       timestampMs: Math.round(timestamps[ordinal] * 1000),
       sha256: createHash("sha256").update(bytes).digest("hex"),
@@ -208,8 +210,8 @@ export async function extractVideoFrames({
     streamIndex: metadata.stream.index,
     decoder,
     durationSeconds: metadata.duration,
-    frames: frames.map(({ index, requestedTimestampMs, timestampMs, sha256, mimeType, width, height, bytes }) => ({
-      index, requestedTimestampMs, timestampMs, sha256, mimeType, width, height, byteLength: bytes.length
+    frames: frames.map(({ index, sourceFrameOrdinal, requestedTimestampMs, timestampMs, sha256, mimeType, width, height, bytes }) => ({
+      index, sourceFrameOrdinal, requestedTimestampMs, timestampMs, sha256, mimeType, width, height, byteLength: bytes.length
     }))
   };
   const extractionManifestSha256 = createHash("sha256")
