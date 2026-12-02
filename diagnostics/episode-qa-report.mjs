@@ -82,6 +82,10 @@ export function buildEpisodeQaReport({
     sceneResults.push({ sceneId: expectedId, sceneSha256: row.sceneSha256, status: "PASS", code: "SCENE_QA_EVIDENCE_ACCEPTED" });
   }
 
+  if (sceneResults.some(row => row.status === "REJECT")) {
+    return fail("EPISODE_SCENE_QA_REJECTED", "REJECT", { sceneResults });
+  }
+
   if (!video || !video.temporalAssessment || !video.geometryAssessment) {
     return fail("EPISODE_VIDEO_QA_EVIDENCE_MISSING", "REVIEW", { sceneResults });
   }
