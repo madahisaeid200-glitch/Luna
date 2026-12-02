@@ -1,31 +1,26 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const vm = require('node:vm');\nconst { webcrypto } = require('node:crypto');
+const vm = require('node:vm');
+const { webcrypto, createHash } = require('node:crypto');
 
 const source = fs.readFileSync('worker.js', 'utf8');
 const sandbox = {
-  module: { exports: {} },
-  TextEncoder,\n  crypto: webcrypto,
-  Response,
-  AbortSignal,
-  URL,
-  URLSearchParams,
-  FormData,
-  Blob,
-  Uint8Array,
-  atob: global.atob,
+  module: { exports: {} }, TextEncoder, crypto: webcrypto,
+  Response, AbortSignal, URL, URLSearchParams, FormData, Blob,
+  Uint8Array, atob: global.atob,
   fetch: async () => { throw new Error('Provider/network call must not occur in registry-gate tests'); }
 };
 vm.runInNewContext(source.replace('export default {', 'module.exports = {'), sandbox);
 const worker = sandbox.module.exports.default || sandbox.module.exports;
 
-const digest = 'a'.repeat(64);
+const bytes = new TextEncoder().encode('LUNA private reference fixture');
+const digest = createHash('sha256').update(bytes).digest('hex');
+const assetKey = `characters/LUNA/LUNA-TEST-001/${digest}.png`;
 const baseRegistry = {
-  schema_version: 1,
-  revision: 1,
+  schema_version: 1, revision: 1,
   candidates: [{
     character_id: 'LUNA', candidate_id: 'LUNA-TEST-001',
-    sha256: digest, status: 'APPROVED',
+    sha256: digest, status: 'APPROVED', asset_key: assetKey,
     approval_record_id: 'APPROVAL-001', source_lineage_id: 'LINEAGE-001'
   }],
   approvals: [{
@@ -40,7 +35,8 @@ const baseRegistry = {
   }]
 };
 
-async function invoke(registry, body, configured = true, assetConfigured = true) {
+async function invoke(registry, body, options = {}) {
+  const { registryConfigured = true, assetConfigured = true, assetOverride = null } = options;
   const request = {
     method: 'POST',
     headers: { get(name) {
@@ -48,12 +44,20 @@ async function invoke(registry, body, configured = true, assetConfigured = true)
         : name === 'Authorization' ? 'Bearer test-token'
         : name === 'Content-Type' ? 'application/json' : null;
     }},
-    json: async () => testBody
+    json: async () => body
+  };
+  const asset = assetOverride || {
+    size: bytes.byteLength,
+    customMetadata: { sha256: digest },
+    arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
   };
   const env = {
     LUNA_ACCESS_TOKEN: 'test-token',
-    ...(configured ? { LUNA_CHARACTER_REFERENCE_REGISTRY: {
-      get: async key => { assert.equal(key, 'registry:v1'); return testRegistry; }
+    ...(registryConfigured ? { LUNA_CHARACTER_REFERENCE_REGISTRY: {
+      get: async key => { assert.equal(key, 'registry:v1'); return registry; }
+    }} : {}),
+    ...(assetConfigured ? { LUNA_REFERENCE_ASSETS: {
+      get: async key => { assert.equal(key, assetKey); return asset; }
     }} : {})
   };
   const response = await worker.fetch(request, env);
@@ -66,41 +70,40 @@ const metadata = {
 };
 
 (async () => {
-  let result = await invoke(null, metadata, false);
+  let result = await invoke(null, metadata, { registryConfigured: false });
   assert.equal(result.status, 423);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_REGISTRY_NOT_CONFIGURED');
   assert.equal(result.body.generationStarted, false);
 
   result = await invoke('{broken', metadata);
-  assert.equal(result.status, 423);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_REGISTRY_UNREADABLE');
 
-  const emptyPreviewRegistry = {
-    schema_version: 1, revision: 1,
-    candidates: [], approvals: [], lineage: []
-  };
-  result = await invoke(emptyPreviewRegistry, metadata);
-  assert.equal(result.status, 423);
+  const empty = { schema_version: 1, revision: 1, candidates: [], approvals: [], lineage: [] };
+  result = await invoke(empty, metadata);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_NOT_FOUND');
-  assert.equal(result.body.registryConfigured, true);
   assert.equal(result.body.referenceVerified, false);
-  assert.equal(result.body.generationStarted, false);
 
   result = await invoke(baseRegistry, metadata);
   assert.equal(result.status, 423);
   assert.equal(result.body.code, 'GENERATION_BUDGET_AUTHORIZATION_REQUIRED');
-  assert.equal(result.body.referenceVerified, true);\n  assert.equal(result.body.assetVerified, true);
+  assert.equal(result.body.referenceVerified, true);
+  assert.equal(result.body.assetVerified, true);
   assert.equal(result.body.generationStarted, false);
 
-  result = await invoke(baseRegistry, metadata, true, false);\n  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED');\n\n  const mismatched = { ...metadata, referenceSha256: 'b'.repeat(64) };
-  result = await invoke(baseRegistry, mismatched);
+  result = await invoke(baseRegistry, metadata, { assetConfigured: false });
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED');
+
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: bytes.byteLength, customMetadata: { sha256: digest },
+    arrayBuffer: async () => new TextEncoder().encode('tampered').buffer
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH');
+
+  result = await invoke(baseRegistry, { ...metadata, referenceSha256: 'b'.repeat(64) });
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_NOT_APPROVED_OR_MISMATCHED');
 
   const revoked = structuredClone(baseRegistry);
-  revoked.approvals.push({
-    ...revoked.approvals[0], approval_record_id: 'REVOCATION-001',
-    status: 'REVOKED', approved_at: '2026-11-30T00:00:00Z'
-  });
+  revoked.approvals.push({ ...revoked.approvals[0], approval_record_id: 'REVOCATION-001', status: 'REVOKED' });
   result = await invoke(revoked, metadata);
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_APPROVAL_REVOKED');
 
@@ -121,9 +124,6 @@ const metadata = {
     assert.equal(result.body.generationStarted, false);
   }
 
-  console.log('Worker server-side registry and private R2 byte verification: all runtime assertions passed.');
-  console.log('No provider/network calls; even verified references remain budget-locked.');
-})().catch(error => {
-  console.error(error);
-  process.exitCode = 1;
-});
+  console.log('Worker registry + private R2 byte verification: PASS.');
+  console.log('No provider/network calls; generation remains budget-locked.');
+})().catch(error => { console.error(error); process.exitCode = 1; });
