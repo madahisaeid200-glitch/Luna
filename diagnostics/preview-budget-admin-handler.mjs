@@ -30,7 +30,7 @@ function parseJsonSetting(value) {
 
 async function readJsonBody(request) {
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\\/json(?:\\s*;|\\s*$)/i.test(contentType)) {
+  if (!/^application\/json(?:\s*;|\s*$)/i.test(contentType)) {
     return { ok: false, response: reply({ ok: false, code: "JSON_CONTENT_TYPE_REQUIRED", generationStarted: false }, 415) };
   }
 
@@ -38,7 +38,7 @@ async function readJsonBody(request) {
   // is only an early hint: the streaming counter below is the authoritative cap.
   const contentLength = request.headers.get("content-length");
   if (contentLength !== null) {
-    if (!/^\\d+$/.test(contentLength)) {
+    if (!/^\d+$/.test(contentLength)) {
       return { ok: false, response: reply({ ok: false, code: "INVALID_CONTENT_LENGTH", generationStarted: false }, 400) };
     }
     if (Number(contentLength) > MAX_BODY_BYTES) {
