@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
   static-and-qa-tests:
@@ -380,46 +381,96 @@ jobs:
           console.log('SCREENPLAY_TO_VOICE_SYNC: PASS');
           console.log('VISUAL_QA_PARSER: PASS (valid, third person, artwork, realism, anatomy, close-up cases)');
           console.log('WAN_PRE_QA_LOCK: PASS (new image, edited image, and restored image paths)');
-          NODE
-
-
-  preview-worker-auth-smoke:
-    name: Preview Worker health and auth (no AI quota)
+    preview-worker-auth-smoke:
+    name: Exact PR Preview Worker health and auth (no AI quota)
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
-      - name: Verify Preview health and reject a dummy token
+      - name: Resolve this PR's exact Cloudflare Preview deployment and verify health/auth
         env:
-          PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || 0 }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Push-only fallback; PRs must resolve their own Cloudflare bot deployment by exact head SHA.
+          PUSH_PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
           ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
 
-          (async () => {
-            const url = process.env.PREVIEW_WORKER_URL;
-            const origin = process.env.ALLOWED_ORIGIN;
+          const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+          const repo = process.env.GITHUB_REPOSITORY;
+          const prNumber = Number(process.env.PR_NUMBER || 0);
+          const expectedSha = process.env.PR_HEAD_SHA;
+          const origin = process.env.ALLOWED_ORIGIN;
 
+          async function resolvePreviewUrl() {
+            if (!prNumber) return process.env.PUSH_PREVIEW_WORKER_URL;
+            const commentsUrl = `https://api.github.com/repos/${repo}/issues/${prNumber}/comments?per_page=100`;
+            for (let attempt = 1; attempt <= 18; attempt++) {
+              const response = await fetch(commentsUrl, {
+                headers: {
+                  Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                  Accept: 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28'
+                },
+                signal: AbortSignal.timeout(15000)
+              });
+              assert.equal(response.status, 200, `GitHub PR comment lookup failed: HTTP ${response.status}`);
+              const comments = await response.json();
+              const botComments = comments
+                .filter(comment => typeof comment.body === 'string' && comment.body.includes('[cloudflare-bot-data]: #'))
+                .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+
+              for (const comment of botComments) {
+                const match = comment.body.match(/\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)/);
+                if (!match) continue;
+                let payload;
+                try { payload = JSON.parse(Buffer.from(match[1], 'base64').toString('utf8')); }
+                catch { continue; }
+                const row = (payload.rows || []).find(item =>
+                  item && item.commit_hash === expectedSha && item.status === 'Deployed');
+                if (!row || !Array.isArray(row.deployment_urls)) continue;
+                const candidate = row.deployment_urls.find(value => {
+                  try {
+                    const parsed = new URL(value);
+                    return parsed.protocol === 'https:' && parsed.hostname.endsWith('.workers.dev');
+                  } catch { return false; }
+                });
+                if (candidate) {
+                  console.log('Resolved Cloudflare Preview deployment for exact PR head:', expectedSha);
+                  return candidate;
+                }
+              }
+              console.log(`Waiting for Cloudflare Preview deployment comment for exact PR head (attempt ${attempt}/18).`);
+              await sleep(10000);
+            }
+            throw new Error(`No deployed Cloudflare Preview URL found for exact PR head ${expectedSha} after 3 minutes.`);
+          }
+
+          (async () => {
+            const url = await resolvePreviewUrl();
+            assert.ok(url, 'Preview Worker URL must be resolved');
             const healthResponse = await fetch(url, {
               headers: { Origin: origin },
               signal: AbortSignal.timeout(20000)
             });
             const health = await healthResponse.json();
-            assert.equal(healthResponse.status, 200, 'Preview GET health must return HTTP 200');
-            assert.equal(health.ok, true, 'Preview health payload must report ok=true');
+            assert.equal(healthResponse.status, 200, 'Exact Preview GET health must return HTTP 200');
+            assert.equal(health.ok, true, 'Exact Preview health payload must report ok=true');
             assert.equal(typeof health.accessConfigured, 'boolean',
               'Preview health must expose accessConfigured as a boolean only');
             assert.equal(typeof health.aiBinding, 'boolean',
               'Preview health must expose aiBinding as a boolean only');
-            console.log('PREVIEW_GET:', JSON.stringify({
+            console.log('EXACT_PREVIEW_GET:', JSON.stringify({
               httpStatus: healthResponse.status,
               ok: health.ok,
               accessConfigured: health.accessConfigured,
               aiBinding: health.aiBinding
             }));
 
-            // This intentionally invalid token must never authorize a request.
-            // The ping mode is checked only after authentication and cannot call an AI provider.
+            // Invalid-token ping is rejected before the authenticated handler and cannot call a provider.
             const postResponse = await fetch(url, {
               method: 'POST',
               headers: {
@@ -436,7 +487,7 @@ jobs:
               'Dummy token must yield 401 when configured, or 503 when the secret is absent');
             assert.equal(post.ok, undefined,
               'An invalid token must not reach the authenticated ping handler');
-            console.log('PREVIEW_AUTH:', JSON.stringify({
+            console.log('EXACT_PREVIEW_AUTH:', JSON.stringify({
               httpStatus: postResponse.status,
               expectedStatus,
               rejectedDummyToken: true,
