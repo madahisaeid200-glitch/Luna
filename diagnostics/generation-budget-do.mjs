@@ -107,11 +107,11 @@ export class GenerationBudgetDO extends DurableObject {
       return deny("INVALID_PROVISIONED_BUDGET", 400);
     }
     try {
-      return await this.ctx.storage.transaction(async txn => {
+      return await this.ctx.storage.transaction(async () => {
         const budgetKey = "generation-budget:" + record.budget_id;
         const requestKey = "generation-budget-request:" + record.request_id;
-        if (await txn.get(budgetKey)) return deny("BUDGET_ID_ALREADY_EXISTS", 409);
-        if (await txn.get(requestKey)) return deny("REQUEST_ID_ALREADY_EXISTS", 409);
+        if (await this.ctx.storage.get(budgetKey)) return deny("BUDGET_ID_ALREADY_EXISTS", 409);
+        if (await this.ctx.storage.get(requestKey)) return deny("REQUEST_ID_ALREADY_EXISTS", 409);
         const audit = {
           event_id: record.budget_id + ":1",
           event_type: "BUDGET_PROVISIONED",
@@ -130,9 +130,9 @@ export class GenerationBudgetDO extends DurableObject {
           created_by: actor.trim(),
           occurred_at: record.created_at
         };
-        await txn.put(budgetKey, record);
-        await txn.put(requestKey, { budget_id: record.budget_id });
-        await txn.put("generation-budget-audit:" + audit.event_id, audit);
+        await this.ctx.storage.put(budgetKey, record);
+        await this.ctx.storage.put(requestKey, { budget_id: record.budget_id });
+        await this.ctx.storage.put("generation-budget-audit:" + audit.event_id, audit);
         return {
           ok: true,
           code: "BUDGET_PROVISIONED_GENERATION_NOT_STARTED",
@@ -162,9 +162,9 @@ export class GenerationBudgetDO extends DurableObject {
     const normalizedActor = actor.trim();
     const normalizedReason = reason.trim();
     try {
-      return await this.ctx.storage.transaction(async txn => {
+      return await this.ctx.storage.transaction(async () => {
         const key = "generation-budget:" + budgetId;
-        const current = await txn.get(key);
+        const current = await this.ctx.storage.get(key);
         if (!current) return deny("BUDGET_NOT_FOUND", 404);
         if (!validStoredBudget(current)) return deny("STORED_BUDGET_RECORD_INVALID", 409);
         if (current.status !== "ACTIVE") return deny("BUDGET_NOT_ACTIVE_FOR_REVOCATION", 409);
@@ -198,8 +198,8 @@ export class GenerationBudgetDO extends DurableObject {
           revocation_reason: normalizedReason,
           occurred_at: revokedAt
         };
-        await txn.put(key, revoked);
-        await txn.put("generation-budget-audit:" + audit.event_id, audit);
+        await this.ctx.storage.put(key, revoked);
+        await this.ctx.storage.put("generation-budget-audit:" + audit.event_id, audit);
         return {
           ok: true,
           code: "BUDGET_REVOKED_GENERATION_NOT_STARTED",
@@ -237,9 +237,9 @@ export class GenerationBudgetDO extends DurableObject {
     }
 
     try {
-      return await this.ctx.storage.transaction(async txn => {
+      return await this.ctx.storage.transaction(async () => {
         const key = "generation-budget:" + input.budget_id;
-        const budget = await txn.get(key);
+        const budget = await this.ctx.storage.get(key);
         if (!budget) return deny("BUDGET_NOT_FOUND", 404);
         if (!validStoredBudget(budget)) return deny("STORED_BUDGET_RECORD_INVALID", 409);
         if (budget.status !== "ACTIVE") return deny("BUDGET_ALREADY_CLAIMED_OR_INACTIVE");
@@ -283,8 +283,8 @@ export class GenerationBudgetDO extends DurableObject {
           consumed_cost_usd: input.estimated_cost_usd,
           occurred_at: consumedAt
         };
-        await txn.put(key, consumedRecord);
-        await txn.put("generation-budget-audit:" + audit.event_id, audit);
+        await this.ctx.storage.put(key, consumedRecord);
+        await this.ctx.storage.put("generation-budget-audit:" + audit.event_id, audit);
         return {
           ok: true,
           code: "ONE_SHOT_BUDGET_CONSUMED_GENERATION_NOT_STARTED",
