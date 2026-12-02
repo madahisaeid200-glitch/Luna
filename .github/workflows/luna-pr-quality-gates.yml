@@ -23,6 +23,8 @@ jobs:
         run: node tests/character-reference-registry.test.cjs
       - name: Test fail-closed character reference preflight (no network or quota)
         run: node tests/character-reference-preflight.test.cjs
+      - name: Verify private reference bytes against SHA-256 (offline fixture; no storage or provider)
+        run: node tests/character-reference-asset-verifier.test.cjs
       - name: Test one-shot generation budget contract (offline; no provider or quota)
         run: node tests/generation-budget-authorization.test.cjs
       - name: Test offline budget provisioning and revocation validation (no storage or provider)
