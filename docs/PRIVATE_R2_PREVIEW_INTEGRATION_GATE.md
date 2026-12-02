@@ -1,11 +1,17 @@
 # LUNA private reference R2 — Preview integration gate
 
-Status: **CODE READY; PREVIEW R2 RESOURCE NOT PROVISIONED / NOT CONNECTED**  
-Scope: Preview only. This document is a setup and verification contract; it does not create a bucket, bind a resource, or authorize visual generation.
+Status: **CODE READY; PREVIEW RESOURCE NOT PROVISIONED / NOT CONNECTED**  
+Scope: Preview only. This document records the implementation and the remaining Cloudflare setup; it does not create a bucket, bind a resource, or authorize visual generation.
 
-## Why the Worker must fail closed
+## Current Worker implementation
 
-The Worker now checks registry metadata (candidate, approval, revocation, and lineage), reads the exact private R2 object, validates its size and SHA-256 custom metadata, and independently recomputes SHA-256 from the stored bytes. A successful reference-integrity check still returns HTTP 423 because the separate generation-budget authorization gate is intentionally not connected.
+The Worker now validates the server-side registry, exact candidate/approval/revocation/lineage records, and then retrieves the private R2 object through `env.LUNA_REFERENCE_ASSETS.get(key)`. It verifies object size (1 byte–20 MiB), `customMetadata.sha256`, reads the bytes, and independently recomputes SHA-256 using Web Crypto.
+
+The current implementation intentionally supports **PNG assets only**. The key is derived server-side as:
+
+`characters/{LUNA|LEO}/{candidate_id}/{sha256}.png`
+
+The candidate's `asset_key` must exactly match this derived key. Unsupported extensions or arbitrary paths fail closed through the locator mismatch check. This PNG-only contract keeps the current implementation and registry fixtures consistent; adding JPEG/WebP requires an explicit code and test change.
 
 Cloudflare exposes R2 to a Worker through an explicit bucket binding. The Worker can use `env.<binding>.get(key)` to retrieve an object and inspect its size and custom metadata. See the [R2 Workers API reference](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) and [Workers bindings documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/).
 
@@ -17,37 +23,38 @@ Only after the dedicated bucket is confirmed should the Preview configuration de
 
 ## Required object contract
 
-Each registry candidate must carry an exact private object locator:
+Each registry candidate must carry the exact private object locator:
 
 `characters/{LUNA|LEO}/{candidate_id}/{sha256}.png`
 
-The Worker must reject the asset unless all of the following hold:
+The Worker rejects the asset unless all of the following hold:
 
 1. The R2 binding exists and provides `get()`.
-2. The locator is derived from the exact registry character ID, candidate ID, and 64-character lowercase SHA-256 digest, with the `.png` extension currently enforced by the Worker; no URL or caller-supplied arbitrary path is accepted.
+2. The locator exactly matches the server-derived character ID, candidate ID, and 64-character lowercase SHA-256 digest; no caller-supplied arbitrary path is accepted.
 3. The object exists and has a non-zero size no greater than 20 MiB.
 4. `customMetadata.sha256` equals the registry digest.
 5. The Worker reads the object bytes and independently computes SHA-256 with Web Crypto; the computed digest equals the registry digest.
 6. Any missing binding, missing object, metadata mismatch, invalid size, read error, unavailable crypto, or digest mismatch returns a distinct fail-closed error.
 7. A successful byte verification is only a reference-integrity result. It does not authorize image/video generation, consume a budget, or call a provider.
 
-## Preview test sequence
+## Preview test sequence still required
 
-- Use a disposable test object with a known digest and matching custom metadata.
-- Verify the exact object key and digest succeed.
-- Verify missing bucket binding, missing object, wrong metadata, tampered bytes (including same-size tampering), unsupported/non-PNG locator, path traversal, zero-byte object, and object larger than 20 MiB all fail closed. Expand the automated edge-case matrix before treating the full list as covered.
+- Provision a dedicated, private, empty Preview R2 bucket.
+- Add the `LUNA_REFERENCE_ASSETS` binding to the Preview environment only, using the exact confirmed bucket name.
+- Use a disposable PNG test object with a known digest and matching custom metadata.
+- Verify the exact object key and digest succeed against the actual Preview binding.
+- Verify missing bucket binding, missing object, wrong metadata, tampered bytes, unsupported extension, path mismatch, zero-byte object, and object larger than 20 MiB all fail closed.
 - Verify image, source-linked edit, and image-to-video requests still return HTTP 423 and invoke no AI binding or external provider.
 - Verify Production configuration and resources are unchanged.
-- Keep the bucket private; do not add public read, public upload, list, or delete routes.
 
 ## Current blockers and explicit non-actions
 
 - No dedicated Preview R2 bucket name or resource identifier has been verified.
 - No `LUNA_REFERENCE_ASSETS` binding exists in `wrangler.toml`.
-- The Worker-side R2 retrieval and byte-hash verification code is present and covered by offline mocks; a real Preview R2 binding and object read have not been verified.
-- No R2 bucket was created, no Cloudflare account settings were changed, and no deployment was performed as part of this work.
-- Character approval remains pending; generation remains locked regardless of the outcome of this storage work.
+- Offline tests prove the code path against mocks; they do not prove a real R2 object has been stored or read.
+- No R2 bucket was created, no Cloudflare account settings were changed, and no Production deployment was performed as part of this work.
+- Character approval remains pending; generation remains locked regardless of the outcome of storage verification.
 
 ## Next safe action
 
-Provision a dedicated empty Preview R2 bucket in Cloudflare, then provide its exact bucket name (not credentials). Only then should the Preview binding be added and tested. Do not bind Production or deploy a Production change.
+Provision a dedicated empty Preview R2 bucket in Cloudflare, then record its exact bucket name (not credentials). Only then should the Preview-only binding be added and tested. Do not bind Production or deploy a Production change.
