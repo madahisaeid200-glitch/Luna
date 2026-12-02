@@ -17,9 +17,9 @@ assert.match(preview, /^workers_dev = true$/m);
 assert.match(preview, /^\[\[durable_objects\.bindings\]\]$/m);
 assert.match(preview, /^name = "GENERATION_BUDGETS"$/m);
 assert.match(preview, /^class_name = "GenerationBudgetDO"$/m);
-assert.match(preview, /^\\[\\[previews\\.durable_objects\\.bindings\\]\\]$/m,
+assert.ok(preview.includes('[[previews.durable_objects.bindings]]'),
   'Preview must declare the env binding separately from the isolated Worker top-level binding');
-const previewBindingBlock = preview.split('[[previews.durable_objects.bindings]]')[1]?.split('\\n\\n')[0] || '';
+const previewBindingBlock = preview.split('[[previews.durable_objects.bindings]]')[1]?.split("\n\n")[0] || '';
 assert.match(previewBindingBlock, /name = "GENERATION_BUDGETS"/);
 assert.match(previewBindingBlock, /class_name = "GenerationBudgetDO"/);
 assert.match(preview, /^\[\[migrations\]\]$/m);
