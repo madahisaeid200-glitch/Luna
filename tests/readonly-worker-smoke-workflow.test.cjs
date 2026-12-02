@@ -5,7 +5,7 @@ const workflow = fs.readFileSync('.github/workflows/check-worker.yml', 'utf8');
 
 assert.match(workflow, /name: LUNA Worker read-only health and auth smoke/);
 assert.match(workflow, /workflow_dispatch:/);
-assert.match(workflow, /GET health/);
+assert.match(workflow, /healthResponse = await fetch\(url/);
 assert.match(workflow, /mode: 'ping'/);
 assert.match(workflow, /LUNA_INVALID_READONLY_SMOKE_TOKEN/);
 assert.match(workflow, /providerInvoked: false/);
