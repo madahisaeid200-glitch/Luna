@@ -18,9 +18,10 @@ assert.equal(payload.code, "CLOUDFLARE_ACCESS_CONTEXT_REQUIRED");
 assert.equal(payload.generationStarted, false);
 
 response = await previewWorker.fetch(adminRequest(), {
-  PREVIEW_ADMIN_ALLOWED_EMAILS: "owner@example.com"
+  PREVIEW_ADMIN_ALLOWED_EMAILS: "owner@example.com",
+  PREVIEW_ACCESS_AUD: "preview-app-aud-test"
 }, {
-  access: { getIdentity: async () => ({ email: "owner@example.com" }) }
+  access: { aud: "preview-app-aud-test", getIdentity: async () => ({ email: "owner@example.com" }) }
 });
 assert.equal(response.status, 503, "authenticated route must stop when isolated namespace is not configured");
 payload = await response.json();
