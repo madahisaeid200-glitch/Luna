@@ -104,6 +104,7 @@ export function validateVideoTemporalQaEvidence({
     model: evidence.model,
     videoSha256,
     sampledFrameCount: sampledFrames.length,
+    sampledFramesDigest: digestSampledFrameManifest(sampledFrames),
     sampledFrameManifest: sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
     identityVerified: false,
     humanReviewRequired: true,
