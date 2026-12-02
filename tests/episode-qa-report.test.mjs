@@ -1,3 +1,4 @@
+import { digestSampledFrameManifest } from "../diagnostics/video-frame-manifest.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildEpisodeQaReport } from "../diagnostics/episode-qa-report.mjs";
@@ -17,6 +18,7 @@ const sceneAssessment = digest => ({
 const temporal = {
   accepted: true, code: "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED",
   videoSha256: hash(9), sampledFrameCount: frames.length,
+  sampledFramesDigest: digestSampledFrameManifest(frames),
   sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
   identityVerified: false, humanReviewRequired: true,
   generationAuthorized: false, generationStarted: false
@@ -123,6 +125,18 @@ test("rejects negative timestamps and duplicate sampled-frame indexes", () => {
   const duplicateIndex = input();
   duplicateIndex.video.sampledFrames[1].index = duplicateIndex.video.sampledFrames[0].index;
   assert.equal(buildEpisodeQaReport(duplicateIndex).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+});
+
+
+test("rejects a same-length but different ordered sampled-frame manifest", () => {
+  const bad = input();
+  bad.video.sampledFrames = [
+    { ...frames[0] },
+    { ...frames[1], sha256: hash(77) }
+  ];
+  const report = buildEpisodeQaReport(bad);
+  assert.equal(report.code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+  assert.equal(report.generationAuthorized, false);
 });
 
 console.log("PASS: episode QA report combines ordered scene, temporal and face-geometry evidence.");
