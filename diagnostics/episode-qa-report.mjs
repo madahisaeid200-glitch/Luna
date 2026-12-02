@@ -95,16 +95,31 @@ export function buildEpisodeQaReport({
     return fail("EPISODE_VIDEO_MANIFEST_INVALID", "REJECT", { sceneResults });
   }
 
+  let previousTimestamp = -1;
+  for (let i = 0; i < sampledFrames.length; i++) {
+    const frame = sampledFrames[i];
+    if (!frame || !Number.isSafeInteger(frame.index) || frame.index < 0 ||
+        !Number.isFinite(frame.timestampMs) || frame.timestampMs <= previousTimestamp ||
+        typeof frame.sha256 !== "string" || !SHA256.test(frame.sha256)) {
+      return fail("EPISODE_VIDEO_FRAME_MANIFEST_INVALID", "REJECT", {
+        sceneResults, framePosition: i
+      });
+    }
+    previousTimestamp = frame.timestampMs;
+  }
+
   const temporalValid = temporal.accepted === true &&
     temporal.code === "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED" &&
     temporal.videoSha256 === videoSha256 &&
     temporal.sampledFrameCount === sampledFrames.length &&
+    JSON.stringify(temporal.sampledFrameManifest) === JSON.stringify(sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 }))) &&
     temporal.identityVerified === false && temporal.humanReviewRequired === true &&
     temporal.generationAuthorized === false && temporal.generationStarted === false;
   const geometryValid = geometry.accepted === true &&
     geometry.code === "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED" &&
     geometry.videoSha256 === videoSha256 &&
     geometry.sampledFrameCount === sampledFrames.length &&
+    JSON.stringify(geometry.sampledFrameManifest) === JSON.stringify(sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 }))) &&
     geometry.identityVerified === false && geometry.humanReviewRequired === true &&
     geometry.generationAuthorized === false && geometry.generationStarted === false;
 
