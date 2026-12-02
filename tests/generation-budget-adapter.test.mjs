@@ -10,22 +10,26 @@ class Storage {
     this.data = new Map([["generation-budget:" + record.budget_id, structuredClone(record)]]);
     this.key = "generation-budget:" + record.budget_id;
     this.tail = Promise.resolve();
+    this.working = null;
+  }
+  async get(key) {
+    return (this.working || this.data).get(key);
+  }
+  async put(key, value) {
+    (this.working || this.data).set(key, structuredClone(value));
   }
   async transaction(callback) {
     let release;
     const previous = this.tail;
     this.tail = new Promise(resolve => { release = resolve; });
     await previous;
-    const working = new Map(this.data);
-    const txn = {
-      get: async key => working.get(key),
-      put: async (key, value) => { working.set(key, structuredClone(value)); }
-    };
+    this.working = new Map(this.data);
     try {
-      const result = await callback(txn);
-      this.data = working;
+      const result = await callback();
+      this.data = this.working;
       return result;
     } finally {
+      this.working = null;
       release();
     }
   }
