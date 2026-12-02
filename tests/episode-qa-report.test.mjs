@@ -1,0 +1,145 @@
+import { digestSampledFrameManifest } from "../diagnostics/video-frame-manifest.mjs";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { buildEpisodeQaReport } from "../diagnostics/episode-qa-report.mjs";
+
+const hash = n => String(n).padStart(64, "0");
+const frames = [{ index: 0, timestampMs: 0, sha256: hash(1) }, { index: 1, timestampMs: 500, sha256: hash(2) }];
+const sceneAssessment = digest => ({
+  accepted: true, code: "SCENE_VISUAL_QA_ACCEPTED", providerCalled: true,
+  generationAuthorized: false, generationStarted: false, identityVerified: false,
+  sceneSha256: digest,
+  checks: {
+    photorealism: 9, anatomy: 9, hands: 9, lighting: 9,
+    faceNeckContinuity: 9, bodyProportions: 9,
+    extraFaces: false, reflectionArtifacts: false, visibleDefects: []
+  }
+});
+const temporal = {
+  accepted: true, code: "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED",
+  videoSha256: hash(9), sampledFrameCount: frames.length,
+  sampledFramesDigest: digestSampledFrameManifest(frames),
+  sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
+  identityVerified: false, humanReviewRequired: true,
+  generationAuthorized: false, generationStarted: false
+};
+const geometry = {
+  accepted: true, code: "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED",
+  videoSha256: hash(9), sampledFrameCount: frames.length,
+  sampledFramesDigest: digestSampledFrameManifest(frames),
+  sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
+  identityVerified: false, humanReviewRequired: true,
+  generationAuthorized: false, generationStarted: false
+};
+const input = () => ({
+  episodeId: "episode-001",
+  expectedSceneIds: ["scene-01", "scene-02"],
+  scenes: [
+    { sceneId: "scene-01", sceneSha256: hash(11), assessment: sceneAssessment(hash(11)) },
+    { sceneId: "scene-02", sceneSha256: hash(12), assessment: sceneAssessment(hash(12)) }
+  ],
+  video: {
+    videoSha256: hash(9), sampledFrames: frames,
+    temporalAssessment: { ...temporal }, geometryAssessment: { ...geometry }
+  }
+});
+
+test("aggregates all scene, temporal and face-geometry evidence without unlocking generation", () => {
+  const report = buildEpisodeQaReport(input());
+  assert.equal(report.accepted, true);
+  assert.equal(report.status, "PASS");
+  assert.deepEqual(report.sceneResults.map(row => row.status), ["PASS", "PASS"]);
+  assert.equal(report.temporalStatus, "PASS");
+  assert.equal(report.faceGeometryStatus, "PASS");
+  assert.equal(report.identityVerified, false);
+  assert.equal(report.humanReviewRequired, true);
+  assert.equal(report.generationAuthorized, false);
+  assert.equal(report.generationStarted, false);
+});
+
+test("requires a complete ordered scene manifest", () => {
+  const bad = input();
+  bad.scenes.reverse();
+  assert.equal(buildEpisodeQaReport(bad).code, "EPISODE_SCENE_ORDER_OR_ID_MISMATCH");
+  assert.equal(buildEpisodeQaReport({ ...input(), expectedSceneIds: ["x", "x"] }).code,
+    "EPISODE_QA_MANIFEST_INVALID");
+});
+
+test("missing scene assessment yields REVIEW, never PASS", () => {
+  const bad = input();
+  bad.scenes[1].assessment = null;
+  const report = buildEpisodeQaReport(bad);
+  assert.equal(report.status, "REVIEW");
+  assert.equal(report.accepted, false);
+  assert.equal(report.sceneResults[1].status, "REVIEW");
+  assert.equal(report.generationAuthorized, false);
+});
+
+test("a rejected scene or rejected video QA rejects the episode", () => {
+  const badScene = input();
+  badScene.scenes[0].assessment = { accepted: false, code: "VISION_QA_REJECTED" };
+  assert.equal(buildEpisodeQaReport(badScene).status, "REJECT");
+  const badVideo = input();
+  badVideo.video.temporalAssessment = { accepted: false, code: "VIDEO_QA_REJECTED" };
+  assert.equal(buildEpisodeQaReport(badVideo).status, "REJECT");
+});
+
+test("rejects digest, score and evidence-state inconsistencies", () => {
+  const badDigest = input();
+  badDigest.scenes[0].assessment.sceneSha256 = hash(99);
+  assert.equal(buildEpisodeQaReport(badDigest).code, "EPISODE_SCENE_EVIDENCE_INVALID");
+  const badScore = input();
+  badScore.scenes[1].assessment.checks.hands = 7.9;
+  assert.equal(buildEpisodeQaReport(badScore).code, "EPISODE_SCENE_SCORE_INVALID");
+  const unsafe = input();
+  unsafe.video.geometryAssessment.generationAuthorized = true;
+  assert.equal(buildEpisodeQaReport(unsafe).code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+});
+
+test("binds temporal and geometry reports to the exact sampled-frame manifest", () => {
+  const wrongTemporal = input();
+  wrongTemporal.video.temporalAssessment.sampledFrameManifest = [
+    { index: 0, timestampMs: 0, sha256: hash(1) },
+    { index: 99, timestampMs: 500, sha256: hash(99) }
+  ];
+  assert.equal(buildEpisodeQaReport(wrongTemporal).code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+  const wrongGeometry = input();
+  wrongGeometry.video.geometryAssessment.sampledFrameManifest = [];
+  assert.equal(buildEpisodeQaReport(wrongGeometry).code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+});
+
+test("missing video evidence requires review and malformed video manifest rejects", () => {
+  const missing = input();
+  missing.video.geometryAssessment = null;
+  assert.equal(buildEpisodeQaReport(missing).status, "REVIEW");
+  const malformed = input();
+  malformed.video.videoSha256 = "bad";
+  assert.equal(buildEpisodeQaReport(malformed).status, "REJECT");
+});
+
+
+test("rejects negative timestamps and duplicate sampled-frame indexes", () => {
+  const negativeTime = input();
+  negativeTime.video.sampledFrames[0].timestampMs = -1;
+  assert.equal(buildEpisodeQaReport(negativeTime).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+
+  const duplicateIndex = input();
+  duplicateIndex.video.sampledFrames[1].index = duplicateIndex.video.sampledFrames[0].index;
+  assert.equal(buildEpisodeQaReport(duplicateIndex).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+});
+
+
+test("rejects a same-length but different ordered sampled-frame manifest", () => {
+  const bad = input();
+  bad.video.sampledFrames = [
+    { ...frames[0] },
+    { ...frames[1], sha256: hash(77) }
+  ];
+  const report = buildEpisodeQaReport(bad);
+  assert.equal(report.code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+  assert.equal(report.generationAuthorized, false);
+});
+
+console.log("PASS: episode QA report combines ordered scene, temporal and face-geometry evidence.");
+console.log("PASS: missing evidence requires review; rejected or inconsistent evidence rejects.");
+console.log("PASS: even an all-PASS evidence report never verifies identity or authorizes generation.");

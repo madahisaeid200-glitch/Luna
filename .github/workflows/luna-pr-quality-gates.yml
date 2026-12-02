@@ -4,10 +4,11 @@ on:
   pull_request:
     branches: ["main"]
   push:
-    branches: ["fix/episode-voice-sync-and-visual-qa"]
+    branches: ["fix/episode-voice-sync-and-visual-qa", "docs/luna-leo-candidate-review-2026-11-30"]
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
   static-and-qa-tests:
@@ -19,6 +20,84 @@ jobs:
           node-version: 22
       - name: Parse Worker JavaScript
         run: node --check worker.js
+      - name: Guard read-only Worker smoke against generation routes
+        run: node tests/readonly-worker-smoke-workflow.test.cjs
+      - name: Validate offline character reference registry (no network or quota)
+        run: node tests/character-reference-registry.test.cjs
+      - name: Test fail-closed character reference preflight (no network or quota)
+        run: node tests/character-reference-preflight.test.cjs
+      - name: Verify private reference bytes against SHA-256 (offline fixture; no storage or provider)
+        run: node tests/character-reference-asset-verifier.test.cjs
+      - name: Test private R2 reference resolver (offline mock; no Cloudflare storage)
+        run: node tests/private-r2-reference-resolver.test.cjs
+      - name: Test composed approved-reference preflight (offline; generation remains locked)
+        run: node tests/verified-character-reference-preflight.test.cjs
+      - name: Test dual approved character anchor integrity (offline; no face recognition or generation)
+        run: node tests/approved-character-anchor-pair.test.cjs
+      - name: Test authenticated Worker dual-anchor preflight (offline; no provider or generation)
+        run: node tests/worker-dual-anchor-preflight.test.cjs
+      - name: Validate first-scene identity assessment evidence (offline; no vision provider or generation)
+        run: node --test tests/first-scene-identity-assessment.test.mjs
+      - name: Test gated scene visual QA adapter (offline fixtures; no real provider or generation)
+        run: node --test tests/vision-qa-adapter.test.mjs
+      - name: Validate video temporal QA evidence contract (offline fixtures; no decoder, provider or generation)
+        run: node --test tests/video-temporal-qa-contract.test.mjs
+      - name: Validate bounded video frame extraction contract (offline fixtures; no decoder, provider or generation)
+        run: node --test tests/video-frame-extraction-contract.test.mjs
+      - name: Parse bounded FFmpeg extractor module (no media decode or provider call)
+        run: node --check diagnostics/video-frame-extractor.mjs
+      - name: Verify extractor-to-validator manifest integration (mock runner; no media decode or provider call)
+        run: node --test tests/video-frame-extractor-contract.test.mjs
+      - name: Install system FFmpeg tools for generated synthetic smoke clip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+      - name: Decode generated synthetic clip with real FFmpeg (no private assets or provider calls)
+        run: node --test tests/video-frame-extractor-ffmpeg-smoke.test.mjs
+      - name: Validate per-character face geometry continuity contract (offline fixtures; no face recognition or generation)
+        run: node --test tests/face-geometry-continuity-contract.test.mjs
+      - name: Build unified episode QA report (offline fixtures; no media analysis or generation)
+        run: node --test tests/episode-qa-report.test.mjs
+      - name: Test one-shot generation budget contract (offline; no provider or quota)
+        run: node tests/generation-budget-authorization.test.cjs
+      - name: Test offline budget provisioning and revocation validation (no storage or provider)
+        run: node tests/generation-budget-admin.test.cjs
+      - name: Test fail-closed Preview admin identity adapter (mock ctx.access; no Cloudflare config)
+        run: node tests/preview-admin-access.test.cjs
+      - name: Test Instagram metric provenance and confidence rules (offline; no Meta API)
+        run: node tests/instagram-metric-observation.test.cjs
+      - name: Test deterministic Instagram engagement rate calculation (offline; no Meta API)
+        run: node tests/instagram-engagement-calculator.test.cjs
+      - name: Compare Instagram content to a strict account cohort baseline (offline; no Meta API)
+        run: node tests/instagram-baseline-comparator.test.cjs
+      - name: Validate Instagram owner-export JSON batches (offline; no persistence or Meta API)
+        run: node tests/instagram-owner-export-batch.test.cjs
+      - name: Test evidence-gated Instagram creative experiment proposals (offline; no auto-edit or publish)
+        run: node tests/instagram-creative-experiment.test.cjs
+      - name: Validate human-reviewed Instagram creative annotations (offline; no computer vision)
+        run: node tests/instagram-creative-annotation.test.cjs
+      - name: Build side-by-side Instagram creative evidence report (offline; no causal inference or auto-actions)
+        run: node tests/instagram-creative-evidence-report.test.cjs
+      - name: Test deterministic LUNA creative preflight (offline; no generation)
+        run: node tests/creative-preflight.test.cjs
+      - name: Validate read-only Instagram evidence viewer (strict provenance; no account access or auto-actions)
+        run: node tests/instagram-evidence-viewer.test.cjs
+      - name: Test Producer creative preflight UI wiring (offline; no generation)
+        run: node tests/creative-preflight-ui.test.cjs
+      - name: Test isolated Durable Object atomic budget claim (mock transaction; no provider)
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/generation-budget-do.test.mjs
+      - name: Test budget validator to Durable Object adapter (mock storage; no provider)
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/generation-budget-adapter.test.mjs
+      - name: Verify Worker blocks unapproved visual generation before provider calls
+        run: node tests/worker-visual-generation-gate.test.cjs
+      - name: Test Worker server-side character registry lookup (no provider calls)
+        run: node tests/worker-character-reference-registry.test.cjs
+      - name: Verify Producer blocks unapproved visual generation
+        run: node tests/producer-reference-gate.test.cjs
+      - name: Verify first-scene identity and reference-edit fail-closed gates
+        run: node tests/first-scene-identity-gate.test.cjs
       - name: Parse producer scripts and test episode safeguards
         run: |
           node <<'NODE'
@@ -338,42 +417,128 @@ jobs:
 
 
   preview-worker-auth-smoke:
-    name: Preview Worker health and auth (no AI quota)
+    name: Exact PR Preview Worker health and auth (no AI quota)
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
-      - name: Verify Preview health and reject a dummy token
+      - name: Resolve this PR's exact Cloudflare Preview deployment and verify health/auth
         env:
-          PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || 0 }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Push-only fallback; PRs must resolve their own Cloudflare bot deployment by exact head SHA.
+          PUSH_PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
           ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
 
-          (async () => {
-            const url = process.env.PREVIEW_WORKER_URL;
-            const origin = process.env.ALLOWED_ORIGIN;
+          const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+          const repo = process.env.GITHUB_REPOSITORY;
+          const prNumber = Number(process.env.PR_NUMBER || 0);
+          const expectedSha = process.env.PR_HEAD_SHA;
+          const origin = process.env.ALLOWED_ORIGIN;
 
+          async function resolvePreviewUrl() {
+            if (!prNumber) return process.env.PUSH_PREVIEW_WORKER_URL;
+            const commentsUrl = `https://api.github.com/repos/${repo}/issues/${prNumber}/comments?per_page=100`;
+            for (let attempt = 1; attempt <= 18; attempt++) {
+              const response = await fetch(commentsUrl, {
+                headers: {
+                  Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                  Accept: 'application/vnd.github+json',
+                  'X-GitHub-Api-Version': '2022-11-28'
+                },
+                signal: AbortSignal.timeout(15000)
+              });
+              assert.equal(response.status, 200, `GitHub PR comment lookup failed: HTTP ${response.status}`);
+              const comments = await response.json();
+              const botComments = comments
+                .filter(comment => typeof comment.body === 'string' && comment.body.includes('[cloudflare-bot-data]: #'))
+                .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
+
+              for (const comment of botComments) {
+                const match = comment.body.match(/\[cloudflare-bot-data\]: #([A-Za-z0-9+/=]+)/);
+                if (!match) continue;
+                let payload;
+                try { payload = JSON.parse(Buffer.from(match[1], 'base64').toString('utf8')); }
+                catch { continue; }
+                const deployedRows = (payload.rows || [])
+                  .filter(item => item && item.status === 'Deployed' && Array.isArray(item.deployment_urls))
+                  .sort((a, b) => Date.parse(b.modified_at || 0) - Date.parse(a.modified_at || 0));
+                for (const row of deployedRows) {
+                  const candidate = row.deployment_urls.find(value => {
+                    try {
+                      const parsed = new URL(value);
+                      return parsed.protocol === 'https:' && parsed.hostname.endsWith('.workers.dev');
+                    } catch { return false; }
+                  });
+                  if (!candidate) continue;
+
+                  if (row.commit_hash !== expectedSha) {
+                    // A PR may change only CI/docs after the last Worker deployment.
+                    // Reuse that Preview URL only when GitHub confirms every Worker runtime input is unchanged.
+                    const compareResponse = await fetch(
+                      `https://api.github.com/repos/${repo}/compare/${row.commit_hash}...${expectedSha}`,
+                      {
+                        headers: {
+                          Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+                          Accept: 'application/vnd.github+json',
+                          'X-GitHub-Api-Version': '2022-11-28'
+                        },
+                        signal: AbortSignal.timeout(15000)
+                      }
+                    );
+                    if (!compareResponse.ok) continue;
+                    const comparison = await compareResponse.json();
+                    if (!['ahead', 'identical'].includes(comparison.status) || !Array.isArray(comparison.files)) continue;
+                    const runtimeInputsChanged = comparison.files.some(file =>
+                      file.filename === 'worker.js' ||
+                      file.filename === 'wrangler.toml' ||
+                      file.filename === 'package.json' ||
+                      file.filename === 'package-lock.json' ||
+                      ['src/', 'workers/', 'durable-objects/', 'bindings/'].some(prefix => file.filename.startsWith(prefix))
+                    );
+                    if (runtimeInputsChanged) continue;
+                    console.log(
+                      'Using deployed Preview Worker from', row.commit_hash,
+                      'because GitHub confirms no Worker runtime inputs changed through', expectedSha
+                    );
+                  } else {
+                    console.log('Resolved Cloudflare Preview deployment for exact PR head:', expectedSha);
+                  }
+                  return candidate;
+                }
+              }
+              console.log(`Waiting for Cloudflare Preview deployment comment for exact PR head (attempt ${attempt}/18).`);
+              await sleep(10000);
+            }
+            throw new Error(`No deployed Cloudflare Preview URL found for exact PR head ${expectedSha} after 3 minutes.`);
+          }
+
+          (async () => {
+            const url = await resolvePreviewUrl();
+            assert.ok(url, 'Preview Worker URL must be resolved');
             const healthResponse = await fetch(url, {
               headers: { Origin: origin },
               signal: AbortSignal.timeout(20000)
             });
             const health = await healthResponse.json();
-            assert.equal(healthResponse.status, 200, 'Preview GET health must return HTTP 200');
-            assert.equal(health.ok, true, 'Preview health payload must report ok=true');
+            assert.equal(healthResponse.status, 200, 'Exact Preview GET health must return HTTP 200');
+            assert.equal(health.ok, true, 'Exact Preview health payload must report ok=true');
             assert.equal(typeof health.accessConfigured, 'boolean',
               'Preview health must expose accessConfigured as a boolean only');
             assert.equal(typeof health.aiBinding, 'boolean',
               'Preview health must expose aiBinding as a boolean only');
-            console.log('PREVIEW_GET:', JSON.stringify({
+            console.log('EXACT_PREVIEW_GET:', JSON.stringify({
               httpStatus: healthResponse.status,
               ok: health.ok,
               accessConfigured: health.accessConfigured,
               aiBinding: health.aiBinding
             }));
 
-            // This intentionally invalid token must never authorize a request.
-            // The ping mode is checked only after authentication and cannot call an AI provider.
+            // Invalid-token ping is rejected before the authenticated handler and cannot call a provider.
             const postResponse = await fetch(url, {
               method: 'POST',
               headers: {
@@ -390,7 +555,7 @@ jobs:
               'Dummy token must yield 401 when configured, or 503 when the secret is absent');
             assert.equal(post.ok, undefined,
               'An invalid token must not reach the authenticated ping handler');
-            console.log('PREVIEW_AUTH:', JSON.stringify({
+            console.log('EXACT_PREVIEW_AUTH:', JSON.stringify({
               httpStatus: postResponse.status,
               expectedStatus,
               rejectedDummyToken: true,
@@ -472,7 +637,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Inspect deployed Worker binding names without reading secret values
+      - name: Inspect Production and isolated Preview Worker binding names (never read secret values)
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
@@ -483,33 +648,67 @@ jobs:
             assert.ok(token && accountId,
               'Cloudflare API token/account ID GitHub Actions secrets are required for read-only audit');
 
-            const endpoint = 'https://api.cloudflare.com/client/v4/accounts/'
-              + encodeURIComponent(accountId) + '/workers/scripts/orange-firefly-6434/script-settings';
-            const response = await fetch(endpoint, {
-              headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-              signal: AbortSignal.timeout(20000)
-            });
-            const data = await response.json();
-            assert.equal(response.status, 200, 'Cloudflare Worker settings API must return HTTP 200');
-            assert.equal(data.success, true, 'Cloudflare API must confirm successful settings lookup');
+            async function inspectWorker(worker) {
+              const endpoint = 'https://api.cloudflare.com/client/v4/accounts/'
+                + encodeURIComponent(accountId) + '/workers/scripts/'
+                + encodeURIComponent(worker) + '/script-settings';
+              const response = await fetch(endpoint, {
+                headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+                signal: AbortSignal.timeout(20000)
+              });
+              let data = {};
+              try { data = await response.json(); } catch {}
+              if (response.status === 404) {
+                return { worker, deployed: false, httpStatus: 404, bindingNamesAndTypes: [] };
+              }
+              assert.equal(response.status, 200,
+                worker + ' settings lookup must return HTTP 200 or 404; got ' + response.status);
+              assert.equal(data.success, true, worker + ' settings lookup must succeed');
+              const bindings = Array.isArray(data.result?.bindings) ? data.result.bindings : [];
+              const names = bindings.map(binding => ({
+                name: String(binding.name || ''),
+                type: String(binding.type || '')
+              })).filter(binding => binding.name);
+              const byName = new Map(names.map(binding => [binding.name, binding.type]));
+              return {
+                worker,
+                deployed: true,
+                httpStatus: response.status,
+                bindingNamesAndTypes: names,
+                lunaAccessTokenBindingPresent: [...byName].some(([name, type]) => name === 'LUNA_ACCESS_TOKEN' && /secret/i.test(type)),
+                previewAccessAudienceConfigured: byName.has('PREVIEW_ACCESS_AUD'),
+                previewAdminAllowlistConfigured: byName.has('PREVIEW_ADMIN_ALLOWED_EMAILS'),
+                trustedRegistryConfigured: byName.has('LUNA_CHARACTER_REFERENCE_REGISTRY'),
+                budgetPolicyConfigured: byName.has('LUNA_BUDGET_POLICY'),
+                generationBudgetsBindingPresent: byName.has('GENERATION_BUDGETS'),
+                aiBindingPresent: [...byName].some(([name, type]) => name === 'AI' || /ai/i.test(type))
+              };
+            }
 
-            const bindings = Array.isArray(data.result?.bindings) ? data.result.bindings : [];
-            const names = bindings.map(binding => ({
-              name: String(binding.name || ''),
-              type: String(binding.type || '')
-            })).filter(binding => binding.name);
-            const secretNames = names.filter(binding => /secret/i.test(binding.type)).map(binding => binding.name);
-            const hasLunaSecret = secretNames.includes('LUNA_ACCESS_TOKEN');
+            const production = await inspectWorker('orange-firefly-6434');
+            assert.equal(production.deployed, true, 'Production Worker must remain deployed');
 
-            console.log('CLOUDFLARE_BINDING_AUDIT:', JSON.stringify({
-              worker: 'orange-firefly-6434',
-              httpStatus: response.status,
-              bindingNamesAndTypes: names,
-              lunaAccessTokenBindingPresent: hasLunaSecret,
-              secretValuesReadOrLogged: false
+            const isolatedPreview = await inspectWorker('luna-preview-budget-isolated');
+            if (isolatedPreview.deployed) {
+              assert.equal(isolatedPreview.aiBindingPresent, false,
+                'Isolated budget-admin Worker must not have an AI binding');
+              assert.equal(isolatedPreview.generationBudgetsBindingPresent, true,
+                'Deployed isolated admin Worker must have its own Durable Object binding');
+            }
+
+            console.log('CLOUDFLARE_WORKER_BINDING_AUDIT:', JSON.stringify({
+              production: {
+                worker: production.worker,
+                httpStatus: production.httpStatus,
+                bindingNamesAndTypes: production.bindingNamesAndTypes,
+                secretBindingNameVisibleInSettingsApi: production.lunaAccessTokenBindingPresent
+              },
+              isolatedPreview,
+              secretValuesReadOrLogged: false,
+              accessPolicyOrIdentityTokensRead: false
             }));
           })().catch(error => {
-            console.error('CLOUDFLARE_BINDING_AUDIT_FAILED:', error.message);
+            console.error('CLOUDFLARE_WORKER_BINDING_AUDIT_FAILED:', error.message);
             process.exitCode = 1;
           });
           NODE

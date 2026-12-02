@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "revision": 2,
+  "updated_at": "2026-12-02T00:00:00Z",
+  "environment": "example-only-not-connected",
+  "candidates": [
+    {
+      "character_id": "LUNA",
+      "candidate_id": "LUNA-CAND-20261130-001",
+      "sha256": "b668360e24f3ff06ebd27399a38f2d066363a50365d51a43bbd950f92aad01bd",
+      "status": "EXPERIMENTAL",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_00000000186481f59fbca0b5dd353795"
+    },
+    {
+      "character_id": "LUNA",
+      "candidate_id": "LUNA-CAND-20261130-002",
+      "sha256": "4cd20bb6ba5d0ffc0ef51348ef11a3ec38cbf697faec079a46000b0a23ac134d",
+      "status": "EXPERIMENTAL",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_00000000195881f58bc26a98aada8572"
+    },
+    {
+      "character_id": "LUNA",
+      "candidate_id": "LUNA-CAND-20261130-003",
+      "sha256": "f47af4ae1bb53288b249a5a50c445c2057f0f962f5d587003b84f32e3abacbc2",
+      "status": "EXPERIMENTAL",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_000000005a9881f585d1597f1b3873e7"
+    },
+    {
+      "character_id": "LEO",
+      "candidate_id": "LEO-CAND-ARCH-003",
+      "sha256": "54e4e73ca2c955d4ba583d30d77dc5e2759216715fb5bcd76e3aaba2887321cf",
+      "status": "EXPERIMENTAL",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_0000000023b08210ad32808058757ead"
+    },
+    {
+      "character_id": "LUNA",
+      "candidate_id": "LUNA-ANGLE-TEST-20261130-001",
+      "sha256": "094edba9d24699a6c77f0f824f5ae25d844da5e3a019085949196548f4226864",
+      "status": "REJECTED",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_00000000c2c881f591e2d1d42d543a6a"
+    },
+    {
+      "character_id": "LUNA",
+      "candidate_id": "LUNA-SCENE-TEST-20261130-001",
+      "sha256": "a8cb4a311c9ef90ce54ff5dfca6b20ab08d4e640bd327bd1a41350e20db915e5",
+      "status": "EXPERIMENTAL",
+      "approval_record_id": null,
+      "source_lineage_id": null,
+      "asset_locator": "private-library:file_00000000fd7c81f5b01c0f57c128e7d0"
+    }
+  ],
+  "approvals": [],
+  "lineage": []
+}

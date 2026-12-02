@@ -19,7 +19,7 @@
 <div class="field"><label id="toneLabel" for="tone">حال‌وهوای داستان</label><select id="tone"><option value="romcom">عاشقانه و بامزه</option><option value="chaos">سوءتفاهم و آشوب</option><option value="luxury">لوکس و سفر</option></select></div>
 <div class="field"><label id="langLabel" for="scriptLang">زبان متن خروجی</label><select id="scriptLang"><option value="en">English</option><option value="fa">فارسی</option><option value="both">هر دو زبان / Both</option></select></div>
 <div class="actions"><button class="primary" id="generate">ساخت پیش‌نویس قسمت</button><button class="primary" id="autoProduce" type="button">تولید خودکار ویدئو از ابتدا تا WebM</button><button id="save">ذخیره در داشبورد</button></div><p class="hint">تولید خودکار، مراحل سناریو، بسته تولید، تصویر مرجع و ویدئوی واقعی را به‌ترتیب اجرا می‌کند؛ در صورت وجود تصویر ذخیره‌شده از همان استفاده می‌کند.</p><div id="autoErrorPanel" class="output" style="display:none;margin-top:12px;border:1px solid #b66b6b"><strong>گزارش خطای تولید خودکار</strong><pre id="autoErrorText" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto"></pre><button type="button" id="copyAutoError">کپی همین خطا</button><p class="hint">اگر کپی نشد، متن بالا را لمس طولانی کن و Copy را بزن.</p></div><p class="hint" id="saveHint">ذخیره در همین مرورگر انجام می‌شود؛ برای انتقال به دستگاه دیگر باید خروجی را کپی کنی.</p></section>
-<section class="panel"><div class="eyebrow" id="outputEyebrow">SCRIPT DRAFT</div><h2 id="outputTitle">پیش‌نویس داستان</h2><div class="output" id="output">برای شروع، عنوان و اتفاق اصلی را وارد کن و روی «ساخت پیش‌نویس قسمت» بزن.</div><div class="actions"><button id="copy">کپی متن</button><button id="download">دانلود فایل متنی</button><button id="exportProductionJson" disabled>خروجی استاندارد برای موتور ویدئو (JSON)</button><a href="./render/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 16px;border:1px solid #b98b68;border-radius:10px;color:inherit;text-decoration:none">رندر MP4 روی همین دستگاه</a><button class="primary" id="makeProductionPack">ساخت بسته تولید ویدئو / Video pack</button><button id="makeDirectorPlan" disabled>ساخت نقشه کارگردانی سینمایی (مرحلهٔ جدید)</button><button id="downloadDirectorPlan" disabled>دانلود نقشهٔ فیلم‌سازی JSON</button></div></section>
+<section class="panel"><div class="eyebrow" id="outputEyebrow">SCRIPT DRAFT</div><h2 id="outputTitle">پیش‌نویس داستان</h2><div class="output" id="output">برای شروع، عنوان و اتفاق اصلی را وارد کن و روی «ساخت پیش‌نویس قسمت» بزن.</div><div class="actions"><button id="copy">کپی متن</button><button id="download">دانلود فایل متنی</button><button id="exportProductionJson" disabled>خروجی استاندارد برای موتور ویدئو (JSON)</button><a id="localMp4RenderLink" href="./render/" target="_blank" rel="noopener" style="display:inline-block;padding:12px 16px;border:1px solid #b98b68;border-radius:10px;color:inherit;text-decoration:none">رندر MP4 روی همین دستگاه</a><button class="primary" id="makeProductionPack">ساخت بسته تولید ویدئو / Video pack</button><button id="makeDirectorPlan" disabled>ساخت نقشه کارگردانی سینمایی (مرحلهٔ جدید)</button><button id="downloadDirectorPlan" disabled>دانلود نقشهٔ فیلم‌سازی JSON</button></div></section>
 </div>
 
 <section class="panel" id="characterManager">
@@ -45,12 +45,40 @@
 <p class="hint" id="characterStatus" role="status">مشخصات اولیه آماده است.</p>
 </section>
 
+<section class="panel" id="instagramEvidencePanel">
+<div class="eyebrow">INSTAGRAM EVIDENCE · READ ONLY</div>
+<h2>گزارش عملکرد و تحلیل خلاقه اینستاگرام</h2>
+<p class="hint">این بخش فقط گزارش JSON از پیش‌ساخته‌شدهٔ تحلیل LUNA را می‌خواند. برای تحلیل واقعی، خروجی مجاز Meta/Instagram یا دادهٔ واردشده توسط صاحب حساب لازم است. هیچ اتصال حساب، دریافت خودکار آمار، ذخیره‌سازی، تولید یا انتشار انجام نمی‌شود.</p>
+<div class="field"><label for="instagramEvidenceJson">گزارش JSON معتبر</label><textarea id="instagramEvidenceJson" rows="7" maxlength="60000" placeholder="خروجی کامل گزارش buildCreativeEvidenceReport را اینجا وارد کن."></textarea></div>
+<div class="actions"><button class="primary" id="loadInstagramEvidence" type="button">بررسی و نمایش گزارش</button><button id="clearInstagramEvidence" type="button">پاک‌کردن ورودی</button></div>
+<div class="output" id="instagramEvidenceResult" role="status" aria-live="polite">گزارشی بارگذاری نشده است. هیچ داده‌ای ذخیره نمی‌شود.</div>
+<p class="hint">برچسب‌ها جدا نگه داشته می‌شوند: آمار = محاسبه؛ یادداشت ویدئو = مشاهدهٔ انسانی؛ پیشنهاد آزمایش = فرضیه/توصیه. مقایسه‌ها علت موفقیت یا افت را اثبات نمی‌کنند.</p>
+</section>
+
+<section class="panel" id="creativeIntelligence">
+<div class="eyebrow">CREATIVE INTELLIGENCE · OFFLINE CHECK</div>
+<h2>ارزیابی خلاقهٔ سناریو / Creative Preflight</h2>
+<p class="hint">این ارزیابی محلی و قطعی‌محور است؛ وضوح قلاب، تعارض، ریتم صحنه‌ها، پایان و جزئیات بصری را بررسی می‌کند. امتیاز آن پیش‌بینی بازدید، نگهداشت مخاطب یا موفقیت اینستاگرام نیست.</p>
+<div class="field"><label for="creativeHook">قلاب آغازین / Opening hook</label><textarea id="creativeHook" maxlength="500" placeholder="سؤال یا اتفاقی که در ثانیه‌های اول کنجکاوی ایجاد می‌کند"></textarea></div>
+<div class="field"><label for="creativeEnding">پایان و نتیجهٔ داستان / Ending payoff</label><textarea id="creativeEnding" maxlength="700" placeholder="سوءتفاهم چگونه حل می‌شود و پایان چه حس یا شوخی‌ای دارد؟"></textarea></div>
+<div class="field"><label for="creativeScenes">خلاصهٔ صحنه‌ها / هر خط یک صحنه</label><textarea id="creativeScenes" rows="6" maxlength="3000" placeholder="لونا نام اشتباه روی رزرو را می‌بیند&#10;لونا از لئو توضیح می‌خواهد&#10;لئو تلاش می‌کند سورپرایز را پنهان کند&#10;مدیر هتل سوءتفاهم را روشن می‌کند&#10;لونا سورپرایز را می‌بیند و می‌خندد"></textarea></div>
+<div class="field"><label for="creativeVisualNotes">دستور بصری و واقع‌گرایی / Visual direction</label><textarea id="creativeVisualNotes" rows="4" maxlength="1200">Photorealistic close-up and medium shots, natural cinematic hotel lighting, consistent location and wardrobe, realistic skin and hair detail, natural hand and body motion, continuous camera movement.</textarea></div>
+<div class="actions"><button class="primary" id="runCreativePreflight" type="button">تحلیل سناریو</button><button id="loadCreativeDraft" type="button">گرفتن متن از سناریوی فعلی</button></div>
+<div class="output" id="creativePreflightResult" role="status" aria-live="polite">هنوز تحلیلی اجرا نشده است. پس از ساخت سناریو، متن صحنه‌ها را بررسی و در صورت نیاز ویرایش کن.</div>
+<p class="hint">قفل هویت مستقل است: تا زمانی که مرجع دقیق و تأییدشدهٔ LUNA و LEO ثبت نشده باشد، نتیجه همیشه «مسدود برای تولید» خواهد بود؛ این ابزار راهی برای بازکردن قفل نیست.</p>
+</section>
+
 <section class="panel" id="visualProduction">
 <div class="eyebrow">IMAGE → VIDEO · FIRST TEST</div><h2>ساخت تصویر و ویدئوی آزمایشی / Image-to-video test</h2>
 <p class="hint">پس از ساخت تصویر مرجع، Wan 2.2 آن را به یک کلیپ واقعی و متحرک تبدیل می‌کند. تولید از GPU ابری رایگان Hugging Face استفاده می‌کند و ممکن است در صف بماند.</p>
 <div class="field"><label for="imagePrompt">توضیح تصویر صحنهٔ اول / First-scene image prompt</label><textarea id="imagePrompt" placeholder="ابتدا بسته تولید ویدئو را بساز تا این بخش خودکار پر شود."></textarea></div>
 <div class="actions"><button class="primary" id="generateSceneImage" type="button">۱. ساخت تصویر واقعی صحنه</button><button id="generateWanClips" type="button" disabled>ساخت ۶ کلیپ واقعی از شش صحنه (Wan 2.2)</button><button id="generateMoreScenes" type="button" disabled>۲. ساخت تصاویر مستقل صحنه‌های بعدی</button><button id="editSceneImage" type="button" disabled>اصلاح همین تصویر با حفظ صحنه</button><button id="testImageUpload" type="button" disabled>آزمایش ارسال تصویر (بدون تولید)</button><button id="makePreviewVideo" type="button" disabled>۲. ساخت ویدئوی واقعی Wan 2.2</button><button id="makeVoicedVideo" type="button" disabled>۴. ساخت پیش‌نمایش تدوین‌شده از شش تصویر (Animatic)</button><button id="downloadSceneImage" type="button" disabled>دانلود تصویر</button></div>
 <p class="hint" id="sceneImagesStatus" role="status">تصاویر مستقل داستان: ۰ از ۶</p><div id="wanClipResults" class="output" style="display:none;margin-top:12px"><strong>شش کلیپ واقعی صحنه‌ها</strong><div id="wanClipList"></div><button id="assembleWanClips" type="button" disabled>اتصال شش کلیپ به یک ویدئوی واحد (WebM)</button><video id="assembledWanPreview" controls playsinline style="display:none;width:100%;max-width:560px;margin-top:12px;border-radius:10px"></video><a id="downloadAssembledWan" style="display:none;margin-top:8px" download="LUNA-episode-stitched.webm">دانلود فیلم واحد LUNA (WebM)</a></div><p class="hint" id="visualStatus" role="status">وضعیت: منتظر بستهٔ تولید ویدئو.</p>
+<div id="characterReferenceGate" class="output" role="status" aria-live="polite" style="min-height:0;margin:12px 0;border:1px solid #b7791f;background:#fffaf0">
+<strong>قفل هویت شخصیت‌ها / Character identity gate</strong>
+<p id="characterReferenceGateStatus" style="margin:6px 0 0">تولید تصویر و ویدئو تا ثبت مرجع دقیق و تأییدشده برای هر شخصیت مسدود است. لونا هنوز مرجع موقت دارد و لئو مرجع نهایی ثبت‌شده ندارد.</p>
+<p class="hint" style="margin:6px 0 0">این قفل هیچ تصویری تولید نمی‌کند و سهمیه‌ای مصرف نمی‌کند. تأیید ظاهری کلی یا توضیح متنی جای تأیید شناسهٔ تصویر و SHA-256 را نمی‌گیرد.</p>
+</div>
  <div class="field"><label for="voiceTestText">متن آزمایشی صدای انگلیسی / English voice test</label><textarea id="voiceTestText" maxlength="1200">LUNA: Wait… Mr. and Mrs. Thompson? LEO: I booked this suite for our special night! LUNA: Darling, we are Luna and Leo, not the Thompsons. LEO: Next time, I’ll book under our real names… unless the hotel has a Mr. and Mrs. Genius suite!</textarea></div>
  <div class="actions"><button id="generateVoice" type="button">۳. ساخت صدای واقعی انگلیسی</button></div>
  <p class="hint" id="voiceStatus" role="status">صدای آزمایشی پس از اتصال Worker ساخته می‌شود.</p>
@@ -513,6 +541,9 @@ function validateLunaImageQa(analysis,requireTwo=false){
   const castPass=/^\s*CAST CHECK\s*:\s*PASS\s*$/im.test(value);
   const realismMatch=value.match(/^\s*PHOTOREALISM\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
   const anatomyMatch=value.match(/^\s*HANDS\/ANATOMY\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
+  const defectsMatch=value.match(/^\s*VISIBLE DEFECTS\s*:\s*(.*?)\s*$/im);
+  const defectsText=defectsMatch?defectsMatch[1].trim():'';
+  const defectsClear=/^(?:none|none observed|no visible defects|no obvious defects|no defects detected)\.?$/i.test(defectsText);
   const people=peopleMatch?Number(peopleMatch[1]):NaN;
   const realism=realismMatch?Number(realismMatch[1]):NaN;
   const anatomy=anatomyMatch?Number(anatomyMatch[1]):NaN;
@@ -523,7 +554,8 @@ function validateLunaImageQa(analysis,requireTwo=false){
   if(!artNo)reasons.push('نبود چهره در تابلو/عکس/پس‌زمینه تأیید نشده');
   if(!Number.isFinite(realism)||realism<7)reasons.push('امتیاز واقع‌گرایی کمتر از ۷ یا نامشخص است');
   if(!Number.isFinite(anatomy)||anatomy<6)reasons.push('امتیاز آناتومی کمتر از ۶ یا نامشخص است');
-  return {pass:reasons.length===0,people,realism,anatomy,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
+  if(!defectsClear)reasons.push(defectsMatch?'نقص بصری گزارش شده یا وضعیت آن مبهم است':'گزارش صریح نقص‌های بصری وجود ندارد');
+  return {pass:reasons.length===0,people,realism,anatomy,defectsClear,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
 }
 el('analyzeSceneImage').onclick=async()=>{
   if(!generatedImageData){el('imageAnalysisStatus').textContent='ابتدا یک تصویر بساز.';return;}
@@ -532,15 +564,21 @@ el('analyzeSceneImage').onclick=async()=>{
   try{
     const {analysis,model}=await analyzeLunaImageData(generatedImageData);
     const qa=validateLunaImageQa(analysis,true);
-    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=qa.pass;generatedSceneImages[0].qaReport=analysis;}
-    firstSceneQaPassed=qa.pass;
-    el('imageAnalysisReport').textContent=analysis;
-    el('imageAnalysisStatus').textContent=qa.pass?'تصویر صحنه اول تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر برای تولید ادامه قسمت رد شد: '+qa.reason;
-    el('generateMoreScenes').disabled=!qa.pass;
-    el('makePreviewVideo').disabled=!qa.pass;
+    const identityQa=validateLunaIdentityContinuity(analysis);
+    // No approved, server-resolved LUNA+LEO anchors are currently wired into this
+    // browser QA path. Never let a model's ungrounded PASS fields authorize scene 1.
+    const approvedAnchorsAvailable=false;
+    const firstScenePass=qa.pass&&identityQa.pass&&approvedAnchorsAvailable;
+    const gateReason=[qa.reason,identityQa.reason,'مرجع تصویری تأییدشده و متصل به رجیستری برای هر دو شخصیت در دسترس نیست'].filter(Boolean).join('؛ ');
+    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=firstScenePass;generatedSceneImages[0].qaReport=analysis;}
+    firstSceneQaPassed=firstScenePass;
+    el('imageAnalysisReport').textContent=analysis+'\n\nFIRST-SCENE IDENTITY GATE: '+(firstScenePass?'PASS':'FAIL')+'\n'+gateReason;
+    el('imageAnalysisStatus').textContent=firstScenePass?'تصویر صحنه اول تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر برای ادامه تولید تأیید نشد: '+gateReason;
+    el('generateMoreScenes').disabled=!firstScenePass;
+    el('makePreviewVideo').disabled=!firstScenePass;
     el('generateWanClips').disabled=true;el('makeVoicedVideo').disabled=true;
-    el('visualStatus').textContent=qa.pass?'کنترل کیفیت صحنه اول موفق بود ('+model+').':'کنترل کیفیت ناموفق بود؛ تصویر را دوباره بساز. '+qa.reason;
-    logLunaDiagnostic('image-qa-'+(qa.pass?'pass':'fail'),qa.reason,{model,people:qa.people,realism:qa.realism,anatomy:qa.anatomy});
+    el('visualStatus').textContent=firstScenePass?'کنترل کیفیت صحنه اول موفق بود ('+model+').':'قفل هویت صحنه اول فعال است؛ بدون دو مرجع تأییدشده امکان ادامه تولید وجود ندارد. '+gateReason;
+    logLunaDiagnostic('image-qa-'+(firstScenePass?'pass':'fail'),gateReason,{model,people:qa.people,realism:qa.realism,anatomy:qa.anatomy,identityPass:identityQa.pass,approvedAnchorsAvailable});
   }catch(e){
     firstSceneQaPassed=false;
     if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
@@ -620,12 +658,7 @@ el('generateSceneImage').onclick=async()=>{
           data=editData;referenceEditUsed=true;
         }catch(editError){
           referenceEditError=String(editError?.message||editError||'reference edit unavailable').slice(0,260);
-          const fallbackController=new AbortController(),fallbackTimer=setTimeout(()=>fallbackController.abort(),110000);let fallbackResponse;
-          try{
-            fallbackResponse=await lunaWorkerFetch(endpoint,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({mode:'image',script:prompt,characterProfile:profile}),signal:fallbackController.signal});
-          }finally{clearTimeout(fallbackTimer);}
-          data=await fallbackResponse.json();
-          if(!fallbackResponse.ok||data.error||!data.image)throw new Error('ویرایش با حفظ مرجع ناموفق بود: '+referenceEditError+'؛ تولید جایگزین هم شکست خورد: '+(data.error||'خطای نامشخص')+(data.details?' — '+data.details:''));
+          throw new Error('ویرایش با حفظ مرجع شکست خورد؛ برای جلوگیری از تغییر چهره‌ها مسیر تولید مستقل از متن اجرا نشد: '+referenceEditError);
         }
         const dataUrl='data:'+(data.mimeType||'image/jpeg')+';base64,'+data.image;
         el('visualStatus').textContent='در حال کنترل کیفیت تصویر صحنه '+shot.id+'…';
@@ -1224,6 +1257,87 @@ el('autoProduce').onclick=async()=>{
 
 el('language').onclick=()=>{fa=!fa;setUi()};setUi();
 </script>
+<script src="./diagnostics/instagram-evidence-viewer.js"></script>
+<script src="./diagnostics/creative-preflight.js"></script>
+<script>
+(function(){
+ const byId=id=>document.getElementById(id);
+ const sceneBox=byId('creativeScenes');
+ function seedCreativeFields(){
+   const script=String(typeof lastDraft !== 'undefined' ? lastDraft : '').trim();
+   if(!script)return;
+   const blocks=script.split(/\\n\\s*\\n/).map(x=>x.trim()).filter(Boolean);
+   const normalize=x=>String(x||'').replace(/^\\s*[*#_]{1,3}\\s*/,'').replace(/[*#_]{1,3}\\s*$/,'').trim();
+   const cleaned=blocks.map(normalize).filter(x=>!/^title\\s*:/i.test(x)&&!/^عنوان\\s*:/i.test(x)&&!/^production note|^یادداشت تولید/i.test(x));
+   if(!byId('creativeHook').value){
+     const labelled=cleaned.find(x=>/^(?:opening hook|hook|قلاب آغازین)\\b/i.test(x));
+     const candidate=labelled||cleaned[0]||'';
+     byId('creativeHook').value=candidate.replace(/^(?:opening hook|hook|قلاب آغازین)\\s*[^:：]*[:：]?\\s*/i,'').slice(0,500);
+   }
+   if(!byId('creativeEnding').value){
+     const labelled=cleaned.slice().reverse().find(x=>/^(?:funny ending|ending|پایان بامزه|پایان|payoff)\\b/i.test(x));
+     const candidate=labelled||cleaned[cleaned.length-1]||'';
+     byId('creativeEnding').value=candidate.replace(/^(?:funny ending|ending(?: \/ next-episode hook)?|پایان بامزه|پایان و قلاب قسمت بعد|پایان|payoff)\\s*[^:：]*[:：]?\\s*/i,'').slice(0,700);
+   }
+   if(!sceneBox.value){
+     const candidates=cleaned.filter(x=>/^(?:scene|صحنه)\\s*\\d+\\b/i.test(x))
+       .map(x=>x.replace(/^(?:scene|صحنه)\\s*\\d+\\s*[-—:：]?\\s*/i,'').trim()).filter(Boolean).slice(0,8);
+     let inferred=candidates;
+     if(inferred.length<2){
+       inferred=cleaned.filter(x=>! /^(?:hook|opening hook|ending|funny ending|payoff|قلاب آغازین|پایان|پایان بامزه)\\b/i.test(x))
+         .map(x=>x.replace(/^(?:scene|صحنه)\\s*\\d+\\s*[-—:：]?\\s*/i,'').trim())
+         .filter(x=>x.length>30).slice(0,8);
+     }
+     sceneBox.value=inferred.length>=2?inferred.join('\\n'):'';
+   }
+ }
+ byId('loadCreativeDraft').addEventListener('click',()=>{
+   byId('creativeHook').value='';byId('creativeEnding').value='';sceneBox.value='';seedCreativeFields();
+   byId('creativePreflightResult').textContent='فیلدها از متن فعلی پر شدند؛ آن‌ها را مرور و سپس تحلیل را اجرا کن.';
+ });
+ byId('runCreativePreflight').addEventListener('click',()=>{
+   if(!window.LUNACreativePreflight||typeof window.LUNACreativePreflight.analyzeCreativeBrief!=='function'){
+     byId('creativePreflightResult').textContent='موتور تحلیل بارگذاری نشد؛ فایل محلی diagnostics/creative-preflight.js را بررسی کنید.';return;
+   }
+   seedCreativeFields();
+   const scenes=sceneBox.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,8);
+   if(scenes.length<2){byId('creativePreflightResult').textContent='حداقل دو صحنهٔ جداگانه وارد کن.';return;}
+   const duration=byId('duration').value==='long'?240:45;
+   const base=Math.floor(duration/scenes.length),extra=duration%scenes.length;
+   const result=window.LUNACreativePreflight.analyzeCreativeBrief({
+     title:byId('epTitle').value.trim()||'LUNA & LEO episode',
+     premise:byId('premise').value.trim()||'A romantic surprise creates a misunderstanding between Luna and Leo.',
+     hook:byId('creativeHook').value.trim(),
+     ending:byId('creativeEnding').value.trim(),
+     duration_seconds:duration,
+     format:duration>60?'episode':'reel',
+     scenes:scenes.map((summary,index)=>({summary,seconds:base+(index<extra?1:0)})),
+     characters:['LUNA','LEO'],
+     visual_notes:byId('creativeVisualNotes').value,
+     identity_lock_confirmed:false
+   });
+   const box=byId('creativePreflightResult');
+   if(!result.ok){box.textContent='تحلیل انجام نشد: '+result.code;return;}
+   const lines=[
+     'امتیاز چک‌لیست خلاقه: '+result.score+'/100 ('+result.rating+')',
+     'قلاب: '+result.scores.hook+'/100 | داستان: '+result.scores.story+'/100 | ریتم: '+result.scores.pacing+'/100',
+     'پایان: '+result.scores.ending+'/100 | پیشرفت صحنه‌ها: '+result.scores.progression+'/100 | دستور بصری: '+result.scores.visual_plan+'/100',
+     'زمان صحنه‌ها: '+result.scene_total_seconds+' ثانیه از '+duration+' ثانیه (تقسیم زمانی برابر و تخمینی؛ نه زمان‌سنجی تدوین)',
+     'آمادگی تولید: مسدود تا تأیید هویت LUNA و LEO',
+     'پیش‌بینی عملکرد اینستاگرام: انجام نمی‌شود',
+     'تولید تصویر/ویدئو مجاز شد: خیر',
+     '',
+     'یافته‌ها:',
+     ...(result.findings.length?result.findings.map(x=>'• '+x.area+' — '+x.code+' ('+x.severity+')'):['• مورد مشخصی در چک‌لیست پیدا نشد.']),
+     '',
+     'پیشنهادهای اصلاح:',
+     ...(result.recommendations.length?result.recommendations.map(x=>'• '+x):['• موردی ثبت نشد.'])
+   ];
+   box.textContent=lines.join('\n');
+ });
+ if(byId('creativeScenes')&&!sceneBox.value)seedCreativeFields();
+})();
+</script>
 <script>
 // Independent connection-test handler: remains available even if another
 // producer feature throws during initialization.
@@ -1361,6 +1475,52 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{const t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.focus();t.select();const ok=document.execCommand('copy');t.remove();if(!ok)throw new Error('copy unavailable');}b.textContent='گزارش کپی شد ✓';}
   catch(e){const t=document.createElement('textarea');t.value=value;t.readOnly=true;t.style.cssText='position:fixed;inset:10px;width:calc(100% - 20px);height:65vh;z-index:99999;background:white;color:#111;padding:12px;border:2px solid #9b6b8d;border-radius:12px';document.body.appendChild(t);t.focus();t.select();b.textContent='متن گزارش انتخاب شد؛ کپی را بزن';}
  });
+})();
+</script>
+<script>
+// Fail-closed visual-generation gate. It is deliberately locked until both
+// character references have an exact, independently recorded approval.
+(function(){
+  const blockedIds = [
+    'autoProduce',
+    'generateSceneImage',
+    'generateMoreScenes',
+    'editSceneImage',
+    'generateWanClips',
+    'makePreviewVideo',
+    'makeVoicedVideo',
+    'assembleWanClips',
+    'localMp4RenderLink'
+  ];
+  const status = document.getElementById('characterReferenceGateStatus');
+  const blocked = new Set(blockedIds);
+  function lockControls(){
+    for(const id of blockedIds){
+      const control=document.getElementById(id);
+      if(!control) continue;
+      control.setAttribute('aria-disabled','true');
+      control.title='مسدود: مرجع دقیق و تأییدشدهٔ LUNA و LEO هنوز ثبت نشده است.';
+      if(control.tagName==='BUTTON') control.disabled=true;
+      if(control.tagName==='A'){
+        control.style.pointerEvents='none';
+        control.style.opacity='0.55';
+        control.setAttribute('tabindex','-1');
+      }
+    }
+  }
+  lockControls();
+  document.addEventListener('click',function(event){
+    const control=event.target && event.target.closest
+      ? event.target.closest('button,a') : null;
+    if(!control || !blocked.has(control.id)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    lockControls();
+    if(status){
+      status.textContent='درخواست اجرا نشد: مرجع تصویری دقیق و تأییدشده برای هر دو شخصیت ثبت نشده است. هیچ درخواست شبکه‌ای یا تولیدی ارسال نشد.';
+    }
+  },true);
+  window.addEventListener('pageshow',lockControls);
 })();
 </script>
 </body>\n</html>\n

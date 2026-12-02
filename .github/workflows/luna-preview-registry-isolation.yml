@@ -1,0 +1,35 @@
+name: LUNA Preview registry isolation guard
+
+on:
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  preview-registry-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assert registry KV remains unbound pending isolated namespace review
+        run: node tests/preview-registry-isolation.test.cjs
+      - name: Verify isolated Preview Durable Object configuration
+        run: node tests/preview-budget-do-config.test.cjs
+      - name: Bundle isolated budget-admin Worker with pinned Wrangler (dry-run; no upload)
+        run: npx --yes wrangler@4.135.0 deploy --dry-run --config wrangler.preview.toml --outdir /tmp/luna-preview-budget-dry-run
+      - name: Import Preview Worker and Durable Object entrypoint
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/preview-budget-do-entry.test.mjs
+      - name: Test Preview-only Access-gated budget admin routes (mock RPC; no Cloudflare calls)
+        run: node tests/preview-budget-admin-handler.test.mjs
+      - name: Test fail-closed visual generation gate
+        run: node tests/worker-visual-generation-lock.test.mjs
+      - name: Test generation budget validators and mock atomic storage
+        run: |
+          node tests/generation-budget-admin.test.cjs
+          node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/generation-budget-do.test.mjs
+      - name: Test Preview admin identity to Durable Object provisioning adapter
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/preview-budget-provisioning-adapter.test.mjs

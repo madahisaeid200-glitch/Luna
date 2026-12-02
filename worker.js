@@ -188,6 +188,231 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
+    // Server-authoritative registry lookup. Browser-supplied approval status is ignored.
+    // This check is deliberately followed by a separate hard generation lock: registry
+    // approval alone must never authorize provider spend.
+    const checkCharacterReferenceRegistry = async (operation, referenceMetadata = body, trustedRegistry = null) => {
+      const registryBinding = env.LUNA_CHARACTER_REFERENCE_REGISTRY;
+      if (!registryBinding || typeof registryBinding.get !== "function") {
+        return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_NOT_CONFIGURED", registryConfigured: false };
+      }
+      let registry = trustedRegistry;
+      if (!registry) {
+        try {
+          const raw = await registryBinding.get("registry:v1");
+          registry = typeof raw === "string" ? JSON.parse(raw) : raw;
+        } catch {
+          return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_UNREADABLE", registryConfigured: true };
+        }
+      }
+      if (!registry || registry.schema_version !== 1 ||
+          !Number.isInteger(registry.revision) || registry.revision < 1 ||
+          !Array.isArray(registry.candidates) ||
+          !Array.isArray(registry.approvals) ||
+          !Array.isArray(registry.lineage)) {
+        return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_INVALID", registryConfigured: true };
+      }
+      const { characterId, candidateId, referenceSha256, approvalRecordId, sourceLineageId } = referenceMetadata || {};
+      if (!["LUNA", "LEO"].includes(characterId) ||
+          typeof candidateId !== "string" ||
+          typeof referenceSha256 !== "string" || !/^[a-f0-9]{64}$/.test(referenceSha256) ||
+          typeof approvalRecordId !== "string" ||
+          typeof sourceLineageId !== "string") {
+        return { ok: false, code: "CHARACTER_REFERENCE_METADATA_REQUIRED", registryConfigured: true };
+      }
+      const candidateMatches = registry.candidates.filter(x => x && x.candidate_id === candidateId);
+      if (candidateMatches.length !== 1) {
+        return { ok: false, code: candidateMatches.length ? "CHARACTER_REFERENCE_DUPLICATE_ID" : "CHARACTER_REFERENCE_NOT_FOUND", registryConfigured: true };
+      }
+      const candidate = candidateMatches[0];
+      if (candidate.character_id !== characterId || candidate.status !== "APPROVED" ||
+          candidate.sha256 !== referenceSha256 ||
+          candidate.approval_record_id !== approvalRecordId ||
+          candidate.source_lineage_id !== sourceLineageId) {
+        return { ok: false, code: "CHARACTER_REFERENCE_NOT_APPROVED_OR_MISMATCHED", registryConfigured: true };
+      }
+      const approvals = registry.approvals.filter(x => x && x.approval_record_id === approvalRecordId);
+      if (approvals.length !== 1) {
+        return { ok: false, code: "CHARACTER_REFERENCE_APPROVAL_MISSING_OR_DUPLICATE", registryConfigured: true };
+      }
+      const approval = approvals[0];
+      if (approval.status !== "APPROVED" || approval.character_id !== characterId ||
+          approval.candidate_id !== candidateId || approval.sha256 !== referenceSha256 ||
+          typeof approval.approved_by !== "string" || !approval.approved_by.trim() ||
+          typeof approval.approved_at !== "string" || Number.isNaN(Date.parse(approval.approved_at))) {
+        return { ok: false, code: "CHARACTER_REFERENCE_APPROVAL_INVALID", registryConfigured: true };
+      }
+      if (registry.approvals.some(x => x && x.status === "REVOKED" &&
+          x.character_id === characterId && x.candidate_id === candidateId &&
+          x.sha256 === referenceSha256)) {
+        return { ok: false, code: "CHARACTER_REFERENCE_APPROVAL_REVOKED", registryConfigured: true };
+      }
+      const lineages = registry.lineage.filter(x => x && x.lineage_id === sourceLineageId);
+      if (lineages.length !== 1 ||
+          lineages[0].character_id !== characterId ||
+          lineages[0].candidate_id !== candidateId ||
+          !["original_capture", "source_linked_edit"].includes(lineages[0].operation)) {
+        return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_INVALID", registryConfigured: true };
+      }
+      const lineage = lineages[0];
+      if (lineage.operation === "source_linked_edit") {
+        const parentMatches = registry.candidates.filter(x =>
+          x && x.candidate_id === lineage.parent_candidate_id);
+        if (typeof lineage.parent_candidate_id !== "string" ||
+            !lineage.parent_candidate_id.trim() ||
+            typeof lineage.parent_sha256 !== "string" ||
+            !/^[a-f0-9]{64}$/.test(lineage.parent_sha256) ||
+            lineage.parent_candidate_id === candidateId ||
+            parentMatches.length !== 1 ||
+            parentMatches[0].character_id !== characterId ||
+            parentMatches[0].sha256 !== lineage.parent_sha256) {
+          return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_PARENT_INVALID", registryConfigured: true };
+        }
+      } else if ((lineage.parent_candidate_id !== null && lineage.parent_candidate_id !== undefined) ||
+          (lineage.parent_sha256 !== null && lineage.parent_sha256 !== undefined)) {
+        return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_PARENT_INVALID", registryConfigured: true };
+      }
+      const assetBinding = env.LUNA_REFERENCE_ASSETS;
+      if (!assetBinding || typeof assetBinding.get !== "function") {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED", registryConfigured: true, assetConfigured: false };
+      }
+      const assetKey = `characters/${characterId}/${candidateId}/${referenceSha256}.png`;
+      if (candidate.asset_key !== assetKey) {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_LOCATOR_MISMATCH", registryConfigured: true, assetConfigured: true };
+      }
+      let asset;
+      try {
+        asset = await assetBinding.get(assetKey);
+      } catch {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_READ_FAILED", registryConfigured: true, assetConfigured: true };
+      }
+      if (!asset) {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_NOT_FOUND", registryConfigured: true, assetConfigured: true };
+      }
+      if (!Number.isInteger(asset.size) || asset.size < 1 || asset.size > 20 * 1024 * 1024 ||
+          !asset.customMetadata || asset.customMetadata.sha256 !== referenceSha256 ||
+          typeof asset.arrayBuffer !== "function") {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_METADATA_INVALID", registryConfigured: true, assetConfigured: true };
+      }
+      let actualDigest;
+      try {
+        const bytes = await asset.arrayBuffer();
+        if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== asset.size) {
+          return { ok: false, code: "CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH", registryConfigured: true, assetConfigured: true };
+        }
+        const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+        const actualSignature = new Uint8Array(bytes, 0, Math.min(bytes.byteLength, pngSignature.length));
+        if (actualSignature.length !== pngSignature.length ||
+            !pngSignature.every((value, index) => actualSignature[index] === value)) {
+          return { ok: false, code: "CHARACTER_REFERENCE_ASSET_FORMAT_INVALID", registryConfigured: true, assetConfigured: true };
+        }
+        const hash = await crypto.subtle.digest("SHA-256", bytes);
+        actualDigest = Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("");
+      } catch {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_HASH_FAILED", registryConfigured: true, assetConfigured: true };
+      }
+      if (actualDigest !== referenceSha256) {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_HASH_MISMATCH", registryConfigured: true, assetConfigured: true };
+      }
+      return { ok: true, code: "CHARACTER_REFERENCE_VERIFIED", registryConfigured: true, assetConfigured: true, assetVerified: true, operation };
+    };
+    // Read-only preflight: resolve exactly one approved LUNA and LEO anchor
+    // from the server registry, then verify each private R2 object's exact bytes.
+    // Browser-supplied candidate IDs, hashes, approval state and locators are ignored.
+    // This route performs no face recognition, provider call, budget claim or generation.
+    if (mode === "verify_character_anchor_pair") {
+      const registryBinding = env.LUNA_CHARACTER_REFERENCE_REGISTRY;
+      if (!registryBinding || typeof registryBinding.get !== "function") {
+        return json({ ok: false, code: "CHARACTER_REFERENCE_REGISTRY_NOT_CONFIGURED",
+          faceIdentityVerified: false, generationAuthorized: false }, 423);
+      }
+      let registry;
+      try {
+        const raw = await registryBinding.get("registry:v1");
+        registry = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        return json({ ok: false, code: "CHARACTER_REFERENCE_REGISTRY_UNREADABLE",
+          faceIdentityVerified: false, generationAuthorized: false }, 423);
+      }
+      if (!registry || registry.schema_version !== 1 ||
+          !Number.isInteger(registry.revision) || registry.revision < 1 ||
+          !Array.isArray(registry.candidates) ||
+          !Array.isArray(registry.approvals) ||
+          !Array.isArray(registry.lineage)) {
+        return json({ ok: false, code: "CHARACTER_REFERENCE_REGISTRY_INVALID",
+          faceIdentityVerified: false, generationAuthorized: false }, 423);
+      }
+      const anchorResults = {};
+      for (const characterId of ["LUNA", "LEO"]) {
+        const active = registry.candidates.filter(candidate =>
+          candidate && candidate.character_id === characterId && candidate.status === "APPROVED");
+        if (active.length !== 1) {
+          return json({
+            ok: false,
+            code: active.length === 0 ? "APPROVED_CHARACTER_ANCHOR_MISSING" : "MULTIPLE_APPROVED_CHARACTER_ANCHORS",
+            characterId,
+            approvedCandidateCount: active.length,
+            registryRevision: registry.revision,
+            faceIdentityVerified: false,
+            generationAuthorized: false,
+            generationStarted: false
+          }, 423);
+        }
+        const candidate = active[0];
+        const verified = await checkCharacterReferenceRegistry("image_to_video", {
+          characterId,
+          candidateId: candidate.candidate_id,
+          referenceSha256: candidate.sha256,
+          approvalRecordId: candidate.approval_record_id,
+          sourceLineageId: candidate.source_lineage_id
+        }, registry);
+        anchorResults[characterId] = {
+          verified: verified.ok === true,
+          code: verified.code
+        };
+        if (!verified.ok) {
+          return json({
+            ok: false,
+            code: "CHARACTER_ANCHOR_VERIFICATION_FAILED",
+            anchors: anchorResults,
+            failedCharacter: characterId,
+            registryRevision: registry.revision,
+            faceIdentityVerified: false,
+            generationAuthorized: false,
+            generationStarted: false
+          }, 423);
+        }
+      }
+      return json({
+        ok: true,
+        code: "BOTH_CHARACTER_ANCHOR_BYTES_VERIFIED",
+        anchors: anchorResults,
+        registryRevision: registry.revision,
+        referenceBytesVerified: true,
+        faceIdentityVerified: false,
+        generationAuthorized: false,
+        generationStarted: false,
+        providerCalled: false
+      }, 200);
+    }
+
+    const rejectUnapprovedVisualGeneration = async (operation) => {
+      const reference = await checkCharacterReferenceRegistry(operation);
+      // Intentionally permanent in this branch: no budget authorization is wired.
+      // Even a valid approved registry entry cannot start generation in this milestone.
+      return json({
+        error: reference.ok
+          ? "Character reference verified, but visual generation still requires a separately authorized budget gate."
+          : "Visual generation is locked until the exact character reference is approved and registered.",
+        code: reference.ok ? "GENERATION_BUDGET_AUTHORIZATION_REQUIRED" : reference.code,
+        operation,
+        retryable: false,
+        generationStarted: false,
+        registryConfigured: reference.registryConfigured,
+        referenceVerified: reference.ok,
+        assetVerified: reference.assetVerified === true
+      }, 423);
+    };
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
@@ -210,6 +435,7 @@ export default {
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
+      return await rejectUnapprovedVisualGeneration("image_to_video");
       const imageData = typeof body.image === "string" ? body.image : "";
       const promptText = String(body.prompt || "").trim().slice(0, 1800);
       const durationSeconds = Math.max(0.5, Math.min(5, Number(body.durationSeconds) || 3.5));
@@ -934,6 +1160,7 @@ ${script.trim()}`;
     // Mobile-safe reference-image edit: use a normal JSON response rather than a
     // ReadableStream. Some Android/Chrome network paths stall before exposing stream headers.
     if (mode === "image_edit") {
+      return await rejectUnapprovedVisualGeneration("source_linked_edit");
       if (!env.AI) return json({
         error: "Reference-image editing is unavailable on this Preview because its Cloudflare Workers AI binding is intentionally disabled.",
         code: "REFERENCE_EDIT_REQUIRES_WORKERS_AI",
@@ -1012,6 +1239,7 @@ ${script.trim()}`;
     // Generate one real scene image. Cloudflare FLUX is primary; Murakumo Hokusai
     // is a no-key portrait fallback so the daily Cloudflare neuron cap is not a hard stop.
     if (mode === "image") {
+      return await rejectUnapprovedVisualGeneration("text_to_image");
       if (typeof script !== "string" || !script.trim()) return json({ error: "Create the video production pack first." }, 400);
       const prompt = script.trim().slice(0, 2000);
       const generationStartedAt = Date.now();

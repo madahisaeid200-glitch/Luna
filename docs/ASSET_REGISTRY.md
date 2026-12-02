@@ -90,3 +90,46 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+
+## Focused visual inspection — 2026-11-30
+
+The two 2026-11-19 single-frame couple candidates and the six-panel comparison sheet were re-opened as original Library PNGs on 2026-11-30. The observations below are direct visual inspection, not user approval and not proof that either image corresponds to a particular prompt or chat turn.
+
+| Library file ID | Filename | Direct visual observations | Technical suitability | Status |
+|---|---|---|---|---|
+| file_000000002e888210a5d94d9a62de950b | Luxury Couple Portrait.png | Close two-shot. LUNA candidate has long medium/chestnut-brown hair and hazel/brown-looking eyes; LEO candidate has dark wavy hair, short beard/stubble, black suit. Both faces are clearly visible. Skin and facial finish look highly polished/smoothed. | Useful only for side-by-side face discussion. Tight crop gives little evidence for full-body proportions, neck-to-face continuity, or natural walking/motion. | UNVERIFIED; do not canonize or use for image-to-video. |
+| file_000000009ee48210935885a5db4b110d | Glamorous Couple in Warm Luxury.png | Close two-shot with a similar apparent couple concept. LUNA candidate has darker brown hair and light blue/grey-looking eyes; LEO candidate has dark wavy hair, short beard/stubble, black formal clothing. Both faces are clearly visible. Skin finish is still polished/smoothed. | Of these two couple images, this one visually aligns more closely with the requested dark-hair/light-eyes LUNA experiment. That is a technical match to the experiment only, not evidence that it is the requested result or that the user approved it. Tight crop still prevents full-body and motion assessment. | UNVERIFIED; do not canonize or use for image-to-video. |
+| file_000000005d1482109f07fbd40dd1d9fa | Glamorous Black-Clad Portrait Collage.png | Six-panel sheet: three female and three male portrait/body variants. The female full-body panel emphasizes exaggerated curves; the sheet is not one coherent source photograph. | Useful only as a historical comparison sheet. Not a valid single-frame identity or motion reference. The exaggerated full-body proportions conflict with the natural-proportion requirement. | UNVERIFIED; collage-only; exclude from production input. |
+
+### Review decision and next gate
+- Candidate B (Glamorous Couple in Warm Luxury.png) is the closest visual match to the previously requested LUNA dark-hair/light-eyes experiment, but the exact image-to-message mapping remains unproven. Do not state that it is the output of that prompt.
+- Candidate A (Luxury Couple Portrait.png) is a nearby historical comparison only. Do not assume it is the exact female candidate the user rejected at 08:31:42 UTC.
+- The user's “LEO is not bad” comment at 08:31:42 UTC remains a non-final reaction to an image whose Library filename is not conclusively mapped. Neither couple image may inherit that approval.
+- Both couple candidates still need separate neutral front, three-quarter, side, and full-body views before a canonical reference pack can be assembled. Check facial identity, hairline, eye colour, neck/jaw transition, shoulders, hands, fingers, natural body proportions, skin microtexture, catchlights, and consistent lighting.
+- No image has been promoted to APPROVED. No image/video generation was run. Production image-to-video remains blocked until the user explicitly approves the separate LUNA and LEO identity references.
+
+
+## LEO archive review — 2026-11-30
+
+The following two existing Library images were opened as original image files on 2026-11-30. This is a technical inventory update only; it does not establish generation lineage, exact mapping to a prior chat turn, or user approval.
+
+| Library file ID | Filename | Direct visual observations | Technical suitability | Status |
+|---|---|---|---|---|
+| file_00000000858c82109069993facf40c0d | Leo on a Parisian Luxury Balcony.png | Solo adult male portrait; dark wavy/curly hair, short natural-looking stubble, dark open-collar shirt and light trousers. Face is clearly visible; skin finish is polished/editorial. | Best of these two files for inspecting the male face alone, but it is a historical 2026-11-21 image, not a verified source for the later revised LEO. The crop/pose does not adequately validate full-body proportions, neck-to-face continuity through movement, or identity under alternate angles. | HISTORICAL / UNVERIFIED; comparison only; not canonical and not approved for video. |
+| file_000000009e948210be68fc6fbfaa986a | Elegant Couple Portrait in a Luxe Interior.png | 2026-11-28 close two-person portrait. Male face has dark wavy hair and short stubble, with a similar broad visual concept to the solo balcony portrait; female face is the separate LUNA candidate. Both faces are clearly visible; skin finish is polished/editorial. | Useful for comparing the pair's styling and facial presentation only. Similarity to the solo portrait does not prove same-identity source lineage. Tight framing does not validate body, hands, or neck transition. | HISTORICAL / UNVERIFIED; comparison only; not canonical and not approved for video. |
+
+### Recovered LEO feedback constraint
+
+- On 2026-11-25 the user rejected an older LEO version as unattractive / not handsome.
+- The user described a revised version as better, but explicitly required it to look more natural. Neither version was final-approved.
+- The current Library solo balcony portrait and 2026-11-28 couple portrait cannot be mapped with certainty to that revised version. Do not inherit the “better” feedback for either file.
+- The user's earlier neck-to-face mismatch concern remains a required test dimension. These two still images do not prove that issue has been solved.
+
+### Binding decision
+
+- Keep both assets UNVERIFIED and comparison-only.
+- Do not label either as the revised or approved LEO.
+- Do not create angle variants from either and silently promote them as canonical. A future derivative must preserve traceable parent-image lineage and pass direct face/neck/body comparison.
+- LEO's canonical reference pack remains absent. Image editing, scene generation, animatic assembly, and image-to-video remain blocked pending an explicitly approved source image and verifiable lineage.
