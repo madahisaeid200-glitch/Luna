@@ -29,7 +29,7 @@ const { verifyApprovedCharacterReference } = require('../diagnostics/verified-ch
     lineage: [{
       lineage_id: 'LINEAGE-001', character_id: 'LUNA',
       candidate_id: candidate.candidate_id, operation: 'source_linked_edit',
-      parent_sha256: digest
+      parent_candidate_id: parentCandidate.candidate_id, parent_sha256: parentDigest
     }]
   };
   const request = {
