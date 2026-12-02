@@ -28,23 +28,24 @@ The main Worker Preview only validates the health/auth boundary of `worker.js`. 
 
 ## 2. Isolated budget-admin Preview Worker (separate deployment)
 
-The isolated admin Worker uses:
+The isolated admin Worker Preview uses:
 
 - Config: `wrangler.preview.toml`
 - Entry point: `worker.preview.js`
 - Worker name: `luna-preview-budget-isolated`
 - Durable Object: `GENERATION_BUDGETS` / `GenerationBudgetDO`
 - Migration: SQLite migration `v1`
+- Preview binding: `[[previews.durable_objects.bindings]]` must explicitly repeat `GENERATION_BUDGETS` / `GenerationBudgetDO`, because the code reads `env.GENERATION_BUDGETS`. The top-level binding alone configures the dedicated Worker's non-Preview environment and is not enough for a Worker Preview.
 
 A read-only Cloudflare script-settings audit on 2026-12-02 returned HTTP 404 for `luna-preview-budget-isolated`; it is not currently deployed. The main Worker's successful exact-PR Preview health/auth check does not deploy or validate this separate admin Worker. The Production settings endpoint returned an empty binding-name list, so that API response is not evidence that Production secrets are absent; the separate invalid-token POST smoke is the current evidence that Production rejects unauthorized requests.
 
-These files are separate from the root Workers Builds config. They are not deployed by `npx wrangler preview` unless the command explicitly selects this config, for example:
+These files are separate from the root Workers Builds config. The main Worker build does not select this config automatically. Create/update the isolated branch Preview with the Preview command and this explicit config:
 
 ```sh
-npx wrangler preview --config wrangler.preview.toml
+npx wrangler preview --config wrangler.preview.toml --name <isolated-preview-name>
 ```
 
-Do not replace the main Worker's Preview command with that command unless Cloudflare's build integration is intentionally being changed to deploy and report the isolated admin Worker instead. The main Worker health/auth smoke must not mistake its URL for the isolated admin Worker. Prefer a separate, explicitly scoped Preview build/deployment path for this second Worker, with its own URL, credentials, Access protection, and verification. Never use `wrangler deploy` or a Production config for this task.
+This creates a Preview for the separate Worker name in `wrangler.preview.toml`; it does not require changing the main Worker's Preview command. Keep the Preview name stable for the intended branch and record its Preview URL plus immutable deployment URL. Never use `wrangler deploy` or a Production config for this task. Cloudflare automatically provisions a separate Durable Object namespace and storage for each Preview; the `previews.durable_objects.bindings` entry is required because this code accesses the namespace through `env`. See [Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/) and [Durable Object isolation](https://developers.cloudflare.com/workers/previews/resources/).
 
 Before enabling this isolated admin surface, configure only Preview resources:
 
@@ -72,7 +73,7 @@ The admin handler also requires reviewed Preview-only configuration:
 
 Use only a reviewed Preview test registry and a zero/low-risk allowlisted test provider/model. These values do not authorize generation by themselves. The admin endpoint can only provision a one-shot budget after explicit Access identity validation, exact allowlist validation, registry/approval/lineage validation, policy validation, and atomic uniqueness checks.
 
-The dedicated Worker config declares its own `GENERATION_BUDGETS` binding and SQLite migration. Confirm in the isolated Worker's deployment details that this class/namespace was created for this Worker and that migration `v1` was applied. Do not assume the main Worker Preview's namespace or deployment is the same resource. Never bind a Production namespace.
+The dedicated Worker config declares the top-level `GENERATION_BUDGETS` binding for its non-Preview environment, and the matching `previews.durable_objects.bindings` entry for each branch Preview. The migration `v1` remains top-level. Confirm the isolated Preview has its own namespace and migration. Cloudflare automatically creates a new Durable Object namespace/storage per Preview; do not bind a Production namespace or assume the main Worker's Preview namespace is the same resource.
 
 CI now runs `npx --yes wrangler@4.135.0 deploy --dry-run --config wrangler.preview.toml`. The dry-run successfully bundled this entrypoint (176.38 KiB, 42.16 KiB gzip) and exited without upload. This validates packaging/config parsing only; it does not create the Worker, namespace, migration, Access application, or live RPC path.
 
@@ -88,7 +89,7 @@ The current Worker contract is PNG-only and checks the exact object key, object 
 
 1. Confirm the main Worker Cloudflare bot comment reports a Preview URL and immutable deployment record for the exact PR head SHA.
 2. Run the exact-head main Worker GET health and invalid-token POST smoke. Expected POST: 401 when the Preview secret is configured; 503 only while it is absent.
-3. Separately deploy the isolated budget-admin Worker using `wrangler.preview.toml`; record and verify its own Preview URL and deployed commit.
+3. Create/update the isolated budget-admin branch Preview with `npx wrangler preview --config wrangler.preview.toml --name <isolated-preview-name>`; record and verify its own Preview URL, immutable deployment URL, and commit.
 4. Confirm real Cloudflare Access identity and allowlist denial/acceptance against the isolated admin hostname. Do not expose identity tokens or email lists in logs.
 5. Confirm admin provision/revoke calls reach only the isolated Preview Durable Object and return `generationStarted: false`.
 6. After a dedicated R2 bucket is provisioned, verify a disposable PNG object against the real isolated Preview R2 binding.
@@ -101,7 +102,7 @@ Stop and leave visual generation locked if any of these is true:
 
 - No exact-head main Worker Preview URL/deployment record is emitted.
 - Wrangler version is below 4.135.0 or not pinned/reproducibly established for Workers Builds.
-- The isolated admin Worker Preview has not been separately deployed and identified.
+- The isolated admin Worker Preview has not been created with the explicit `wrangler.preview.toml` config and identified.
 - The Preview secret or Access identity is missing.
 - The admin allowlist, registry, or policy is absent or malformed.
 - The isolated Preview Durable Object migration/binding is not confirmed.
@@ -110,3 +111,15 @@ Stop and leave visual generation locked if any of these is true:
 - A test would invoke a paid provider, consume a quota, or touch Production.
 
 No step in this checklist approves LUNA/LEO character references or authorizes a real image/video generation request.
+
+
+## Worker Preview Durable Object binding correction — 2026-12-02
+
+The admin Worker uses `env.GENERATION_BUDGETS`, not `ctx.exports`. Cloudflare's current Preview rules therefore require the class and migration at the top level **and** the same binding under `[[previews.durable_objects.bindings]]`. Without the Preview binding, `env.GENERATION_BUDGETS` is absent at runtime and the handler correctly fails closed with `PREVIEW_BUDGET_NAMESPACE_UNAVAILABLE`.
+
+- Added the explicit Preview binding to `wrangler.preview.toml`.
+- Added a static regression assertion that the Preview binding exists and names the exact class.
+- Create the isolated environment with `wrangler preview --config wrangler.preview.toml`, not `wrangler deploy`. Cloudflare automatically provisions a separate SQLite Durable Object namespace/storage for each Preview.
+- CI dry-run of `wrangler deploy --dry-run` remains only a packaging/config check; it does not create a Preview or prove its Preview namespace exists.
+
+Official references: [Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/) · [Preview resource isolation](https://developers.cloudflare.com/workers/previews/resources/) · [Wrangler Preview command](https://developers.cloudflare.com/workers/wrangler/commands/workers/).
