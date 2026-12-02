@@ -1,34 +1,60 @@
 # LUNA Preview resource configuration checklist
 
 Status: **HANDOFF REQUIRED — no Cloudflare dashboard settings were changed by this repository update.**
-Scope: the isolated Preview environment only. Do not copy Production credentials, bindings, buckets, or Durable Object namespaces.
+Scope: isolated Preview environments only. Do not copy Production credentials, bindings, buckets, or Durable Object namespaces.
 
-This checklist exists because the code and offline tests are ready, but the Cloudflare Preview integration is not yet demonstrably configured for this branch.
+This checklist separates two different deployments that must not be confused:
 
-## 1. Cloudflare Workers Builds / Preview URL
+1. **Main Worker branch Preview** — the Cloudflare Workers Builds Preview for `orange-firefly-6434`, using the repository-root `wrangler.toml` and `worker.js`. This is the target for the current exact-PR-head health/auth smoke.
+2. **Isolated budget-admin Preview Worker** — the separate Worker defined by `wrangler.preview.toml` and `worker.preview.js`, named `luna-preview-budget-isolated`. It contains the Preview-only Durable Object admin surface. It is not selected by the default root Preview command.
 
-In the Cloudflare dashboard, inspect the Git integration for the `orange-firefly-6434` Worker and confirm:
+A successful test of deployment 1 does not prove deployment 2, its Durable Object, Access policy, or R2 storage is configured.
 
-- Pull-request Preview deployments are enabled.
-- A Preview hostname is enabled and a Preview URL is emitted in the PR bot comment.
-- The configured Preview build command is compatible with the repository's actual entrypoint and Wrangler version. Cloudflare's current guidance identifies `npx wrangler preview` (Wrangler 4.135.0+) or `npx cf previews deploy` as Preview commands; verify against the dashboard's current UI and installed CLI before changing it.
-- The Preview deployment record must identify the exact PR head commit. Do not reuse an older Preview when any Worker runtime input changed.
+## 1. Main Worker branch Preview (exact PR smoke)
 
-After saving dashboard settings, push a harmless documentation-only commit to this branch only if Cloudflare requires a new PR build to emit a fresh Preview URL. Do not push to `main`.
+The root `wrangler.toml` has `main = "worker.js"` and an empty `[previews]` block. That empty block is valid for a Preview that needs no separate runtime bindings. The default Workers Builds Preview command, `npx wrangler preview`, reads this root config; it does **not** automatically select `wrangler.preview.toml`.
 
-## 2. Preview-only authentication and admin identity
+In Cloudflare Workers Builds for `orange-firefly-6434`, confirm:
 
-Preview settings do not inherit Production secrets. Configure the following only in the Preview environment:
+- Pull-request Preview builds are enabled.
+- A Preview host is enabled (`workers.dev` or a custom Preview domain).
+- The Preview command is `npx wrangler preview` and its output reports the Preview and immutable Deployment URLs to Workers Builds.
+- The build uses Wrangler **4.135.0 or later**. Cloudflare states Workers Builds uses the Wrangler version in the project's `package.json`; this repository currently has no root `package.json` or lockfile, so the version is not pinned in the repository. Add and review an explicit project-local Wrangler dependency before relying on this path; do not assume a global CLI version is used.
+- The Preview deployment record identifies the exact PR head SHA. The current health/auth workflow deliberately rejects an older Worker deployment if `worker.js`, Wrangler config, package metadata, or other runtime inputs changed.
+
+Cloudflare's current troubleshooting guidance says a successful build can still show “No Preview URL” when no Preview host is enabled or the Preview command does not report its URL. See [Cloudflare troubleshooting](https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/), [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), and [Preview setup](https://developers.cloudflare.com/workers/previews/get-started/).
+
+The main Worker Preview only validates the health/auth boundary of `worker.js`. It does not provision or validate the separate budget-admin Durable Object or private R2 bucket.
+
+## 2. Isolated budget-admin Preview Worker (separate deployment)
+
+The isolated admin Worker uses:
+
+- Config: `wrangler.preview.toml`
+- Entry point: `worker.preview.js`
+- Worker name: `luna-preview-budget-isolated`
+- Durable Object: `GENERATION_BUDGETS` / `GenerationBudgetDO`
+- Migration: SQLite migration `v1`
+
+These files are separate from the root Workers Builds config. They are not deployed by `npx wrangler preview` unless the command explicitly selects this config, for example:
+
+```sh
+npx wrangler preview --config wrangler.preview.toml
+```
+
+Do not replace the main Worker's Preview command with that command unless Cloudflare's build integration is intentionally being changed to deploy and report the isolated admin Worker instead. The main Worker health/auth smoke must not mistake its URL for the isolated admin Worker. Prefer a separate, explicitly scoped Preview build/deployment path for this second Worker, with its own URL, credentials, Access protection, and verification. Never use `wrangler deploy` or a Production config for this task.
+
+Before enabling this isolated admin surface, configure only Preview resources:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
 | `LUNA_ACCESS_TOKEN` | Secret | Worker POST authentication; use a newly generated Preview-only value |
 | `PREVIEW_ADMIN_ALLOWED_EMAILS` | Variable | Comma-separated exact email allowlist for the Preview budget admin |
-| Cloudflare Access application | Dashboard policy | Protect the Preview hostname and provide the platform-authenticated `ctx.access` identity used by the admin handler |
+| Cloudflare Access application | Dashboard policy | Protect the isolated Preview hostname and provide the platform-authenticated `ctx.access` identity |
 
-Never copy the Production `LUNA_ACCESS_TOKEN`. Never place token values in Git, PR comments, workflow logs, or issue text. Do not enable the admin routes until the Access application and exact email allowlist have both been verified.
+Never copy the Production `LUNA_ACCESS_TOKEN`. Never place token values in Git, PR comments, workflow logs, or issue text. Do not enable admin routes until the Access application and exact email allowlist are verified.
 
-The admin handler also requires trusted Preview configuration for provisioning:
+The admin handler also requires reviewed Preview-only configuration:
 
 | Name | Type | Purpose |
 | --- | --- | --- |
@@ -37,34 +63,37 @@ The admin handler also requires trusted Preview configuration for provisioning:
 
 Use only a reviewed Preview test registry and a zero/low-risk allowlisted test provider/model. These values do not authorize generation by themselves. The admin endpoint can only provision a one-shot budget after explicit Access identity validation, exact allowlist validation, registry/approval/lineage validation, policy validation, and atomic uniqueness checks.
 
-The Durable Object binding `GENERATION_BUDGETS` and class `GenerationBudgetDO` are declared in `wrangler.preview.toml`; confirm that the Preview deployment has applied the SQLite migration. Never bind the Production namespace.
+Cloudflare Previews automatically provision a separate Durable Object namespace for each Preview deployment. Confirm that the isolated Worker Preview has applied the declared SQLite migration. Never bind a Production namespace.
 
 ## 3. Private reference storage (separate gate)
 
 Do not add an R2 binding until an empty, dedicated Preview bucket has been created and its exact bucket name is confirmed.
 
-Only then add a Preview-only R2 binding named `LUNA_REFERENCE_ASSETS` to `wrangler.preview.toml`. Do not guess a bucket name, bind the Production bucket, or expose the bucket publicly. Upload only disposable test assets until a real registry and approvals are reviewed.
+Only then add a Preview-only R2 binding named `LUNA_REFERENCE_ASSETS` to the isolated Preview configuration. Do not guess a bucket name, bind the Production bucket, or expose the bucket publicly. Upload only disposable test assets until the real registry and approvals are reviewed.
 
 The current Worker contract is PNG-only and checks the exact object key, object size, custom SHA-256 metadata, PNG signature, and recomputed SHA-256. Offline mocks are not evidence of a live R2 read.
 
 ## 4. Validation sequence after dashboard configuration
 
-1. Confirm the Cloudflare bot comment reports a deployed Preview URL for the exact PR head SHA.
-2. Run the exact-head Preview GET health and invalid-token POST smoke. Expected POST: 401 when the Preview secret is configured; 503 only while it is absent.
-3. Confirm Access identity and allowlist denial/acceptance using the real Preview Access application. Do not expose identity tokens or email lists in logs.
-4. Confirm admin provision/revoke calls reach only the Preview Durable Object and return `generationStarted: false`.
-5. After a dedicated R2 bucket is provisioned, verify a disposable PNG object against the real Preview R2 binding.
-6. Confirm image, image-edit, and video routes remain locked with HTTP 423 and no provider invocation.
-7. Re-run the Production read-only health/auth check and confirm no Production settings/resources changed.
+1. Confirm the main Worker Cloudflare bot comment reports a Preview URL and immutable deployment record for the exact PR head SHA.
+2. Run the exact-head main Worker GET health and invalid-token POST smoke. Expected POST: 401 when the Preview secret is configured; 503 only while it is absent.
+3. Separately deploy the isolated budget-admin Worker using `wrangler.preview.toml`; record and verify its own Preview URL and deployed commit.
+4. Confirm real Cloudflare Access identity and allowlist denial/acceptance against the isolated admin hostname. Do not expose identity tokens or email lists in logs.
+5. Confirm admin provision/revoke calls reach only the isolated Preview Durable Object and return `generationStarted: false`.
+6. After a dedicated R2 bucket is provisioned, verify a disposable PNG object against the real isolated Preview R2 binding.
+7. Confirm image, image-edit, and video routes remain locked with HTTP 423 and no provider invocation.
+8. Re-run the Production read-only health/auth check and confirm no Production settings/resources changed.
 
 ## 5. Hard stop conditions
 
 Stop and leave visual generation locked if any of these is true:
 
-- No exact-head Preview URL is emitted.
+- No exact-head main Worker Preview URL/deployment record is emitted.
+- Wrangler version is below 4.135.0 or not pinned/reproducibly established for Workers Builds.
+- The isolated admin Worker Preview has not been separately deployed and identified.
 - The Preview secret or Access identity is missing.
 - The admin allowlist, registry, or policy is absent or malformed.
-- The Preview Durable Object migration/binding is not confirmed.
+- The isolated Preview Durable Object migration/binding is not confirmed.
 - The dedicated Preview R2 bucket is not verified.
 - A real reference object fails any integrity check.
 - A test would invoke a paid provider, consume a quota, or touch Production.
