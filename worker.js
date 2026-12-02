@@ -191,17 +191,19 @@ export default {
     // Server-authoritative registry lookup. Browser-supplied approval status is ignored.
     // This check is deliberately followed by a separate hard generation lock: registry
     // approval alone must never authorize provider spend.
-    const checkCharacterReferenceRegistry = async (operation) => {
+    const checkCharacterReferenceRegistry = async (operation, referenceMetadata = body, trustedRegistry = null) => {
       const registryBinding = env.LUNA_CHARACTER_REFERENCE_REGISTRY;
       if (!registryBinding || typeof registryBinding.get !== "function") {
         return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_NOT_CONFIGURED", registryConfigured: false };
       }
-      let registry;
-      try {
-        const raw = await registryBinding.get("registry:v1");
-        registry = typeof raw === "string" ? JSON.parse(raw) : raw;
-      } catch {
-        return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_UNREADABLE", registryConfigured: true };
+      let registry = trustedRegistry;
+      if (!registry) {
+        try {
+          const raw = await registryBinding.get("registry:v1");
+          registry = typeof raw === "string" ? JSON.parse(raw) : raw;
+        } catch {
+          return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_UNREADABLE", registryConfigured: true };
+        }
       }
       if (!registry || registry.schema_version !== 1 ||
           !Number.isInteger(registry.revision) || registry.revision < 1 ||
@@ -210,7 +212,7 @@ export default {
           !Array.isArray(registry.lineage)) {
         return { ok: false, code: "CHARACTER_REFERENCE_REGISTRY_INVALID", registryConfigured: true };
       }
-      const { characterId, candidateId, referenceSha256, approvalRecordId, sourceLineageId } = body || {};
+      const { characterId, candidateId, referenceSha256, approvalRecordId, sourceLineageId } = referenceMetadata || {};
       if (!["LUNA", "LEO"].includes(characterId) ||
           typeof candidateId !== "string" ||
           typeof referenceSha256 !== "string" || !/^[a-f0-9]{64}$/.test(referenceSha256) ||
@@ -314,6 +316,86 @@ export default {
       }
       return { ok: true, code: "CHARACTER_REFERENCE_VERIFIED", registryConfigured: true, assetConfigured: true, assetVerified: true, operation };
     };
+    // Read-only preflight: resolve exactly one approved LUNA and LEO anchor
+    // from the server registry, then verify each private R2 object's exact bytes.
+    // Browser-supplied candidate IDs, hashes, approval state and locators are ignored.
+    // This route performs no face recognition, provider call, budget claim or generation.
+    if (mode === "verify_character_anchor_pair") {
+      const registryBinding = env.LUNA_CHARACTER_REFERENCE_REGISTRY;
+      if (!registryBinding || typeof registryBinding.get !== "function") {
+        return json({ ok: false, code: "CHARACTER_REFERENCE_REGISTRY_NOT_CONFIGURED",
+          faceIdentityVerified: false, generationAuthorized: false }, 423);
+      }
+      let registry;
+      try {
+        const raw = await registryBinding.get("registry:v1");
+        registry = typeof raw === "string" ? JSON.parse(raw) : raw;
+      } catch {
+        return json({ ok: false, code: "CHARACTER_REFERENCE_REGISTRY_UNREADABLE",
+          faceIdentityVerified: false, generationAuthorized: false }, 423);
+      }
+      if (!registry || registry.schema_version !== 1 ||
+          !Number.isInteger(registry.revision) || registry.revision < 1 ||
+          !Array.isArray(registry.candidates) ||
+          !Array.isArray(registry.approvals) ||
+          !Array.isArray(registry.lineage)) {
+        return json({ ok: false, code: "CHARACTER_REFERENCE_REGISTRY_INVALID",
+          faceIdentityVerified: false, generationAuthorized: false }, 423);
+      }
+      const anchorResults = {};
+      for (const characterId of ["LUNA", "LEO"]) {
+        const active = registry.candidates.filter(candidate =>
+          candidate && candidate.character_id === characterId && candidate.status === "APPROVED");
+        if (active.length !== 1) {
+          return json({
+            ok: false,
+            code: active.length === 0 ? "APPROVED_CHARACTER_ANCHOR_MISSING" : "MULTIPLE_APPROVED_CHARACTER_ANCHORS",
+            characterId,
+            approvedCandidateCount: active.length,
+            registryRevision: registry.revision,
+            faceIdentityVerified: false,
+            generationAuthorized: false,
+            generationStarted: false
+          }, 423);
+        }
+        const candidate = active[0];
+        const verified = await checkCharacterReferenceRegistry("image_to_video", {
+          characterId,
+          candidateId: candidate.candidate_id,
+          referenceSha256: candidate.sha256,
+          approvalRecordId: candidate.approval_record_id,
+          sourceLineageId: candidate.source_lineage_id
+        }, registry);
+        anchorResults[characterId] = {
+          verified: verified.ok === true,
+          code: verified.code
+        };
+        if (!verified.ok) {
+          return json({
+            ok: false,
+            code: "CHARACTER_ANCHOR_VERIFICATION_FAILED",
+            anchors: anchorResults,
+            failedCharacter: characterId,
+            registryRevision: registry.revision,
+            faceIdentityVerified: false,
+            generationAuthorized: false,
+            generationStarted: false
+          }, 423);
+        }
+      }
+      return json({
+        ok: true,
+        code: "BOTH_CHARACTER_ANCHOR_BYTES_VERIFIED",
+        anchors: anchorResults,
+        registryRevision: registry.revision,
+        referenceBytesVerified: true,
+        faceIdentityVerified: false,
+        generationAuthorized: false,
+        generationStarted: false,
+        providerCalled: false
+      }, 200);
+    }
+
     const rejectUnapprovedVisualGeneration = async (operation) => {
       const reference = await checkCharacterReferenceRegistry(operation);
       // Intentionally permanent in this branch: no budget authorization is wired.
