@@ -65,6 +65,13 @@ test("rejects uncertain, occluded, low-confidence or unnormalized face observati
   }
 });
 
+test("rejects duplicate frame indexes and negative timestamps", () => {
+  const duplicateIndex = [frames[0], { ...frames[1], index: 0 }, frames[2]];
+  assert.equal(validate({ sampledFrames: duplicateIndex }).code, "FACE_GEOMETRY_FRAME_PROVENANCE_INVALID");
+  const negativeTime = [frames[0], { ...frames[1], timestampMs: -1 }, frames[2]];
+  assert.equal(validate({ sampledFrames: negativeTime }).code, "FACE_GEOMETRY_FRAME_PROVENANCE_INVALID");
+});
+
 test("rejects malformed geometry and frame digest mismatches", () => {
   const badMetric = evidence();
   badMetric.frames[1].LEO.geometry.noseLengthRatio = NaN;
