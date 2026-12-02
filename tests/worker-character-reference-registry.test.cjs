@@ -13,7 +13,7 @@ const sandbox = {
 vm.runInNewContext(source.replace('export default {', 'module.exports = {'), sandbox);
 const worker = sandbox.module.exports.default || sandbox.module.exports;
 
-const bytes = new TextEncoder().encode('LUNA private reference fixture');
+const bytes = new Uint8Array(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==', 'base64'));
 const digest = createHash('sha256').update(bytes).digest('hex');
 const assetKey = `characters/LUNA/LUNA-TEST-001/${digest}.png`;
 const baseRegistry = {
@@ -135,7 +135,15 @@ const metadata = {
   }});
   assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH');
 
-  const sameSizeTamper = new TextEncoder().encode('LUNA private reference tamper!');
+  const nonPng = new TextEncoder().encode('not a PNG asset');
+  result = await invoke(baseRegistry, metadata, { assetOverride: {
+    size: nonPng.byteLength, customMetadata: { sha256: digest },
+    arrayBuffer: async () => nonPng.buffer
+  }});
+  assert.equal(result.body.code, 'CHARACTER_REFERENCE_ASSET_FORMAT_INVALID');
+
+  const sameSizeTamper = new Uint8Array(bytes);
+  sameSizeTamper[20] ^= 1;
   assert.equal(sameSizeTamper.byteLength, bytes.byteLength);
   result = await invoke(baseRegistry, metadata, { assetOverride: {
     size: bytes.byteLength, customMetadata: { sha256: digest },
