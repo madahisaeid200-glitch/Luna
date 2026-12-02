@@ -54,10 +54,13 @@ export function validateExtractedFrameManifest(manifest = {}) {
   }
 
   let previousTimestamp = -1;
+  let previousSourceOrdinal = -1;
   let totalBytes = 0;
   for (let i = 0; i < manifest.frames.length; i++) {
     const frame = manifest.frames[i];
     if (!frame || frame.index !== i ||
+        !Number.isSafeInteger(frame.sourceFrameOrdinal) || frame.sourceFrameOrdinal < 0 ||
+        frame.sourceFrameOrdinal <= previousSourceOrdinal ||
         !Number.isSafeInteger(frame.requestedTimestampMs) ||
         frame.requestedTimestampMs <= 0 ||
         !Number.isFinite(frame.timestampMs) || frame.timestampMs < 0 ||
@@ -72,6 +75,7 @@ export function validateExtractedFrameManifest(manifest = {}) {
       return fail("VIDEO_EXTRACTION_FRAME_INVALID");
     }
     previousTimestamp = frame.timestampMs;
+    previousSourceOrdinal = frame.sourceFrameOrdinal;
     totalBytes += frame.byteLength;
     if (totalBytes > MAX_TOTAL_FRAME_BYTES) {
       return fail("VIDEO_EXTRACTION_TOTAL_BYTES_EXCEEDED");
@@ -85,6 +89,7 @@ export function validateExtractedFrameManifest(manifest = {}) {
     decoder: { name: manifest.decoder.name, version: manifest.decoder.version },
     frames: manifest.frames.map(frame => ({
       index: frame.index,
+      sourceFrameOrdinal: frame.sourceFrameOrdinal,
       requestedTimestampMs: frame.requestedTimestampMs,
       timestampMs: frame.timestampMs,
       width: frame.width,
