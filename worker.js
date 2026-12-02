@@ -252,7 +252,43 @@ export default {
           !["original_capture", "source_linked_edit"].includes(lineages[0].operation)) {
         return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_INVALID", registryConfigured: true };
       }
-      return { ok: true, code: "CHARACTER_REFERENCE_VERIFIED", registryConfigured: true, operation };
+      const assetBinding = env.LUNA_REFERENCE_ASSETS;
+      if (!assetBinding || typeof assetBinding.get !== "function") {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED", registryConfigured: true, assetConfigured: false };
+      }
+      const assetKey = `characters/${characterId}/${candidateId}/${referenceSha256}.png`;
+      if (candidate.asset_key !== assetKey) {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_LOCATOR_MISMATCH", registryConfigured: true, assetConfigured: true };
+      }
+      let asset;
+      try {
+        asset = await assetBinding.get(assetKey);
+      } catch {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_READ_FAILED", registryConfigured: true, assetConfigured: true };
+      }
+      if (!asset) {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_NOT_FOUND", registryConfigured: true, assetConfigured: true };
+      }
+      if (!Number.isInteger(asset.size) || asset.size < 1 || asset.size > 20 * 1024 * 1024 ||
+          !asset.customMetadata || asset.customMetadata.sha256 !== referenceSha256 ||
+          typeof asset.arrayBuffer !== "function") {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_METADATA_INVALID", registryConfigured: true, assetConfigured: true };
+      }
+      let actualDigest;
+      try {
+        const bytes = await asset.arrayBuffer();
+        if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== asset.size) {
+          return { ok: false, code: "CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH", registryConfigured: true, assetConfigured: true };
+        }
+        const hash = await crypto.subtle.digest("SHA-256", bytes);
+        actualDigest = Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("");
+      } catch {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_HASH_FAILED", registryConfigured: true, assetConfigured: true };
+      }
+      if (actualDigest !== referenceSha256) {
+        return { ok: false, code: "CHARACTER_REFERENCE_ASSET_HASH_MISMATCH", registryConfigured: true, assetConfigured: true };
+      }
+      return { ok: true, code: "CHARACTER_REFERENCE_VERIFIED", registryConfigured: true, assetConfigured: true, assetVerified: true, operation };
     };
     const rejectUnapprovedVisualGeneration = async (operation) => {
       const reference = await checkCharacterReferenceRegistry(operation);
