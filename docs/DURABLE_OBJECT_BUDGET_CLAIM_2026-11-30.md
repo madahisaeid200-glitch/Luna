@@ -1,6 +1,6 @@
 # Durable Object atomic budget claim — implementation checkpoint
 
-This milestone adds an isolated SQLite-backed Durable Object class and deterministic mock-transaction tests. It is not wired to the Worker, has no namespace binding, and cannot start media generation.
+This milestone adds an isolated SQLite-backed Durable Object class, RPC-only provisioning/revocation methods, and deterministic mock-storage tests. The branch's dedicated `worker.preview.js` admin routes call the RPC methods after Access identity and allowlist checks, but the separate Worker/namespace has not been deployed or live-tested. The public Worker claim path and media-generation routes remain disconnected and locked; no generation can start.
 
 ## Design
 - One budget record is stored under `generation-budget:<budget_id>` in the Durable Object's private storage.
@@ -55,3 +55,11 @@ The mock test verifies the code's transaction contract but is not proof of deplo
 - A claim racing a revocation serializes through the same transaction mechanism; exactly one terminal transition may win. Repeated, stale, malformed, consumed, and revoked requests fail closed.
 - The caller is responsible for deriving the actor from the same invocation's Cloudflare Access identity and enforcing the explicit operator allowlist. The method itself does not authenticate callers.
 - Regression tests use serialized mock storage only. No Cloudflare Access app, Preview namespace, Worker RPC wiring, provider, or generation route is configured or enabled.
+
+
+## Cloudflare SQLite/RPC compatibility correction — 2026-12-02
+
+- The Durable Object now extends the official `DurableObject` base class, enabling its public `provision` and `revoke` methods as RPC calls on the stub.
+- All atomic methods use `ctx.storage.transaction(async () => ...)` and access `ctx.storage.get/put` inside the transaction callback, following the current SQLite-backed storage API guidance. The legacy `txn` object is not used.
+- Unit mocks were updated to the same callback shape. This is still mock verification; real Cloudflare SQLite concurrency and rollback remain untested until the isolated Preview namespace is configured.
+- References: [RPC methods](https://developers.cloudflare.com/durable-objects/best-practices/create-durable-object-stubs-and-send-requests/) · [SQLite storage transactions](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/).
