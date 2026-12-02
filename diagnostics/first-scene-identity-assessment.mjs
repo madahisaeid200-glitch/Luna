@@ -19,8 +19,8 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
   const digest = value => typeof value === "string" && /^[a-f0-9]{64}$/i.test(value);
   const nonEmpty = value => typeof value === "string" && value.trim().length > 0;
 
-  if (!Number.isFinite(minConfidence) || minConfidence < 0 || minConfidence > 1 ||
-      !Number.isFinite(minMatchScore) || minMatchScore < 0 || minMatchScore > 1) {
+  if (!Number.isFinite(minConfidence) || minConfidence < 0.9 || minConfidence > 1 ||
+      !Number.isFinite(minMatchScore) || minMatchScore < 0.9 || minMatchScore > 1) {
     return fail("INVALID_ASSESSMENT_THRESHOLDS");
   }
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -45,6 +45,9 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
     if (item.characterId !== characterId) {
       return fail("CHARACTER_ID_MISMATCH", { characterId });
     }
+    if (item.assessmentId !== input.assessmentId) {
+      return fail("ASSESSMENT_ID_MISMATCH", { characterId });
+    }
     if (!nonEmpty(item.candidateId) || !digest(item.anchorSha256) ||
         !digest(item.boundAnchorSha256) ||
         item.anchorSha256.toLowerCase() !== item.boundAnchorSha256.toLowerCase()) {
@@ -60,10 +63,10 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
     if (item.faceVisible !== true || item.faceAssessable !== true) {
       return fail("FACE_NOT_ASSESSABLE", { characterId });
     }
-    if (!Number.isFinite(item.confidence) || item.confidence < minConfidence) {
+    if (!Number.isFinite(item.confidence) || item.confidence < minConfidence || item.confidence > 1) {
       return fail("IDENTITY_CONFIDENCE_BELOW_THRESHOLD", { characterId });
     }
-    if (!Number.isFinite(item.matchScore) || item.matchScore < minMatchScore) {
+    if (!Number.isFinite(item.matchScore) || item.matchScore < minMatchScore || item.matchScore > 1) {
       return fail("IDENTITY_MATCH_SCORE_BELOW_THRESHOLD", { characterId });
     }
     if (!Array.isArray(item.mismatchObservations)) {
@@ -75,6 +78,10 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
   }
   if (subjectIds[0] === subjectIds[1]) {
     return fail("CHARACTERS_NOT_DISTINCT_SUBJECTS");
+  }
+  if (input.characters.LUNA.candidateId === input.characters.LEO.candidateId ||
+      input.characters.LUNA.anchorSha256.toLowerCase() === input.characters.LEO.anchorSha256.toLowerCase()) {
+    return fail("CHARACTER_ANCHORS_NOT_DISTINCT");
   }
 
   return {
