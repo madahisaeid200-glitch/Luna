@@ -149,6 +149,48 @@ response = await handlePreviewBudgetAdmin(
 );
 assert.equal(response.status, 413);
 
+// A truthful oversized Content-Length is rejected before body consumption.
+const declaredOversize = new Request("https://preview.example.com/__admin/budgets/provision", {
+  method: "POST",
+  headers: { "content-type": "application/json", "content-length": String(17 * 1024) },
+  body: "{}"
+});
+response = await handlePreviewBudgetAdmin(declaredOversize, env, ownerCtx);
+assert.equal(response.status, 413);
+assert.equal((await response.json()).code, "ADMIN_BODY_TOO_LARGE");
+
+// Chunked/unknown-length bodies are capped while streaming and cancelled as
+// soon as the cumulative byte count crosses the hard limit.
+let oversizedStreamCancelled = false;
+const oversizedStream = new ReadableStream({
+  start(controller) {
+    controller.enqueue(new Uint8Array(17 * 1024));
+  },
+  cancel() {
+    oversizedStreamCancelled = true;
+  }
+});
+const chunkedOversize = new Request("https://preview.example.com/__admin/budgets/provision", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: oversizedStream,
+  duplex: "half"
+});
+response = await handlePreviewBudgetAdmin(chunkedOversize, env, ownerCtx);
+assert.equal(response.status, 413);
+assert.equal((await response.json()).code, "ADMIN_BODY_TOO_LARGE");
+assert.equal(oversizedStreamCancelled, true);
+
+// A malformed Content-Length is rejected rather than trusted.
+const malformedLength = new Request("https://preview.example.com/__admin/budgets/provision", {
+  method: "POST",
+  headers: { "content-type": "application/json", "content-length": "not-a-number" },
+  body: "{}"
+});
+response = await handlePreviewBudgetAdmin(malformedLength, env, ownerCtx);
+assert.equal(response.status, 400);
+assert.equal((await response.json()).code, "INVALID_CONTENT_LENGTH");
+
 assert.equal(calls.length, 2, "invalid and unauthenticated requests must never reach the Durable Object");
 console.log("PREVIEW BUDGET ADMIN HTTP GATE: PASS (Access identity, allowlist, trusted config, JSON/size/method guards, exact revoke schema, internal RPC only)");
 console.log("MOCK ROUTE TEST ONLY: no live Access application, Cloudflare namespace, secret, provider, or generation call.");
