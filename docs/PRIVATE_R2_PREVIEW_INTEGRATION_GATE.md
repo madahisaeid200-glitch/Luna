@@ -15,6 +15,25 @@ The candidate's `asset_key` must exactly match this derived key. Unsupported ext
 
 Cloudflare exposes R2 to a Worker through an explicit bucket binding. The Worker can use `env.<binding>.get(key)` to retrieve an object and inspect its size and custom metadata. See the [R2 Workers API reference](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) and [Workers bindings documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/).
 
+## Preview runtime authentication — verified 2026-12-02
+
+The deployed Preview Worker was tested over HTTP by the PR quality workflow:
+
+- Preview GET health: HTTP 200, `ok=true`, `aiBinding=true`, `accessConfigured=false`.
+- Preview POST with a deliberately invalid token: HTTP 503. The request was rejected before the authenticated handler; no generation or provider call occurred.
+- Production GET health: HTTP 200, `accessConfigured=true`, `aiBinding=true`.
+- Production POST with a deliberately invalid token: HTTP 401. The configured production secret rejected the dummy token.
+
+This is expected because Cloudflare Worker Previews do **not** inherit Production settings. Preview secrets must be configured separately. Cloudflare documents Preview Base secrets and per-Preview secrets in its [Preview configuration guide](https://developers.cloudflare.com/workers/previews/configuration/).
+
+To enable authenticated POST tests in Preview, provision a **separate Preview-only** secret named `LUNA_ACCESS_TOKEN` through the Worker's Settings → Variables and Secrets → Previews Base, or set it for this Preview using Wrangler:
+
+`npx wrangler preview secret put LUNA_ACCESS_TOKEN --name <preview-name>`
+
+The command prompts for the value. Do not put the value in Git, Wrangler config, PR comments, logs, or this document. Do not copy or expose the Production token. Changes to Previews Base apply to newly created Previews; an already active Preview needs its own secret or a fresh Preview deployment.
+
+The current CI auth smoke intentionally accepts HTTP 503 when Preview has no secret: it proves the invalid token cannot enter the Worker. It does **not** mean Preview authenticated POST is ready.
+
 ## Required Preview-only resource
 
 Before changing Wrangler configuration, provision a dedicated, empty Preview bucket in the Cloudflare account and record its exact bucket name. It must not be the Production bucket and must not contain Production assets.
