@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+import assert from "node:assert/strict";\nimport { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 // Import the exact Worker source as an ES module without changing its production format.
@@ -8,7 +8,7 @@ const { default: worker } = await import(
 );
 
 const token = "preview-test-token";
-const digest = "a".repeat(64);
+const referenceBytes = new TextEncoder().encode("LEO private reference fixture");\nconst digest = createHash("sha256").update(referenceBytes).digest("hex");
 const registry = {
   schema_version: 1,
   revision: 1,
@@ -51,7 +51,7 @@ const env = {
   LUNA_CHARACTER_REFERENCE_REGISTRY: {
     get: async key => key === "registry:v1" ? JSON.stringify(registry) : null
   },
-  LUNA_REFERENCE_ASSETS: {\n    get: async key => ({ size: 4, customMetadata: { sha256: digest }, arrayBuffer: async () => new Uint8Array([1,2,3,4]).buffer })\n  },\n  AI: {
+  LUNA_REFERENCE_ASSETS: {\n    get: async key => ({ size: referenceBytes.byteLength, customMetadata: { sha256: digest }, arrayBuffer: async () => referenceBytes.buffer.slice(referenceBytes.byteOffset, referenceBytes.byteOffset + referenceBytes.byteLength) })\n  },\n  AI: {
     run: async () => {
       aiCalls++;
       throw new Error("Unexpected Workers AI invocation in visual-generation lock test");
