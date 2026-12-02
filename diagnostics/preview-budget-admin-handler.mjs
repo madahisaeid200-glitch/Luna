@@ -115,6 +115,16 @@ export async function handlePreviewBudgetAdmin(request, env, ctx) {
     return reply({ ok: false, code: auth.code, generationStarted: false }, 403);
   }
 
+  const expectedAccessAud = typeof env?.PREVIEW_ACCESS_AUD === "string"
+    ? env.PREVIEW_ACCESS_AUD.trim()
+    : "";
+  if (!expectedAccessAud) {
+    return reply({ ok: false, code: "PREVIEW_ACCESS_AUDIENCE_NOT_CONFIGURED", generationStarted: false }, 503);
+  }
+  if (typeof ctx?.access?.aud !== "string" || ctx.access.aud !== expectedAccessAud) {
+    return reply({ ok: false, code: "PREVIEW_ACCESS_AUDIENCE_MISMATCH", generationStarted: false }, 403);
+  }
+
   if (!env?.GENERATION_BUDGETS ||
       typeof env.GENERATION_BUDGETS.idFromName !== "function" ||
       typeof env.GENERATION_BUDGETS.get !== "function") {
