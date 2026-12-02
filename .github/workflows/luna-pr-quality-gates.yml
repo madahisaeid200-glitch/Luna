@@ -607,7 +607,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
-      - name: Inspect deployed Worker binding names without reading secret values
+      - name: Inspect Production and isolated Preview Worker binding names (never read secret values)
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
@@ -618,33 +618,69 @@ jobs:
             assert.ok(token && accountId,
               'Cloudflare API token/account ID GitHub Actions secrets are required for read-only audit');
 
-            const endpoint = 'https://api.cloudflare.com/client/v4/accounts/'
-              + encodeURIComponent(accountId) + '/workers/scripts/orange-firefly-6434/script-settings';
-            const response = await fetch(endpoint, {
-              headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-              signal: AbortSignal.timeout(20000)
-            });
-            const data = await response.json();
-            assert.equal(response.status, 200, 'Cloudflare Worker settings API must return HTTP 200');
-            assert.equal(data.success, true, 'Cloudflare API must confirm successful settings lookup');
+            async function inspectWorker(worker) {
+              const endpoint = 'https://api.cloudflare.com/client/v4/accounts/'
+                + encodeURIComponent(accountId) + '/workers/scripts/'
+                + encodeURIComponent(worker) + '/script-settings';
+              const response = await fetch(endpoint, {
+                headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+                signal: AbortSignal.timeout(20000)
+              });
+              let data = {};
+              try { data = await response.json(); } catch {}
+              if (response.status === 404) {
+                return { worker, deployed: false, httpStatus: 404, bindingNamesAndTypes: [] };
+              }
+              assert.equal(response.status, 200,
+                worker + ' settings lookup must return HTTP 200 or 404; got ' + response.status);
+              assert.equal(data.success, true, worker + ' settings lookup must succeed');
+              const bindings = Array.isArray(data.result?.bindings) ? data.result.bindings : [];
+              const names = bindings.map(binding => ({
+                name: String(binding.name || ''),
+                type: String(binding.type || '')
+              })).filter(binding => binding.name);
+              const byName = new Map(names.map(binding => [binding.name, binding.type]));
+              return {
+                worker,
+                deployed: true,
+                httpStatus: response.status,
+                bindingNamesAndTypes: names,
+                lunaAccessTokenBindingPresent: [...byName].some(([name, type]) => name === 'LUNA_ACCESS_TOKEN' && /secret/i.test(type)),
+                previewAccessAudienceConfigured: byName.has('PREVIEW_ACCESS_AUD'),
+                previewAdminAllowlistConfigured: byName.has('PREVIEW_ADMIN_ALLOWED_EMAILS'),
+                trustedRegistryConfigured: byName.has('LUNA_CHARACTER_REFERENCE_REGISTRY'),
+                budgetPolicyConfigured: byName.has('LUNA_BUDGET_POLICY'),
+                generationBudgetsBindingPresent: byName.has('GENERATION_BUDGETS'),
+                aiBindingPresent: [...byName].some(([name, type]) => name === 'AI' || /ai/i.test(type))
+              };
+            }
 
-            const bindings = Array.isArray(data.result?.bindings) ? data.result.bindings : [];
-            const names = bindings.map(binding => ({
-              name: String(binding.name || ''),
-              type: String(binding.type || '')
-            })).filter(binding => binding.name);
-            const secretNames = names.filter(binding => /secret/i.test(binding.type)).map(binding => binding.name);
-            const hasLunaSecret = secretNames.includes('LUNA_ACCESS_TOKEN');
+            const production = await inspectWorker('orange-firefly-6434');
+            assert.equal(production.deployed, true, 'Production Worker must remain deployed');
+            assert.ok(production.lunaAccessTokenBindingPresent,
+              'Production LUNA_ACCESS_TOKEN secret binding must remain present');
 
-            console.log('CLOUDFLARE_BINDING_AUDIT:', JSON.stringify({
-              worker: 'orange-firefly-6434',
-              httpStatus: response.status,
-              bindingNamesAndTypes: names,
-              lunaAccessTokenBindingPresent: hasLunaSecret,
-              secretValuesReadOrLogged: false
+            const isolatedPreview = await inspectWorker('luna-preview-budget-isolated');
+            if (isolatedPreview.deployed) {
+              assert.equal(isolatedPreview.aiBindingPresent, false,
+                'Isolated budget-admin Worker must not have an AI binding');
+              assert.equal(isolatedPreview.generationBudgetsBindingPresent, true,
+                'Deployed isolated admin Worker must have its own Durable Object binding');
+            }
+
+            console.log('CLOUDFLARE_WORKER_BINDING_AUDIT:', JSON.stringify({
+              production: {
+                worker: production.worker,
+                httpStatus: production.httpStatus,
+                bindingNamesAndTypes: production.bindingNamesAndTypes,
+                lunaAccessTokenBindingPresent: production.lunaAccessTokenBindingPresent
+              },
+              isolatedPreview,
+              secretValuesReadOrLogged: false,
+              accessPolicyOrIdentityTokensRead: false
             }));
           })().catch(error => {
-            console.error('CLOUDFLARE_BINDING_AUDIT_FAILED:', error.message);
+            console.error('CLOUDFLARE_WORKER_BINDING_AUDIT_FAILED:', error.message);
             process.exitCode = 1;
           });
           NODE
