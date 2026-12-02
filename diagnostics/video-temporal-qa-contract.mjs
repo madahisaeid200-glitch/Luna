@@ -1,3 +1,4 @@
+import { digestSampledFrameManifest } from "./video-frame-manifest.mjs";
 const SHA256 = /^[a-f0-9]{64}$/i;
 const QUALITY_KEYS = [
   "lunaTrackContinuity",
