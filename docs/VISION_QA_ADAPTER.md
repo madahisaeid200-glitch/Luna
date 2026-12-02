@@ -44,6 +44,10 @@ Every result—including acceptance—sets:
 
 A passing result is model-reported visual evidence only. Human review and separately calibrated identity verification remain mandatory before any future pilot.
 
+## Video frame provenance hardening
+
+Both temporal video QA and face-geometry continuity validators reject duplicate frame indexes, negative frame indexes, negative timestamps, non-finite timestamps, and timestamps that do not strictly increase. Regression tests cover duplicate indexes and negative timestamps. These are provenance checks only; they do not decode video or establish visual quality.
+
 ## Regression tests
 
 `tests/vision-qa-adapter.test.mjs` covers disabled-by-default behavior, consent/transfer/license gates, provider allowlisting, malformed bytes, MIME and size limits, digest mismatch, valid evidence, malformed or low-quality output, visible defects, provider exceptions, and timeouts.
