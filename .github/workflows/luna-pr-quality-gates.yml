@@ -19,6 +19,14 @@ jobs:
           node-version: 22
       - name: Parse Worker JavaScript
         run: node --check worker.js
+      - name: Test gated scene visual QA adapter (offline fixtures; no real provider or generation)
+        run: node --test tests/vision-qa-adapter.test.mjs
+      - name: Validate video temporal QA evidence contract (offline fixtures; no decoder, provider or generation)
+        run: node --test tests/video-temporal-qa-contract.test.mjs
+      - name: Validate per-character face geometry continuity contract (offline fixtures; no face recognition or generation)
+        run: node --test tests/face-geometry-continuity-contract.test.mjs
+      - name: Build unified episode QA report (offline fixtures; no media analysis or generation)
+        run: node --test tests/episode-qa-report.test.mjs
       - name: Parse producer scripts and test episode safeguards
         run: |
           node <<'NODE'
