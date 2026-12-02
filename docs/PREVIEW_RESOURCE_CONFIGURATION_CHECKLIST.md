@@ -74,6 +74,8 @@ Use only a reviewed Preview test registry and a zero/low-risk allowlisted test p
 
 The dedicated Worker config declares its own `GENERATION_BUDGETS` binding and SQLite migration. Confirm in the isolated Worker's deployment details that this class/namespace was created for this Worker and that migration `v1` was applied. Do not assume the main Worker Preview's namespace or deployment is the same resource. Never bind a Production namespace.
 
+CI now runs `npx --yes wrangler@4.135.0 deploy --dry-run --config wrangler.preview.toml`. The dry-run successfully bundled this entrypoint (176.38 KiB, 42.16 KiB gzip) and exited without upload. This validates packaging/config parsing only; it does not create the Worker, namespace, migration, Access application, or live RPC path.
+
 ## 3. Private reference storage (separate gate)
 
 Do not add an R2 binding until an empty, dedicated Preview bucket has been created and its exact bucket name is confirmed.
