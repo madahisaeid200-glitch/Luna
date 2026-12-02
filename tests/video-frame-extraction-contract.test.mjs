@@ -89,7 +89,7 @@ test("rejects excessive dimensions, unsupported MIME, oversized frames and total
 
   const totalBytes = manifest();
   totalBytes.frames = Array.from({ length: 9 }, (_, index) => ({
-    ...manifest().frames[0], index, requestedTimestampMs: index + 1,
+    ...manifest().frames[0], index, sourceFrameOrdinal: index * 2, requestedTimestampMs: index + 1,
     timestampMs: index + 1, byteLength: 2 * 1024 * 1024
   }));
   assert.equal(validateExtractedFrameManifest(totalBytes).code,
