@@ -56,6 +56,15 @@ Before enabling this isolated admin surface, configure only Preview resources:
 | `PREVIEW_ACCESS_AUD` | Variable | Exact audience tag of the Cloudflare Access application; must equal `ctx.access.aud` |
 | Cloudflare Worker-level Access | Dashboard policy | Protect **all traffic** to the dedicated `luna-preview-budget-isolated` Worker, including its `workers.dev` URL and Preview deployments; provide the platform-authenticated `ctx.access` identity |
 
+
+Keep the admin variables in the **Preview-only** configuration scope: use `[previews.vars]` in `wrangler.preview.toml` or the Worker's **Previews Base** settings, then copy the generated Preview configuration into the file. Do not place `PREVIEW_ADMIN_ALLOWED_EMAILS`, `PREVIEW_ACCESS_AUD`, `LUNA_CHARACTER_REFERENCE_REGISTRY`, or `LUNA_BUDGET_POLICY` in top-level `[vars]`, which belongs to the Worker's non-Preview environment. Keep registry/policy values server-side; do not expose them to the browser or publish them in logs.
+
+Set the access token only as a secret for the isolated Preview, for example:
+```sh
+npx wrangler preview secret put LUNA_ACCESS_TOKEN --name <isolated-preview-name>
+```
+Enter a newly generated Preview-only value at the CLI prompt. Do not reuse the Production token or paste any token into this chat, source files, or CI logs. Cloudflare's Preview secret commands are documented [here](https://developers.cloudflare.com/workers/previews/configuration/#secrets).
+
 Never copy the Production `LUNA_ACCESS_TOKEN`. Never place token values in Git, PR comments, workflow logs, or issue text. Before any endpoint test, enable Worker-level Access on the dedicated isolated Worker with scope **All traffic** and an allow policy limited to the owner's verified email. Do not rely on a hostname-only rule that leaves another Worker URL reachable. Verify that unauthenticated requests do not reach the handler and that the authenticated invocation receives `ctx.access`. Do not enable admin routes until Access and the exact email allowlist are verified. See [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
 
 
