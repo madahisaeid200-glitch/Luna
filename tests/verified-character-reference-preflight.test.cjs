@@ -52,6 +52,20 @@ const { verifyApprovedCharacterReference } = require('../diagnostics/verified-ch
   revoked.approvals[0].status = 'REVOKED';
   revoked.approvals[0].revoked_at = '2026-12-02T00:00:00.000Z';
   assert.equal((await verifyApprovedCharacterReference(request, revoked, { resolveAsset, crypto: webcrypto })).ok, false);
+  const separatelyRevoked = structuredClone(registry);
+  separatelyRevoked.approvals.push({
+    approval_record_id: 'REVOCATION-001', status: 'REVOKED', character_id: 'LUNA',
+    candidate_id: candidate.candidate_id, sha256: digest,
+    approved_by: 'offline-test', approved_at: '2026-12-01T00:00:00.000Z',
+    revoked_at: '2026-12-02T00:00:00.000Z'
+  });
+  assert.equal((await verifyApprovedCharacterReference(request, separatelyRevoked,
+    { resolveAsset, crypto: webcrypto })).code, 'APPROVAL_REVOKED');
+
+  const wrongLocator = structuredClone(registry);
+  wrongLocator.candidates[0].asset_locator = candidate.asset_locator.replace('/LUNA/', '/LEO/');
+  assert.equal((await verifyApprovedCharacterReference(request, wrongLocator,
+    { resolveAsset, crypto: webcrypto })).code, 'PRIVATE_ASSET_LOCATOR_MISMATCH');
 
   assert.equal((await verifyApprovedCharacterReference(request, registry, { crypto: webcrypto })).code,
     'PRIVATE_ASSET_RESOLVER_UNAVAILABLE');
