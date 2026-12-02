@@ -381,7 +381,10 @@ jobs:
           console.log('SCREENPLAY_TO_VOICE_SYNC: PASS');
           console.log('VISUAL_QA_PARSER: PASS (valid, third person, artwork, realism, anatomy, close-up cases)');
           console.log('WAN_PRE_QA_LOCK: PASS (new image, edited image, and restored image paths)');
-    preview-worker-auth-smoke:
+          NODE
+
+
+  preview-worker-auth-smoke:
     name: Exact PR Preview Worker health and auth (no AI quota)
     runs-on: ubuntu-latest
     timeout-minutes: 6
