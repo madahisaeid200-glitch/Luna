@@ -466,7 +466,7 @@ jobs:
                       file.filename === 'wrangler.toml' ||
                       file.filename === 'package.json' ||
                       file.filename === 'package-lock.json' ||
-                      /^(src|workers|durable-objects|bindings)\\//.test(file.filename)
+                      ['src/', 'workers/', 'durable-objects/', 'bindings/'].some(prefix => file.filename.startsWith(prefix))
                     );
                     if (runtimeInputsChanged) continue;
                     console.log(
