@@ -7,22 +7,31 @@ const { resolvePreviewAdminIdentity } = require("../diagnostics/preview-admin-ac
 const { prepareBudgetProvision } = require("../diagnostics/generation-budget-admin.cjs");
 
 class MockStorage {
-  constructor() { this.data = new Map(); this.tail = Promise.resolve(); }
+  constructor() {
+    this.data = new Map();
+    this.tail = Promise.resolve();
+    this.working = null;
+  }
+  async get(key) {
+    return (this.working || this.data).get(key);
+  }
+  async put(key, value) {
+    (this.working || this.data).set(key, structuredClone(value));
+  }
   async transaction(callback) {
     let release;
     const previous = this.tail;
     this.tail = new Promise(resolve => { release = resolve; });
     await previous;
-    const working = new Map(this.data);
-    const txn = {
-      get: async key => working.get(key),
-      put: async (key, value) => { working.set(key, structuredClone(value)); }
-    };
+    this.working = new Map(this.data);
     try {
-      const result = await callback(txn);
-      this.data = working;
+      const result = await callback();
+      this.data = this.working;
       return result;
-    } finally { release(); }
+    } finally {
+      this.working = null;
+      release();
+    }
   }
 }
 
