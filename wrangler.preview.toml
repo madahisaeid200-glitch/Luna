@@ -9,6 +9,13 @@ workers_dev = true
 name = "GENERATION_BUDGETS"
 class_name = "GenerationBudgetDO"
 
+# `worker.preview.js` reads env.GENERATION_BUDGETS, so the binding must also
+# be declared explicitly for Worker Previews. Cloudflare provisions an
+# isolated SQLite namespace for each Preview deployment.
+[[previews.durable_objects.bindings]]
+name = "GENERATION_BUDGETS"
+class_name = "GenerationBudgetDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GenerationBudgetDO"]
