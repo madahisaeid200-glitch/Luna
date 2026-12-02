@@ -110,3 +110,11 @@ Official references:
 - Added offline route tests for missing/unauthorized Access identity, missing namespace/trusted settings, provision/revoke actor binding, strict request shape, method/content-type/body-size limits, and ensuring rejected requests never reach the Durable Object.
 - This is branch-only code and mock-tested route logic. The dedicated Preview Worker, Cloudflare Access application, allowlist variable, trusted registry/policy variables, and SQLite namespace have **not** been configured or deployed. Do not treat the admin endpoints as operational until the Preview hostname is protected by Cloudflare Access and those exact variables/binding are configured and tested in the live isolated Preview environment.
 - Production `worker.js` and `wrangler.toml` remain unchanged. The Preview route only provisions or revokes budget records; it never invokes a provider or starts media generation.
+
+
+## RPC runtime correction — 2026-12-02
+
+- Runtime review against Cloudflare's current Durable Objects RPC contract found that the class must extend the built-in `DurableObject` base for public methods to be exposed as RPC methods.
+- Updated `GenerationBudgetDO` to import `DurableObject` from `cloudflare:workers` and call `super(ctx, env)`. The Preview admin handler's `stub.provision()` and `stub.revoke()` calls now target a class using the documented RPC base.
+- Added a Node-only test loader for the Cloudflare built-in module and an explicit prototype assertion. This makes the mock unit tests verify the inheritance contract; it does not emulate Cloudflare's real RPC transport or replace a live Preview test.
+- The existing mock-storage tests continue to verify transaction logic only. A live isolated Preview deployment is still required to validate the actual namespace, binding, migration, and RPC transport.
