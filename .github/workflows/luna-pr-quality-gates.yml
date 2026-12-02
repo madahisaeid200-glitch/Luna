@@ -68,6 +68,8 @@ jobs:
         run: node tests/worker-character-reference-registry.test.cjs
       - name: Verify Producer blocks unapproved visual generation
         run: node tests/producer-reference-gate.test.cjs
+      - name: Verify first-scene identity and reference-edit fail-closed gates
+        run: node tests/first-scene-identity-gate.test.cjs
       - name: Parse producer scripts and test episode safeguards
         run: |
           node <<'NODE'
