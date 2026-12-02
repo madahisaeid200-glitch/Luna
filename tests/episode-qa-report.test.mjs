@@ -17,12 +17,14 @@ const sceneAssessment = digest => ({
 const temporal = {
   accepted: true, code: "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED",
   videoSha256: hash(9), sampledFrameCount: frames.length,
+  sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
   identityVerified: false, humanReviewRequired: true,
   generationAuthorized: false, generationStarted: false
 };
 const geometry = {
   accepted: true, code: "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED",
   videoSha256: hash(9), sampledFrameCount: frames.length,
+  sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
   identityVerified: false, humanReviewRequired: true,
   generationAuthorized: false, generationStarted: false
 };
