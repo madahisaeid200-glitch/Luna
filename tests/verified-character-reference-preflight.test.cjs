@@ -14,8 +14,13 @@ const { verifyApprovedCharacterReference } = require('../diagnostics/verified-ch
     source_lineage_id: 'LINEAGE-001',
     asset_locator: 'characters/LUNA/LUNA-VERIFIED-TEST-001/' + digest + '.png'
   };
+  const parentDigest = 'a'.repeat(64);
+  const parentCandidate = {
+    candidate_id: 'LUNA-SOURCE-001', character_id: 'LUNA', status: 'EXPERIMENTAL',
+    sha256: parentDigest, approval_record_id: null, source_lineage_id: null
+  };
   const registry = {
-    schema_version: 1, revision: 1, candidates: [candidate],
+    schema_version: 1, revision: 1, candidates: [candidate, parentCandidate],
     approvals: [{
       approval_record_id: 'APPROVAL-001', status: 'APPROVED', character_id: 'LUNA',
       candidate_id: candidate.candidate_id, sha256: digest,
