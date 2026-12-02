@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const production = fs.readFileSync('wrangler.toml', 'utf8');
+const productionWorker = fs.readFileSync('worker.js', 'utf8');
 const preview = fs.readFileSync('wrangler.preview.toml', 'utf8');
 const previewEntry = fs.readFileSync('worker.preview.js', 'utf8');
 const doModule = fs.readFileSync('diagnostics/generation-budget-do.mjs', 'utf8');
@@ -32,6 +33,7 @@ assert.doesNotMatch(preview, /binding\s*=\s*"AI"/, 'Preview must not inherit Pro
 assert.doesNotMatch(production, /GENERATION_BUDGETS|GenerationBudgetDO/, 'Production Wrangler config must remain free of Preview budget namespace bindings');
 assert.match(production, /^name = "orange-firefly-6434"$/m, 'Production Worker name must remain unchanged');
 assert.match(production, /^main = "worker\.js"$/m, 'Production entrypoint must remain unchanged');
+assert.doesNotMatch(productionWorker, /preview-budget-admin-handler|handlePreviewBudgetAdmin/, 'Production Worker must not import or invoke Preview admin routes');
 
 console.log('PREVIEW DURABLE OBJECT CONFIG: PASS (dedicated Worker name, SQLite migration, exported class, no AI/KV, Production config unchanged).');
 console.log('CONFIGURATION TEST ONLY: no Cloudflare namespace was provisioned and no Worker was deployed.');
