@@ -114,6 +114,7 @@ export function validateFaceGeometryContinuity({
     normalizationVersion: evidence.normalizationVersion,
     videoSha256,
     sampledFrameCount: sampledFrames.length,
+    sampledFrameManifest: sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
     maximumObservedRatioDrift: maxima,
     identityVerified: false,
     humanReviewRequired: true,
