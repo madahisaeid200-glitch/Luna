@@ -20,10 +20,11 @@ assert.match(preview, /^\[\[migrations\]\]$/m);
 assert.match(preview, /^new_sqlite_classes = \["GenerationBudgetDO"\]$/m);
 assert.match(previewEntry, /export \{ GenerationBudgetDO \} from "\.\/diagnostics\/generation-budget-do\.mjs"/);
 assert.match(doModule, /export class GenerationBudgetDO/);
-assert.match(doModule, /import \\{ DurableObject \\} from ["']cloudflare:workers["']/);
+assert.match(doModule, /import \{ DurableObject \} from ["']cloudflare:workers["']/);
 assert.match(doModule, /export class GenerationBudgetDO extends DurableObject/);
-assert.doesNotMatch(doModule, /\\btxn\\.(?:get|put|delete|list)\\(/, 'SQLite transaction code must use ctx.storage, not the obsolete txn object');
-assert.equal((doModule.match(/this\\.ctx\\.storage\\.transaction\\(async \\(\\) =>/g) || []).length, 3,
+assert.doesNotMatch(doModule, /\btxn\.(?:get|put|delete|list)\(/, 'SQLite transaction code must use ctx.storage, not the obsolete txn object');
+assert.equal((doModule.match(/this\.ctx\.storage\.transaction\(async \(\) =>/g) || []).length, 3,
+  'provision, claim, and revoke must all use the SQLite transaction callback with ctx.storage operations');
   'provision, claim, and revoke must all use the SQLite transaction callback with ctx.storage operations');
 
 assert.doesNotMatch(preview, /^\[\[kv_namespaces\]\]/m, 'Preview must not bind Production or unverified registry KV');
