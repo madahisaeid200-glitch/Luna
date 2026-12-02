@@ -44,11 +44,11 @@ const calls = [];
 const stub = {
   async provision(record, actor) {
     calls.push({ method: "provision", record, actor });
-    return { ok: true, code: "BUDGET_PROVISIONED_GENERATION_NOT_STARTED", generationStarted: false, budget_id: record.budget_id };
+    return { ok: true, code: "BUDGET_PROVISIONED_GENERATION_NOT_STARTED", generationStarted: false, budget_id: record.budget_id, revision: record.revision };
   },
   async revoke(budgetId, revision, actor, reason) {
     calls.push({ method: "revoke", budgetId, revision, actor, reason });
-    return { ok: true, code: "BUDGET_REVOKED_GENERATION_NOT_STARTED", generationStarted: false, budget_id: budgetId };
+    return { ok: true, code: "BUDGET_REVOKED_GENERATION_NOT_STARTED", generationStarted: false, budget_id: budgetId, revision: revision + 1 };
   }
 };
 const binding = {
