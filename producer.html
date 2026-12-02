@@ -564,15 +564,21 @@ el('analyzeSceneImage').onclick=async()=>{
   try{
     const {analysis,model}=await analyzeLunaImageData(generatedImageData);
     const qa=validateLunaImageQa(analysis,true);
-    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=qa.pass;generatedSceneImages[0].qaReport=analysis;}
-    firstSceneQaPassed=qa.pass;
-    el('imageAnalysisReport').textContent=analysis;
-    el('imageAnalysisStatus').textContent=qa.pass?'تصویر صحنه اول تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر برای تولید ادامه قسمت رد شد: '+qa.reason;
-    el('generateMoreScenes').disabled=!qa.pass;
-    el('makePreviewVideo').disabled=!qa.pass;
+    const identityQa=validateLunaIdentityContinuity(analysis);
+    // No approved, server-resolved LUNA+LEO anchors are currently wired into this
+    // browser QA path. Never let a model's ungrounded PASS fields authorize scene 1.
+    const approvedAnchorsAvailable=false;
+    const firstScenePass=qa.pass&&identityQa.pass&&approvedAnchorsAvailable;
+    const gateReason=[qa.reason,identityQa.reason,'مرجع تصویری تأییدشده و متصل به رجیستری برای هر دو شخصیت در دسترس نیست'].filter(Boolean).join('؛ ');
+    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=firstScenePass;generatedSceneImages[0].qaReport=analysis;}
+    firstSceneQaPassed=firstScenePass;
+    el('imageAnalysisReport').textContent=analysis+'\n\nFIRST-SCENE IDENTITY GATE: '+(firstScenePass?'PASS':'FAIL')+'\n'+gateReason;
+    el('imageAnalysisStatus').textContent=firstScenePass?'تصویر صحنه اول تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر برای ادامه تولید تأیید نشد: '+gateReason;
+    el('generateMoreScenes').disabled=!firstScenePass;
+    el('makePreviewVideo').disabled=!firstScenePass;
     el('generateWanClips').disabled=true;el('makeVoicedVideo').disabled=true;
-    el('visualStatus').textContent=qa.pass?'کنترل کیفیت صحنه اول موفق بود ('+model+').':'کنترل کیفیت ناموفق بود؛ تصویر را دوباره بساز. '+qa.reason;
-    logLunaDiagnostic('image-qa-'+(qa.pass?'pass':'fail'),qa.reason,{model,people:qa.people,realism:qa.realism,anatomy:qa.anatomy});
+    el('visualStatus').textContent=firstScenePass?'کنترل کیفیت صحنه اول موفق بود ('+model+').':'قفل هویت صحنه اول فعال است؛ بدون دو مرجع تأییدشده امکان ادامه تولید وجود ندارد. '+gateReason;
+    logLunaDiagnostic('image-qa-'+(firstScenePass?'pass':'fail'),gateReason,{model,people:qa.people,realism:qa.realism,anatomy:qa.anatomy,identityPass:identityQa.pass,approvedAnchorsAvailable});
   }catch(e){
     firstSceneQaPassed=false;
     if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
@@ -652,12 +658,7 @@ el('generateSceneImage').onclick=async()=>{
           data=editData;referenceEditUsed=true;
         }catch(editError){
           referenceEditError=String(editError?.message||editError||'reference edit unavailable').slice(0,260);
-          const fallbackController=new AbortController(),fallbackTimer=setTimeout(()=>fallbackController.abort(),110000);let fallbackResponse;
-          try{
-            fallbackResponse=await lunaWorkerFetch(endpoint,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({mode:'image',script:prompt,characterProfile:profile}),signal:fallbackController.signal});
-          }finally{clearTimeout(fallbackTimer);}
-          data=await fallbackResponse.json();
-          if(!fallbackResponse.ok||data.error||!data.image)throw new Error('ویرایش با حفظ مرجع ناموفق بود: '+referenceEditError+'؛ تولید جایگزین هم شکست خورد: '+(data.error||'خطای نامشخص')+(data.details?' — '+data.details:''));
+          throw new Error('ویرایش با حفظ مرجع شکست خورد؛ برای جلوگیری از تغییر چهره‌ها مسیر تولید مستقل از متن اجرا نشد: '+referenceEditError);
         }
         const dataUrl='data:'+(data.mimeType||'image/jpeg')+';base64,'+data.image;
         el('visualStatus').textContent='در حال کنترل کیفیت تصویر صحنه '+shot.id+'…';
