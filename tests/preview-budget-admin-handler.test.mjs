@@ -57,12 +57,13 @@ const binding = {
 };
 const env = {
   PREVIEW_ADMIN_ALLOWED_EMAILS: "owner@example.com",
+  PREVIEW_ACCESS_AUD: "preview-app-aud-test",
   LUNA_CHARACTER_REFERENCE_REGISTRY: JSON.stringify(registry),
   LUNA_BUDGET_POLICY: JSON.stringify(policy),
   GENERATION_BUDGETS: binding
 };
-const ownerCtx = { access: { getIdentity: async () => ({ email: " OWNER@EXAMPLE.COM " }) } };
-const outsiderCtx = { access: { getIdentity: async () => ({ email: "outsider@example.com" }) } };
+const ownerCtx = { access: { aud: "preview-app-aud-test", getIdentity: async () => ({ email: " OWNER@EXAMPLE.COM " }) } };
+const outsiderCtx = { access: { aud: "preview-app-aud-test", getIdentity: async () => ({ email: "outsider@example.com" }) } };
 function request(pathname, body, method = "POST", contentType = "application/json") {
   return new Request("https://preview.example.com" + pathname, {
     method,
@@ -85,6 +86,24 @@ response = await handlePreviewBudgetAdmin(
 );
 assert.equal(response.status, 403);
 assert.equal((await response.json()).code, "PREVIEW_ADMIN_NOT_ALLOWLISTED");
+assert.equal(calls.length, 0);
+
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/provision", input),
+  env,
+  { access: { aud: "wrong-access-app-aud", getIdentity: async () => ({ email: "owner@example.com" }) } }
+);
+assert.equal(response.status, 403);
+assert.equal((await response.json()).code, "PREVIEW_ACCESS_AUDIENCE_MISMATCH");
+assert.equal(calls.length, 0);
+
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/provision", input),
+  { ...env, PREVIEW_ACCESS_AUD: "" },
+  ownerCtx
+);
+assert.equal(response.status, 503);
+assert.equal((await response.json()).code, "PREVIEW_ACCESS_AUDIENCE_NOT_CONFIGURED");
 assert.equal(calls.length, 0);
 
 response = await handlePreviewBudgetAdmin(
