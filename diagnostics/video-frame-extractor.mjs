@@ -5,6 +5,7 @@ import path from "node:path";
 
 const LIMITS = Object.freeze({
   maxInputBytes: 100 * 1024 * 1024,
+  maxTotalFrameBytes: 16 * 1024 * 1024,
   maxDurationSeconds: 60,
   maxFrames: 24,
   maxLongEdge: 1024,
@@ -72,7 +73,7 @@ function parseProbe(stdout) {
   return { stream: streams[0], duration };
 }
 
-function parseFrames(stdout) {
+function parseFrames(stdout, durationSeconds) {
   let parsed;
   try { parsed = JSON.parse(stdout.toString("utf8")); }
   catch { throw new Error("VIDEO_FRAMES_JSON_INVALID"); }
@@ -82,7 +83,7 @@ function parseFrames(stdout) {
   const timestamps = parsed.frames.map(frame => Number(frame.best_effort_timestamp_time));
   let previous = -1;
   for (const timestamp of timestamps) {
-    if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp <= previous) {
+    if (!Number.isFinite(timestamp) || timestamp < 0 || timestamp >= durationSeconds || timestamp <= previous) {
       throw new Error("VIDEO_FRAME_TIMESTAMPS_INVALID");
     }
     previous = timestamp;
@@ -124,6 +125,9 @@ export async function extractVideoFrames({
   if (typeof inputPath !== "string" || !path.isAbsolute(inputPath)) {
     throw new Error("VIDEO_INPUT_PATH_INVALID");
   }
+  if (!Number.isSafeInteger(sampleCount) || sampleCount < 2 || sampleCount > LIMITS.maxFrames) {
+    throw new Error("VIDEO_SAMPLE_COUNT_INVALID");
+  }
   const stat = await lstat(inputPath).catch(() => null);
   if (!stat?.isFile() || stat.isSymbolicLink() || stat.size < 1 || stat.size > LIMITS.maxInputBytes) {
     throw new Error("VIDEO_INPUT_FILE_REJECTED");
@@ -147,9 +151,10 @@ export async function extractVideoFrames({
     "-v", "error", "-select_streams", "v:0", "-show_frames",
     "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", inputPath
   ], { timeoutMs: LIMITS.timeoutMs, maxStdoutBytes: LIMITS.maxProbeBytes, maxStderrBytes: 16_384, runner });
-  const timestamps = parseFrames(frameProbe.stdout);
+  const timestamps = parseFrames(frameProbe.stdout, metadata.duration);
   const ordinals = chooseFrameOrdinals(timestamps, sampleCount);
   const frames = [];
+  let totalFrameBytes = 0;
   for (const ordinal of ordinals) {
     const decoded = await runProcess(ffmpegPath, [
       "-v", "error", "-i", inputPath, "-map", "0:v:0",
@@ -158,7 +163,9 @@ export async function extractVideoFrames({
     ], { timeoutMs: LIMITS.timeoutMs, maxStdoutBytes: LIMITS.maxFrameBytes, maxStderrBytes: 16_384, runner });
     const bytes = decoded.stdout;
     const dimensions = pngDimensions(bytes);
-    if (!bytes.length || dimensions.width < 1 || dimensions.height < 1 ||
+    totalFrameBytes += bytes.length;
+    if (!bytes.length || bytes.length > LIMITS.maxFrameBytes ||
+        totalFrameBytes > LIMITS.maxTotalFrameBytes || dimensions.width < 1 || dimensions.height < 1 ||
         Math.max(dimensions.width, dimensions.height) > LIMITS.maxLongEdge) {
       throw new Error("VIDEO_FRAME_DIMENSIONS_REJECTED");
     }
