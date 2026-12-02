@@ -136,7 +136,8 @@ Official references: [Preview configuration](https://developers.cloudflare.com/w
 
 ## Latest CI verification — 2026-12-02
 
-- Current PR head at review: `a971bc2c6b85d52dd58b3d1f7614e130cf8dab32`.
-- Quality gates run [#46890320272](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890320272): SUCCESS (exact PR Preview read-only health/auth, Production read-only health/auth, static/QA, and secret-name audit).
-- Preview isolation run [#46890320470](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890320470): SUCCESS. Logs confirm the Durable Object config, Preview entrypoint routing, Access/admin HTTP guards, atomic budget state, provisioning adapter, and generation lock tests passed. The generation-lock test recorded Workers AI calls = 0 and outbound provider calls = 0.
+- Latest code head: `d6d60f76b6838d7e78858e567c12683702a3a91f`. A later documentation-only follow-up is `1b2f6e893c283b85fa2d8fcdc93d25b96feb5117`; GitHub compare confirms it changes only this checklist.
+- Quality gates run [#46890884264](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890884264): SUCCESS (exact PR Preview read-only health/auth, Production read-only health/auth, static/QA, and secret-name audit).
+- Preview isolation run [#46890884539](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890884539): SUCCESS. Logs confirm the Durable Object config, Preview entrypoint routing, Access/admin HTTP guards including malformed RPC-result rejection, atomic budget state, provisioning adapter, and generation lock tests passed. The generation-lock test recorded Workers AI calls = 0 and outbound provider calls = 0.
+- Exact main Worker Preview smoke: GET returned HTTP 200 (`ok=true`, `aiBinding=true`, `accessConfigured=false`); dummy-token POST returned HTTP 503 because its separate Preview secret is absent. This is an expected fail-closed result, not authenticated Preview access.
 - These CI results are deterministic tests and read-only health checks. They do **not** mean the separate `luna-preview-budget-isolated` Worker Preview, its Access application, secrets, registry/policy, or R2 bucket have been provisioned. No live budget has been issued and no media generation has run.
