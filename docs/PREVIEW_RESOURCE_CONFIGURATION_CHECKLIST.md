@@ -1,6 +1,6 @@
 # LUNA Preview resource configuration checklist
 
-Status: **HANDOFF REQUIRED — no Cloudflare dashboard settings were changed by this repository update.**
+Status: **HANDOFF REQUIRED — branch code and CI checks pass, but no Cloudflare dashboard settings were changed. A read-only Cloudflare API audit on 2026-12-02 returned HTTP 404 for `luna-preview-budget-isolated`, confirming the separate admin Worker is not deployed.**
 Scope: isolated Preview environments only. Do not copy Production credentials, bindings, buckets, or Durable Object namespaces.
 
 This checklist separates two different deployments that must not be confused:
@@ -35,6 +35,8 @@ The isolated admin Worker uses:
 - Worker name: `luna-preview-budget-isolated`
 - Durable Object: `GENERATION_BUDGETS` / `GenerationBudgetDO`
 - Migration: SQLite migration `v1`
+
+A read-only Cloudflare script-settings audit on 2026-12-02 returned HTTP 404 for `luna-preview-budget-isolated`; it is not currently deployed. The main Worker's successful exact-PR Preview health/auth check does not deploy or validate this separate admin Worker. The Production settings endpoint returned an empty binding-name list, so that API response is not evidence that Production secrets are absent; the separate invalid-token POST smoke is the current evidence that Production rejects unauthorized requests.
 
 These files are separate from the root Workers Builds config. They are not deployed by `npx wrangler preview` unless the command explicitly selects this config, for example:
 
