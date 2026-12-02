@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
+import { DurableObject } from "cloudflare:workers";
 import { GenerationBudgetDO } from "../diagnostics/generation-budget-do.mjs";
+
+assert.equal(
+  Object.getPrototypeOf(GenerationBudgetDO.prototype),
+  DurableObject.prototype,
+  "RPC-enabled class must extend Cloudflare's official DurableObject base class"
+);
 
 class MockStorage {
   constructor(seed = {}) {
