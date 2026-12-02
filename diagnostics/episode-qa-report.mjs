@@ -1,3 +1,4 @@
+import { digestSampledFrameManifest } from "./video-frame-manifest.mjs";
 const SHA256 = /^[a-f0-9]{64}$/i;
 const SCORE_KEYS = [
   "photorealism", "anatomy", "hands", "lighting",
@@ -116,6 +117,7 @@ export function buildEpisodeQaReport({
     temporal.code === "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED" &&
     temporal.videoSha256 === videoSha256 &&
     temporal.sampledFrameCount === sampledFrames.length &&
+    temporal.sampledFramesDigest === digestSampledFrameManifest(sampledFrames) &&
     JSON.stringify(temporal.sampledFrameManifest) === JSON.stringify(sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 }))) &&
     temporal.identityVerified === false && temporal.humanReviewRequired === true &&
     temporal.generationAuthorized === false && temporal.generationStarted === false;
@@ -123,6 +125,7 @@ export function buildEpisodeQaReport({
     geometry.code === "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED" &&
     geometry.videoSha256 === videoSha256 &&
     geometry.sampledFrameCount === sampledFrames.length &&
+    geometry.sampledFramesDigest === digestSampledFrameManifest(sampledFrames) &&
     JSON.stringify(geometry.sampledFrameManifest) === JSON.stringify(sampledFrames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 }))) &&
     geometry.identityVerified === false && geometry.humanReviewRequired === true &&
     geometry.generationAuthorized === false && geometry.generationStarted === false;
