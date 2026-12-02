@@ -41,6 +41,25 @@ async function verifyApprovedCharacterReference(request, registry, dependencies 
 
   const approvals = registry.approvals.filter(item => item.approval_record_id === request.approval_record_id);
   if (approvals.length !== 1 || approvals[0].status !== 'APPROVED') return deny('APPROVAL_NOT_ACTIVE');
+  if (typeof approvals[0].approved_by !== 'string' || !approvals[0].approved_by.trim() ||
+      typeof approvals[0].approved_at !== 'string' || Number.isNaN(Date.parse(approvals[0].approved_at))) {
+    return deny('APPROVAL_METADATA_INVALID');
+  }
+  if (registry.approvals.some(item => item.status === 'REVOKED' &&
+      item.character_id === request.character_id &&
+      item.candidate_id === request.candidate_id &&
+      item.sha256 === request.reference_sha256)) {
+    return deny('APPROVAL_REVOKED');
+  }
+
+  const expectedLocator = 'characters/' + request.character_id + '/' +
+    request.candidate_id + '/' + request.reference_sha256 + '.';
+  if (typeof candidate.asset_locator !== 'string' ||
+      !candidate.asset_locator.startsWith(expectedLocator) ||
+      !/\\.(png|jpe?g|webp)$/i.test(candidate.asset_locator)) {
+    return deny('PRIVATE_ASSET_LOCATOR_MISMATCH');
+  }
+
   const lineages = registry.lineage.filter(item => item.lineage_id === request.source_lineage_id);
   if (lineages.length !== 1 || lineages[0].character_id !== request.character_id ||
       lineages[0].candidate_id !== request.candidate_id ||
