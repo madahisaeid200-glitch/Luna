@@ -114,6 +114,17 @@ test("missing video evidence requires review and malformed video manifest reject
   assert.equal(buildEpisodeQaReport(malformed).status, "REJECT");
 });
 
+
+test("rejects negative timestamps and duplicate sampled-frame indexes", () => {
+  const negativeTime = input();
+  negativeTime.video.sampledFrames[0].timestampMs = -1;
+  assert.equal(buildEpisodeQaReport(negativeTime).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+
+  const duplicateIndex = input();
+  duplicateIndex.video.sampledFrames[1].index = duplicateIndex.video.sampledFrames[0].index;
+  assert.equal(buildEpisodeQaReport(duplicateIndex).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+});
+
 console.log("PASS: episode QA report combines ordered scene, temporal and face-geometry evidence.");
 console.log("PASS: missing evidence requires review; rejected or inconsistent evidence rejects.");
 console.log("PASS: even an all-PASS evidence report never verifies identity or authorizes generation.");
