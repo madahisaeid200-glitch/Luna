@@ -22,6 +22,13 @@ const registry = {
     status: "APPROVED",
     approval_record_id: "APPROVAL-TEST-001",
     source_lineage_id: "LINEAGE-TEST-001"
+  }, {
+    character_id: "LEO",
+    candidate_id: "LEO-SOURCE-TEST",
+    sha256: "b".repeat(64),
+    status: "EXPERIMENTAL",
+    approval_record_id: null,
+    source_lineage_id: null
   }],
   approvals: [{
     approval_record_id: "APPROVAL-TEST-001",
@@ -37,6 +44,7 @@ const registry = {
     character_id: "LEO",
     candidate_id: "LEO-APPROVED-TEST",
     operation: "source_linked_edit",
+    parent_candidate_id: "LEO-SOURCE-TEST",
     parent_sha256: "b".repeat(64)
   }]
 };
