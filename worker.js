@@ -252,6 +252,24 @@ export default {
           !["original_capture", "source_linked_edit"].includes(lineages[0].operation)) {
         return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_INVALID", registryConfigured: true };
       }
+      const lineage = lineages[0];
+      if (lineage.operation === "source_linked_edit") {
+        const parentMatches = registry.candidates.filter(x =>
+          x && x.candidate_id === lineage.parent_candidate_id);
+        if (typeof lineage.parent_candidate_id !== "string" ||
+            !lineage.parent_candidate_id.trim() ||
+            typeof lineage.parent_sha256 !== "string" ||
+            !/^[a-f0-9]{64}$/.test(lineage.parent_sha256) ||
+            lineage.parent_candidate_id === candidateId ||
+            parentMatches.length !== 1 ||
+            parentMatches[0].character_id !== characterId ||
+            parentMatches[0].sha256 !== lineage.parent_sha256) {
+          return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_PARENT_INVALID", registryConfigured: true };
+        }
+      } else if ((lineage.parent_candidate_id !== null && lineage.parent_candidate_id !== undefined) ||
+          (lineage.parent_sha256 !== null && lineage.parent_sha256 !== undefined)) {
+        return { ok: false, code: "CHARACTER_REFERENCE_LINEAGE_PARENT_INVALID", registryConfigured: true };
+      }
       const assetBinding = env.LUNA_REFERENCE_ASSETS;
       if (!assetBinding || typeof assetBinding.get !== "function") {
         return { ok: false, code: "CHARACTER_REFERENCE_ASSET_BINDING_NOT_CONFIGURED", registryConfigured: true, assetConfigured: false };
