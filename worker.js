@@ -280,6 +280,12 @@ export default {
         if (!(bytes instanceof ArrayBuffer) || bytes.byteLength !== asset.size) {
           return { ok: false, code: "CHARACTER_REFERENCE_ASSET_SIZE_MISMATCH", registryConfigured: true, assetConfigured: true };
         }
+        const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+        const actualSignature = new Uint8Array(bytes, 0, Math.min(bytes.byteLength, pngSignature.length));
+        if (actualSignature.length !== pngSignature.length ||
+            !pngSignature.every((value, index) => actualSignature[index] === value)) {
+          return { ok: false, code: "CHARACTER_REFERENCE_ASSET_FORMAT_INVALID", registryConfigured: true, assetConfigured: true };
+        }
         const hash = await crypto.subtle.digest("SHA-256", bytes);
         actualDigest = Array.from(new Uint8Array(hash), value => value.toString(16).padStart(2, "0")).join("");
       } catch {
