@@ -39,7 +39,7 @@ const input = () => ({
     { sceneId: "scene-02", sceneSha256: hash(12), assessment: sceneAssessment(hash(12)) }
   ],
   video: {
-    videoSha256: hash(9), sampledFrames: frames,
+    videoSha256: hash(9), sampledFrames: frames.map(frame => ({ ...frame })),
     temporalAssessment: { ...temporal }, geometryAssessment: { ...geometry }
   }
 });
