@@ -44,6 +44,8 @@ jobs:
         run: node --test tests/video-temporal-qa-contract.test.mjs
       - name: Validate bounded video frame extraction contract (offline fixtures; no decoder, provider or generation)
         run: node --test tests/video-frame-extraction-contract.test.mjs
+      - name: Parse bounded FFmpeg extractor module (no media decode or provider call)
+        run: node --check diagnostics/video-frame-extractor.mjs
       - name: Validate per-character face geometry continuity contract (offline fixtures; no face recognition or generation)
         run: node --test tests/face-geometry-continuity-contract.test.mjs
       - name: Build unified episode QA report (offline fixtures; no media analysis or generation)
