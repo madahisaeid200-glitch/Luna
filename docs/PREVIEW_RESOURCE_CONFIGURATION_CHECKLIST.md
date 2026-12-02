@@ -141,3 +141,19 @@ Official references: [Preview configuration](https://developers.cloudflare.com/w
 - Preview isolation run [#46890884539](https://github.com/madahisaeid200-glitch/Luna/actions/runs/46890884539): SUCCESS. Logs confirm the Durable Object config, Preview entrypoint routing, Access/admin HTTP guards including malformed RPC-result rejection, atomic budget state, provisioning adapter, and generation lock tests passed. The generation-lock test recorded Workers AI calls = 0 and outbound provider calls = 0.
 - Exact main Worker Preview smoke: GET returned HTTP 200 (`ok=true`, `aiBinding=true`, `accessConfigured=false`); dummy-token POST returned HTTP 503 because its separate Preview secret is absent. This is an expected fail-closed result, not authenticated Preview access.
 - These CI results are deterministic tests and read-only health checks. They do **not** mean the separate `luna-preview-budget-isolated` Worker Preview, its Access application, secrets, registry/policy, or R2 bucket have been provisioned. No live budget has been issued and no media generation has run.
+
+
+## Cloudflare Access setup for the isolated Preview — verified API contract
+
+The Preview admin handler intentionally requires both `ctx.access.getIdentity()` and an exact `ctx.access.aud === PREVIEW_ACCESS_AUD` match. Cloudflare documents that an authenticated direct Worker invocation receives `ctx.access`, that `aud` is the Access application's audience tag, and that Access can be applied to a Worker with a Preview-only scope. The handler does not trust caller-supplied email or actor fields.
+
+Before the first isolated Preview request:
+
+1. In **Workers & Pages → luna-preview-budget-isolated → Access**, enable Access for **Previews only** (do not attach the policy to Production).
+2. Configure an Allow policy limited to the operator identity; separately set the exact same verified email in the Preview's `PREVIEW_ADMIN_ALLOWED_EMAILS` variable.
+3. Copy the Access application's Audience (AUD) tag into the Preview-only `PREVIEW_ACCESS_AUD` variable. Do not put the AUD tag in source control if the account treats it as sensitive configuration.
+4. Add the required `LUNA_ACCESS_TOKEN` secret only to this isolated Preview using `npx wrangler preview secret put LUNA_ACCESS_TOKEN --name <isolated-preview-name>`; never use `wrangler secret put`, because that command targets a deployed Worker version rather than the isolated branch Preview.
+5. Add `LUNA_CHARACTER_REFERENCE_REGISTRY` and `LUNA_BUDGET_POLICY` as Preview variables only after the reference candidate is formally approved and the budget policy has an explicit cap. Keep provider credentials absent; budget provisioning must not start generation.
+6. Verify one allowed operator and one non-allowlisted identity. Confirm the wrong AUD and missing secret cases fail closed. Never record identity tokens, secret values, or raw Access headers in CI logs.
+
+Cloudflare's documentation confirms that Access can protect a Worker and its Preview URLs, and that `ctx.access.aud` and `ctx.access.getIdentity()` are available to the directly invoked Worker. References: [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Worker Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/).
