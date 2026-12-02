@@ -20,7 +20,7 @@ jobs:
       - name: Verify isolated Preview Durable Object configuration
         run: node tests/preview-budget-do-config.test.cjs
       - name: Import Preview Worker and Durable Object entrypoint
-        run: node tests/preview-budget-do-entry.test.mjs
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/preview-budget-do-entry.test.mjs
       - name: Test Preview-only Access-gated budget admin routes (mock RPC; no Cloudflare calls)
         run: node tests/preview-budget-admin-handler.test.mjs
       - name: Test fail-closed visual generation gate
@@ -28,6 +28,6 @@ jobs:
       - name: Test generation budget validators and mock atomic storage
         run: |
           node tests/generation-budget-admin.test.cjs
-          node tests/generation-budget-do.test.mjs
+          node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/generation-budget-do.test.mjs
       - name: Test Preview admin identity to Durable Object provisioning adapter
-        run: node tests/preview-budget-provisioning-adapter.test.mjs
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/preview-budget-provisioning-adapter.test.mjs
