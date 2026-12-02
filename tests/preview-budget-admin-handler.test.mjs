@@ -277,6 +277,47 @@ response = await handlePreviewBudgetAdmin(
 assert.equal(response.status, 503);
 assert.equal((await response.json()).code, "PREVIEW_BUDGET_REVOKE_RPC_INVALID_RESPONSE");
 
+const malformedRpcBinding = {
+  idFromName() { return "malformed-rpc-id"; },
+  get() {
+    return {
+      async provision() {
+        return {
+          ok: true,
+          code: "BUDGET_PROVISIONED_GENERATION_NOT_STARTED",
+          generationStarted: false
+        };
+      },
+      async revoke() {
+        return {
+          ok: false,
+          code: "BAD_STATUS_CODE",
+          httpStatus: 302,
+          generationStarted: false,
+          retryable: false
+        };
+      }
+    };
+  }
+};
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/provision", input),
+  { ...env, GENERATION_BUDGETS: malformedRpcBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503, "RPC success must echo the exact budget ID and revision");
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_PROVISION_RPC_INVALID_RESPONSE");
+
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/revoke", {
+    budget_id: input.budget_id, expected_revision: 1, reason: "malformed status"
+  }),
+  { ...env, GENERATION_BUDGETS: malformedRpcBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503, "RPC failures must use an allowed failure status");
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_REVOKE_RPC_INVALID_RESPONSE");
+
 assert.equal(calls.length, 2, "invalid and unauthenticated requests must never reach the Durable Object");
 console.log("PREVIEW BUDGET ADMIN HTTP GATE: PASS (Access identity, allowlist, trusted config, JSON/size/method guards, exact revoke schema, internal RPC only)");
 console.log("MOCK ROUTE TEST ONLY: no live Access application, Cloudflare namespace, secret, provider, or generation call.");
