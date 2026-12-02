@@ -44,13 +44,17 @@ export function validateFaceGeometryContinuity({
     return fail("FACE_GEOMETRY_POLICY_INVALID");
   }
   let previousTimestamp = -1;
+  const frameIndexes = new Set();
   for (let i = 0; i < sampledFrames.length; i++) {
     const frame = sampledFrames[i];
     if (!frame || !Number.isSafeInteger(frame.index) || frame.index < 0 ||
-        !Number.isFinite(frame.timestampMs) || frame.timestampMs <= previousTimestamp ||
+        frameIndexes.has(frame.index) ||
+        !Number.isFinite(frame.timestampMs) || frame.timestampMs < 0 ||
+        frame.timestampMs <= previousTimestamp ||
         typeof frame.sha256 !== "string" || !SHA256.test(frame.sha256)) {
       return fail("FACE_GEOMETRY_FRAME_PROVENANCE_INVALID", { framePosition: i });
     }
+    frameIndexes.add(frame.index);
     previousTimestamp = frame.timestampMs;
   }
 
