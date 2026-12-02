@@ -33,7 +33,10 @@ const { createPrivateR2ReferenceResolver } =
     'https://example.com/image.png',
     'characters/OTHER/LUNA-CAND-TEST/' + digest + '.png',
     'characters/LUNA/../../' + digest + '.png',
-    'characters/LUNA/LUNA-CAND-TEST/not-a-digest.png'
+    'characters/LUNA/LUNA-CAND-TEST/not-a-digest.png',
+    'characters/LUNA/LUNA-CAND-TEST/' + digest + '.jpg',
+    'characters/LUNA/LUNA-CAND-TEST/' + digest + '.jpeg',
+    'characters/LUNA/LUNA-CAND-TEST/' + digest + '.webp'
   ]) {
     await assert.rejects(() => resolver(invalid), /locator is invalid/);
   }
