@@ -26,6 +26,7 @@ const temporal = {
 const geometry = {
   accepted: true, code: "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED",
   videoSha256: hash(9), sampledFrameCount: frames.length,
+  sampledFramesDigest: digestSampledFrameManifest(frames),
   sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
   identityVerified: false, humanReviewRequired: true,
   generationAuthorized: false, generationStarted: false
