@@ -9,7 +9,7 @@ const LIMITS = Object.freeze({
   maxDurationSeconds: 60,
   maxFrames: 24,
   maxLongEdge: 1024,
-  maxFrameBytes: 4 * 1024 * 1024,
+  maxFrameBytes: 2 * 1024 * 1024,
   maxProbeBytes: 2 * 1024 * 1024,
   timeoutMs: 15_000
 });
@@ -91,16 +91,30 @@ function parseFrames(stdout, durationSeconds) {
   return timestamps;
 }
 
-function chooseFrameOrdinals(timestamps, count) {
+function chooseFrameOrdinals(timestamps, count, durationSeconds) {
   if (!Number.isSafeInteger(count) || count < 2 || count > LIMITS.maxFrames) {
     throw new Error("VIDEO_SAMPLE_COUNT_INVALID");
   }
   if (timestamps.length < count) throw new Error("VIDEO_FRAME_SAMPLE_UNAVAILABLE");
   const selected = [];
   for (let i = 0; i < count; i++) {
-    selected.push(Math.round(i * (timestamps.length - 1) / (count - 1)));
+    const requestedTimestampMs = Math.round(((i + 1) * durationSeconds * 1000) / (count + 1));
+    let bestIndex = -1;
+    let bestDistance = Infinity;
+    for (let index = 0; index < timestamps.length; index++) {
+      const distance = Math.abs(timestamps[index] * 1000 - requestedTimestampMs);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = index;
+      }
+    }
+    selected.push({ index: bestIndex, requestedTimestampMs });
   }
-  if (new Set(selected).size !== count) throw new Error("VIDEO_SAMPLE_ORDINALS_INVALID");
+  const indexes = selected.map(frame => frame.index);
+  if (new Set(indexes).size !== count ||
+      indexes.some((value, index) => index > 0 && value <= indexes[index - 1])) {
+    throw new Error("VIDEO_SAMPLE_ORDINALS_INVALID");
+  }
   return selected;
 }
 
@@ -152,10 +166,10 @@ export async function extractVideoFrames({
     "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", inputPath
   ], { timeoutMs: LIMITS.timeoutMs, maxStdoutBytes: LIMITS.maxProbeBytes, maxStderrBytes: 16_384, runner });
   const timestamps = parseFrames(frameProbe.stdout, metadata.duration);
-  const ordinals = chooseFrameOrdinals(timestamps, sampleCount);
+  const ordinals = chooseFrameOrdinals(timestamps, sampleCount, metadata.duration);
   const frames = [];
   let totalFrameBytes = 0;
-  for (const ordinal of ordinals) {
+  for (const { index: ordinal, requestedTimestampMs } of ordinals) {
     const decoded = await runProcess(ffmpegPath, [
       "-v", "error", "-i", inputPath, "-map", "0:v:0",
       "-vf", `select=eq(n\\,${ordinal}),scale='min(1024,iw)':'min(1024,ih)':force_original_aspect_ratio=decrease`,
@@ -171,6 +185,7 @@ export async function extractVideoFrames({
     }
     frames.push({
       index: ordinal,
+      requestedTimestampMs,
       timestampMs: Math.round(timestamps[ordinal] * 1000),
       sha256: createHash("sha256").update(bytes).digest("hex"),
       mimeType: "image/png",
@@ -178,7 +193,7 @@ export async function extractVideoFrames({
       bytes
     });
   }
-  const manifestFrames = frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 }));
+  const manifestFrames = frames.map(({ index, requestedTimestampMs, timestampMs, sha256 }) => ({ index, requestedTimestampMs, timestampMs, sha256 }));
   let previous = -1;
   for (const frame of manifestFrames) {
     if (!SHA256.test(frame.sha256) || frame.timestampMs <= previous) {
@@ -186,14 +201,15 @@ export async function extractVideoFrames({
     }
     previous = frame.timestampMs;
   }
-  const decoder = { ffmpegPath, ffprobePath, toolchainVersion, streamIndex: metadata.stream.index };
+  const decoder = { name: "ffmpeg", version: toolchainVersion, ffmpegPath, ffprobePath };
   const extractionManifest = {
     version: 1,
     inputVideoSha256: videoSha256,
+    streamIndex: metadata.stream.index,
     decoder,
     durationSeconds: metadata.duration,
-    frames: frames.map(({ index, timestampMs, sha256, mimeType, width, height, bytes }) => ({
-      index, timestampMs, sha256, mimeType, width, height, byteLength: bytes.length
+    frames: frames.map(({ index, requestedTimestampMs, timestampMs, sha256, mimeType, width, height, bytes }) => ({
+      index, requestedTimestampMs, timestampMs, sha256, mimeType, width, height, byteLength: bytes.length
     }))
   };
   const extractionManifestSha256 = createHash("sha256")
