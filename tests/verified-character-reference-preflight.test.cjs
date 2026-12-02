@@ -1,0 +1,66 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { webcrypto } = require('node:crypto');
+const { verifyApprovedCharacterReference } = require('../diagnostics/verified-character-reference-preflight.cjs');
+
+(async () => {
+  const bytes = new TextEncoder().encode('approved source-linked LUNA fixture');
+  const digest = [...new Uint8Array(await webcrypto.subtle.digest('SHA-256', bytes))]
+    .map(value => value.toString(16).padStart(2, '0')).join('');
+  const candidate = {
+    candidate_id: 'LUNA-VERIFIED-TEST-001', character_id: 'LUNA', status: 'APPROVED',
+    sha256: digest, approval_record_id: 'APPROVAL-001',
+    source_lineage_id: 'LINEAGE-001',
+    asset_locator: 'characters/LUNA/LUNA-VERIFIED-TEST-001/' + digest + '.png'
+  };
+  const registry = {
+    schema_version: 1, revision: 1, candidates: [candidate],
+    approvals: [{
+      approval_record_id: 'APPROVAL-001', status: 'APPROVED', character_id: 'LUNA',
+      candidate_id: candidate.candidate_id, sha256: digest,
+      approved_by: 'offline-test', approved_at: '2026-12-01T00:00:00.000Z'
+    }],
+    lineage: [{
+      lineage_id: 'LINEAGE-001', character_id: 'LUNA',
+      candidate_id: candidate.candidate_id, operation: 'source_linked_edit',
+      parent_sha256: digest
+    }]
+  };
+  const request = {
+    character_id: 'LUNA', candidate_id: candidate.candidate_id,
+    reference_sha256: digest, approval_record_id: 'APPROVAL-001',
+    source_lineage_id: 'LINEAGE-001', operation: 'source_linked_edit'
+  };
+  const resolveAsset = async locator => {
+    assert.equal(locator, candidate.asset_locator);
+    return bytes;
+  };
+
+  const valid = await verifyApprovedCharacterReference(request, registry, { resolveAsset, crypto: webcrypto });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.referenceVerified, true);
+  assert.equal(valid.generationAuthorized, false);
+
+  const mismatch = await verifyApprovedCharacterReference(
+    request, registry, { resolveAsset: async () => new TextEncoder().encode('tampered'), crypto: webcrypto }
+  );
+  assert.equal(mismatch.code, 'REFERENCE_DIGEST_MISMATCH');
+  assert.equal(mismatch.generationAuthorized, false);
+
+  const revoked = structuredClone(registry);
+  revoked.approvals[0].status = 'REVOKED';
+  revoked.approvals[0].revoked_at = '2026-12-02T00:00:00.000Z';
+  assert.equal((await verifyApprovedCharacterReference(request, revoked, { resolveAsset, crypto: webcrypto })).ok, false);
+
+  assert.equal((await verifyApprovedCharacterReference(request, registry, { crypto: webcrypto })).code,
+    'PRIVATE_ASSET_RESOLVER_UNAVAILABLE');
+  assert.equal((await verifyApprovedCharacterReference({ ...request, operation: 'text_to_image' }, registry,
+    { resolveAsset, crypto: webcrypto })).code, 'INVALID_OPERATION');
+
+  console.log('Composed approved-reference preflight: PASS (registry + approval + lineage + exact byte digest).');
+  console.log('Generation remains unauthorized; no bucket, network, budget claim, or provider was accessed.');
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
