@@ -186,11 +186,26 @@ export async function extractVideoFrames({
     }
     previous = frame.timestampMs;
   }
+  const decoder = { ffmpegPath, ffprobePath, toolchainVersion, streamIndex: metadata.stream.index };
+  const extractionManifest = {
+    version: 1,
+    inputVideoSha256: videoSha256,
+    decoder,
+    durationSeconds: metadata.duration,
+    frames: frames.map(({ index, timestampMs, sha256, mimeType, width, height, bytes }) => ({
+      index, timestampMs, sha256, mimeType, width, height, byteLength: bytes.length
+    }))
+  };
+  const extractionManifestSha256 = createHash("sha256")
+    .update(JSON.stringify(extractionManifest))
+    .digest("hex");
   return {
     videoSha256,
-    decoder: { ffmpegPath, ffprobePath, toolchainVersion, streamIndex: metadata.stream.index },
+    decoder,
     durationSeconds: metadata.duration,
     sampledFramesDigest: digestManifest(manifestFrames),
+    extractionManifest,
+    extractionManifestSha256,
     sampledFrames: frames
   };
 }
