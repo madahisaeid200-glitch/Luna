@@ -1,7 +1,7 @@
 'use strict';
 
-const LOCATOR_PATTERN = /^characters\\/(LUNA|LEO)\\/([A-Z0-9][A-Z0-9._-]{2,95})\\/([a-f0-9]{64})\\.png$/;
- 
+const LOCATOR_PATTERN = /^characters\/(LUNA|LEO)\/([A-Z0-9][A-Z0-9._-]{2,95})\/([a-f0-9]{64})\.png$/;
+
 /**
  * Build a resolver for a private Cloudflare R2 bucket binding.
  * The bucket must not have a public development URL or public custom domain.
