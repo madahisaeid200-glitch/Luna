@@ -13,6 +13,7 @@ const manifest = () => ({
   decoder: { name: "ffmpeg", version: "7.1.1" },
   frames: [0, 1, 2].map(index => ({
     index,
+    sourceFrameOrdinal: index * 3,
     requestedTimestampMs: [250, 500, 750][index],
     timestampMs: [251, 501, 751][index],
     width: 1024,
@@ -59,6 +60,10 @@ test("rejects invalid stream, decoder, frame order, timestamps and hashes", () =
   const badOrder = manifest();
   badOrder.frames[1].index = 4;
   assert.equal(validateExtractedFrameManifest(badOrder).code, "VIDEO_EXTRACTION_FRAME_INVALID");
+
+  const badOrdinal = manifest();
+  badOrdinal.frames[1].sourceFrameOrdinal = badOrdinal.frames[0].sourceFrameOrdinal;
+  assert.equal(validateExtractedFrameManifest(badOrdinal).code, "VIDEO_EXTRACTION_FRAME_INVALID");
 
   const badTime = manifest();
   badTime.frames[1].timestampMs = badTime.frames[0].timestampMs;
