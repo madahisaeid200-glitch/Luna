@@ -210,6 +210,73 @@ response = await handlePreviewBudgetAdmin(malformedLength, env, ownerCtx);
 assert.equal(response.status, 400);
 assert.equal((await response.json()).code, "INVALID_CONTENT_LENGTH");
 
+
+const unavailableBinding = {
+  idFromName() { throw new Error("simulated namespace lookup failure"); },
+  get() { throw new Error("must not be reached"); }
+};
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/provision", input),
+  { ...env, GENERATION_BUDGETS: unavailableBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503);
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_STUB_UNAVAILABLE");
+
+const rpcFailureBinding = {
+  idFromName() { return "rpc-failure-id"; },
+  get() {
+    return {
+      async provision() { throw new Error("simulated RPC outage"); },
+      async revoke() { throw new Error("simulated RPC outage"); }
+    };
+  }
+};
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/provision", input),
+  { ...env, GENERATION_BUDGETS: rpcFailureBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503);
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_PROVISION_RPC_FAILED");
+
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/revoke", {
+    budget_id: input.budget_id, expected_revision: 1, reason: "test RPC outage"
+  }),
+  { ...env, GENERATION_BUDGETS: rpcFailureBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503);
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_REVOKE_RPC_FAILED");
+
+const invalidRpcBinding = {
+  idFromName() { return "invalid-rpc-id"; },
+  get() {
+    return {
+      async provision() { return null; },
+      async revoke() { return undefined; }
+    };
+  }
+};
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/provision", input),
+  { ...env, GENERATION_BUDGETS: invalidRpcBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503);
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_PROVISION_RPC_INVALID_RESPONSE");
+
+response = await handlePreviewBudgetAdmin(
+  request("/__admin/budgets/revoke", {
+    budget_id: input.budget_id, expected_revision: 1, reason: "invalid RPC response"
+  }),
+  { ...env, GENERATION_BUDGETS: invalidRpcBinding },
+  ownerCtx
+);
+assert.equal(response.status, 503);
+assert.equal((await response.json()).code, "PREVIEW_BUDGET_REVOKE_RPC_INVALID_RESPONSE");
+
 assert.equal(calls.length, 2, "invalid and unauthenticated requests must never reach the Durable Object");
 console.log("PREVIEW BUDGET ADMIN HTTP GATE: PASS (Access identity, allowlist, trusted config, JSON/size/method guards, exact revoke schema, internal RPC only)");
 console.log("MOCK ROUTE TEST ONLY: no live Access application, Cloudflare namespace, secret, provider, or generation call.");
