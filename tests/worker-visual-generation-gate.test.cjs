@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const worker = fs.readFileSync('worker.js', 'utf8');
-assert.match(worker, /const checkCharacterReferenceRegistry = async \(operation\) =>/,
+assert.match(worker, /const checkCharacterReferenceRegistry = async \(operation(?:, referenceMetadata = body, trustedRegistry = null)?\) =>/,
   'Worker must load the canonical registry from a server-side binding');
 assert.match(worker, /const rejectUnapprovedVisualGeneration = async \(operation\) =>/,
   'Worker must keep a separate fail-closed visual-generation barrier');
