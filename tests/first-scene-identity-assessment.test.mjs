@@ -76,6 +76,16 @@ result = validateFirstSceneIdentityAssessment(input);
 assert.equal(result.code, "FACE_NOT_ASSESSABLE");
 
 input = fixture();
+input.characters.LEO.mismatchObservations = ["jawline differs"];
+result = validateFirstSceneIdentityAssessment(input);
+assert.equal(result.code, "IDENTITY_MISMATCH_OBSERVATIONS_PRESENT");
+
+input = fixture();
+input.characters.LEO.boundAnchorSha256 = 17;
+result = validateFirstSceneIdentityAssessment(input);
+assert.equal(result.code, "ANCHOR_BINDING_INVALID");
+
+input = fixture();
 delete input.characters.LEO;
 result = validateFirstSceneIdentityAssessment(input);
 assert.equal(result.code, "CHARACTER_ASSESSMENT_MISSING");
