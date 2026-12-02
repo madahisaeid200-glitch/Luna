@@ -59,9 +59,9 @@ jobs:
       - name: Test Producer creative preflight UI wiring (offline; no generation)
         run: node tests/creative-preflight-ui.test.cjs
       - name: Test isolated Durable Object atomic budget claim (mock transaction; no provider)
-        run: node tests/generation-budget-do.test.mjs
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/generation-budget-do.test.mjs
       - name: Test budget validator to Durable Object adapter (mock storage; no provider)
-        run: node tests/generation-budget-adapter.test.mjs
+        run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/generation-budget-adapter.test.mjs
       - name: Verify Worker blocks unapproved visual generation before provider calls
         run: node tests/worker-visual-generation-gate.test.cjs
       - name: Test Worker server-side character registry lookup (no provider calls)
