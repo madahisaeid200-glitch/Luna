@@ -1,3 +1,5 @@
+import { DurableObject } from "cloudflare:workers";
+
 const JSON_HEADERS = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 const SHA256 = /^[a-f0-9]{64}$/;
 const BOUND_FIELDS = [
@@ -72,10 +74,9 @@ function deny(code, status = 409) {
  * Budget records must be provisioned through a separate trusted administrative
  * path. This class intentionally exposes no public budget-creation endpoint.
  */
-export class GenerationBudgetDO {
+export class GenerationBudgetDO extends DurableObject {
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
+    super(ctx, env);
   }
 
   async fetch(request) {
