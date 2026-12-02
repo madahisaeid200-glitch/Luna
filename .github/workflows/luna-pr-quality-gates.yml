@@ -25,6 +25,8 @@ jobs:
         run: node --test tests/face-geometry-continuity-contract.test.mjs
       - name: Test unified episode QA report (offline fixtures; no media analysis or generation)
         run: node --test tests/episode-qa-report.test.mjs
+      - name: Test fail-closed server episode QA boundary (no provider or generation)
+        run: node --test tests/server-episode-qa-gate.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
