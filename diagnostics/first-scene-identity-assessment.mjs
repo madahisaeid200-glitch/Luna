@@ -63,10 +63,16 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
     if (item.faceVisible !== true || item.faceAssessable !== true) {
       return fail("FACE_NOT_ASSESSABLE", { characterId });
     }
-    if (!Number.isFinite(item.confidence) || item.confidence < minConfidence || item.confidence > 1) {
+    if (!Number.isFinite(item.confidence) || item.confidence < 0 || item.confidence > 1) {
+      return fail("IDENTITY_CONFIDENCE_INVALID", { characterId });
+    }
+    if (item.confidence < minConfidence) {
       return fail("IDENTITY_CONFIDENCE_BELOW_THRESHOLD", { characterId });
     }
-    if (!Number.isFinite(item.matchScore) || item.matchScore < minMatchScore || item.matchScore > 1) {
+    if (!Number.isFinite(item.matchScore) || item.matchScore < 0 || item.matchScore > 1) {
+      return fail("IDENTITY_MATCH_SCORE_INVALID", { characterId });
+    }
+    if (item.matchScore < minMatchScore) {
       return fail("IDENTITY_MATCH_SCORE_BELOW_THRESHOLD", { characterId });
     }
     if (!Array.isArray(item.mismatchObservations)) {
