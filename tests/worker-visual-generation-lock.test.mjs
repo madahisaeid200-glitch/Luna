@@ -16,6 +16,7 @@ const registry = {
     character_id: "LEO",
     candidate_id: "LEO-APPROVED-TEST",
     sha256: digest,
+    asset_key: `characters/LEO/LEO-APPROVED-TEST/${digest}.png`,
     status: "APPROVED",
     approval_record_id: "APPROVAL-TEST-001",
     source_lineage_id: "LINEAGE-TEST-001"
