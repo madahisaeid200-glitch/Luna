@@ -54,6 +54,31 @@ expectFailure(x => {
     approved_at: '2026-11-30T00:00:00Z'
   });
 }, 'REVOKED_APPROVAL_MISSING_REVOCATION_TIME');
+expectFailure(x => {
+  x.lineage.push({
+    lineage_id: 'L1', character_id: 'LUNA',
+    candidate_id: x.candidates[0].candidate_id, operation: 'source_linked_edit',
+    parent_sha256: 'a'.repeat(64)
+  });
+}, 'SOURCE_LINKED_LINEAGE_PARENT_REQUIRED');
+expectFailure(x => {
+  x.candidates.push({
+    character_id: 'LUNA', candidate_id: 'LUNA-CHILD', sha256: 'b'.repeat(64),
+    status: 'EXPERIMENTAL'
+  });
+  x.lineage.push({
+    lineage_id: 'L1', character_id: 'LUNA', candidate_id: 'LUNA-CHILD',
+    operation: 'source_linked_edit', parent_candidate_id: 'MISSING-PARENT',
+    parent_sha256: 'a'.repeat(64)
+  });
+}, 'SOURCE_LINKED_LINEAGE_PARENT_MISMATCH');
+expectFailure(x => {
+  x.lineage.push({
+    lineage_id: 'L1', character_id: 'LUNA',
+    candidate_id: x.candidates[0].candidate_id, operation: 'original_capture',
+    parent_candidate_id: 'SOME-PARENT', parent_sha256: 'a'.repeat(64)
+  });
+}, 'ORIGINAL_CAPTURE_MUST_NOT_HAVE_PARENT');
 
 console.log('LUNA/LEO reference registry schema: all assertions passed.');
 console.log('Both selected baselines remain EXPERIMENTAL; no approvals, no lineage, no generation authority.');
