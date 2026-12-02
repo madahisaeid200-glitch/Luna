@@ -136,7 +136,7 @@ test("rejects a same-length but different ordered sampled-frame manifest", () =>
     { ...frames[1], sha256: hash(77) }
   ];
   const report = buildEpisodeQaReport(bad);
-  assert.equal(report.code, "EPISODE_VIDEO_QA_EVIDENCE_INVALID");
+  assert.equal(report.code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
   assert.equal(report.generationAuthorized, false);
 });
 
