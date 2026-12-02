@@ -56,7 +56,7 @@ async function verifyApprovedCharacterReference(request, registry, dependencies 
     request.candidate_id + '/' + request.reference_sha256 + '.';
   if (typeof candidate.asset_locator !== 'string' ||
       !candidate.asset_locator.startsWith(expectedLocator) ||
-      !/\\.(png|jpe?g|webp)$/i.test(candidate.asset_locator)) {
+      !/\.(png|jpe?g|webp)$/i.test(candidate.asset_locator)) {
     return deny('PRIVATE_ASSET_LOCATOR_MISMATCH');
   }
 
