@@ -14,6 +14,7 @@ function fixture() {
     sceneSha256: scene,
     characters: {
       LUNA: {
+        assessmentId: "assessment-fixture-001",
         characterId: "LUNA", candidateId: "LUNA-APPROVED-001",
         anchorSha256: lunaAnchor, boundAnchorSha256: lunaAnchor,
         sceneSha256: scene, subjectId: "face-left",
@@ -21,6 +22,7 @@ function fixture() {
         confidence: 0.97, matchScore: 0.96, mismatchObservations: []
       },
       LEO: {
+        assessmentId: "assessment-fixture-001",
         characterId: "LEO", candidateId: "LEO-APPROVED-001",
         anchorSha256: leoAnchor, boundAnchorSha256: leoAnchor,
         sceneSha256: scene, subjectId: "face-right",
@@ -94,6 +96,26 @@ input = fixture();
 input.assessedAt = "not-a-date";
 result = validateFirstSceneIdentityAssessment(input);
 assert.equal(result.code, "ASSESSMENT_PROVENANCE_INCOMPLETE");
+
+input = fixture();
+result = validateFirstSceneIdentityAssessment(input, { minConfidence: 0.89 });
+assert.equal(result.code, "INVALID_ASSESSMENT_THRESHOLDS");
+
+input = fixture();
+input.characters.LEO.assessmentId = "different-assessment";
+result = validateFirstSceneIdentityAssessment(input);
+assert.equal(result.code, "ASSESSMENT_ID_MISMATCH");
+
+input = fixture();
+input.characters.LEO.confidence = 1.01;
+result = validateFirstSceneIdentityAssessment(input);
+assert.equal(result.code, "IDENTITY_CONFIDENCE_BELOW_THRESHOLD");
+
+input = fixture();
+input.characters.LEO.anchorSha256 = lunaAnchor;
+input.characters.LEO.boundAnchorSha256 = lunaAnchor;
+result = validateFirstSceneIdentityAssessment(input);
+assert.equal(result.code, "CHARACTER_ANCHORS_NOT_DISTINCT");
 
 input = fixture();
 result = validateFirstSceneIdentityAssessment(input, { minConfidence: 1.1 });
