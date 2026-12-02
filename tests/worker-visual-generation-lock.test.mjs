@@ -51,7 +51,7 @@ const env = {
   LUNA_CHARACTER_REFERENCE_REGISTRY: {
     get: async key => key === "registry:v1" ? JSON.stringify(registry) : null
   },
-  AI: {
+  LUNA_REFERENCE_ASSETS: {\n    get: async key => ({ size: 4, customMetadata: { sha256: digest }, arrayBuffer: async () => new Uint8Array([1,2,3,4]).buffer })\n  },\n  AI: {
     run: async () => {
       aiCalls++;
       throw new Error("Unexpected Workers AI invocation in visual-generation lock test");
