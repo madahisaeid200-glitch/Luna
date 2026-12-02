@@ -19,6 +19,8 @@ jobs:
         run: node tests/preview-registry-isolation.test.cjs
       - name: Verify isolated Preview Durable Object configuration
         run: node tests/preview-budget-do-config.test.cjs
+      - name: Bundle isolated budget-admin Worker with pinned Wrangler (dry-run; no upload)
+        run: npx --yes wrangler@4.135.0 deploy --dry-run --config wrangler.preview.toml --outdir /tmp/luna-preview-budget-dry-run
       - name: Import Preview Worker and Durable Object entrypoint
         run: node --experimental-loader ./tests/cloudflare-workers-module-loader.mjs tests/preview-budget-do-entry.test.mjs
       - name: Test Preview-only Access-gated budget admin routes (mock RPC; no Cloudflare calls)
