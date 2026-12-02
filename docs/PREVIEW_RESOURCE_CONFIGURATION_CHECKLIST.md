@@ -50,9 +50,9 @@ Before enabling this isolated admin surface, configure only Preview resources:
 | --- | --- | --- |
 | `LUNA_ACCESS_TOKEN` | Secret | Worker POST authentication; use a newly generated Preview-only value |
 | `PREVIEW_ADMIN_ALLOWED_EMAILS` | Variable | Comma-separated exact email allowlist for the Preview budget admin |
-| Cloudflare Access application | Dashboard policy | Protect the isolated Preview hostname and provide the platform-authenticated `ctx.access` identity |
+| Cloudflare Worker-level Access | Dashboard policy | Protect **all traffic** to the dedicated `luna-preview-budget-isolated` Worker, including its `workers.dev` URL and Preview deployments; provide the platform-authenticated `ctx.access` identity |
 
-Never copy the Production `LUNA_ACCESS_TOKEN`. Never place token values in Git, PR comments, workflow logs, or issue text. Do not enable admin routes until the Access application and exact email allowlist are verified.
+Never copy the Production `LUNA_ACCESS_TOKEN`. Never place token values in Git, PR comments, workflow logs, or issue text. Before any endpoint test, enable Worker-level Access on the dedicated isolated Worker with scope **All traffic** and an allow policy limited to the owner's verified email. Do not rely on a hostname-only rule that leaves another Worker URL reachable. Verify that unauthenticated requests do not reach the handler and that the authenticated invocation receives `ctx.access`. Do not enable admin routes until Access and the exact email allowlist are verified. See [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
 
 The admin handler also requires reviewed Preview-only configuration:
 
@@ -63,7 +63,7 @@ The admin handler also requires reviewed Preview-only configuration:
 
 Use only a reviewed Preview test registry and a zero/low-risk allowlisted test provider/model. These values do not authorize generation by themselves. The admin endpoint can only provision a one-shot budget after explicit Access identity validation, exact allowlist validation, registry/approval/lineage validation, policy validation, and atomic uniqueness checks.
 
-Cloudflare Previews automatically provision a separate Durable Object namespace for each Preview deployment. Confirm that the isolated Worker Preview has applied the declared SQLite migration. Never bind a Production namespace.
+The dedicated Worker config declares its own `GENERATION_BUDGETS` binding and SQLite migration. Confirm in the isolated Worker's deployment details that this class/namespace was created for this Worker and that migration `v1` was applied. Do not assume the main Worker Preview's namespace or deployment is the same resource. Never bind a Production namespace.
 
 ## 3. Private reference storage (separate gate)
 
