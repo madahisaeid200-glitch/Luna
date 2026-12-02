@@ -46,10 +46,12 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
       return fail("CHARACTER_ID_MISMATCH", { characterId });
     }
     if (!nonEmpty(item.candidateId) || !digest(item.anchorSha256) ||
-        item.anchorSha256.toLowerCase() !== item.boundAnchorSha256?.toLowerCase()) {
+        !digest(item.boundAnchorSha256) ||
+        item.anchorSha256.toLowerCase() !== item.boundAnchorSha256.toLowerCase()) {
       return fail("ANCHOR_BINDING_INVALID", { characterId });
     }
-    if (item.sceneSha256?.toLowerCase() !== input.sceneSha256.toLowerCase()) {
+    if (!digest(item.sceneSha256) ||
+        item.sceneSha256.toLowerCase() !== input.sceneSha256.toLowerCase()) {
       return fail("SCENE_BINDING_MISMATCH", { characterId });
     }
     if (!nonEmpty(item.subjectId)) return fail("SUBJECT_ID_MISSING", { characterId });
@@ -66,6 +68,9 @@ export function validateFirstSceneIdentityAssessment(input, options = {}) {
     }
     if (!Array.isArray(item.mismatchObservations)) {
       return fail("MISMATCH_OBSERVATIONS_MALFORMED", { characterId });
+    }
+    if (item.mismatchObservations.length !== 0) {
+      return fail("IDENTITY_MISMATCH_OBSERVATIONS_PRESENT", { characterId });
     }
   }
   if (subjectIds[0] === subjectIds[1]) {
