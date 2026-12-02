@@ -1,0 +1,51 @@
+# LUNA / LEO episode QA report contract
+
+## Purpose
+
+`buildEpisodeQaReport()` combines three already-produced evidence layers into
+one deterministic per-episode status:
+
+1. Scene-level visual QA evidence from the vision adapter.
+2. Video temporal QA evidence bound to a video digest and ordered sampled frames.
+3. Face-geometry continuity evidence for LUNA and LEO, bound to the same video
+   and ordered sampled-frame manifest.
+
+The aggregator does not decode media, inspect pixels, call a provider, perform
+face recognition, or authorize image/video generation.
+
+## Episode states
+
+- `PASS`: every expected scene and both video evidence layers passed their
+  evidence contracts and match the exact scene/frame manifests.
+- `REVIEW`: evidence is missing or incomplete. Human review is required.
+- `REJECT`: evidence is rejected, malformed, contradictory, or does not match
+  the episode's declared media provenance.
+
+A `PASS` is not a biometric identity result, human approval, publication
+approval, or generation authorization. The report always sets
+`identityVerified: false`, `humanReviewRequired: true`,
+`generationAuthorized: false`, and `generationStarted: false`.
+
+## Provenance binding
+
+Each scene result must match the declared scene ID, order, and SHA-256 digest.
+The video manifest must contain unique non-negative frame indexes, strictly
+increasing non-negative timestamps, and valid SHA-256 frame digests.
+
+Both temporal and face-geometry assessments must match:
+
+- the exact video SHA-256;
+- the sampled-frame count;
+- the SHA-256 digest of the canonical ordered frame manifest; and
+- the exact ordered frame manifest itself.
+
+The frame-manifest digest is computed from ordered
+`[index, timestampMs, lowercaseSha256]` tuples by
+`diagnostics/video-frame-manifest.mjs`.
+
+## Safety boundary
+
+These checks validate provider-reported evidence structure and provenance.
+They do not establish that the provider's visual judgments are correct. A
+human must inspect the media and approve it separately. The current pipeline
+has no live vision provider or production generation authorization path.
