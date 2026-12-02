@@ -9,7 +9,7 @@ const { default: worker } = await import(
 );
 
 const token = "preview-test-token";
-const referenceBytes = new TextEncoder().encode("LEO private reference fixture");
+const referenceBytes = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAX+XDSwAAAABJRU5ErkJggg==", "base64"));
 const digest = createHash("sha256").update(referenceBytes).digest("hex");
 const registry = {
   schema_version: 1,
