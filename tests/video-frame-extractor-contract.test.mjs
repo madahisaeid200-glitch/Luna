@@ -57,6 +57,8 @@ test("extractor emits the downstream validator's exact manifest shape", async ()
     assert.equal(validation.frameCount, 3);
     assert.deepEqual(result.extractionManifest.frames.map(frame => frame.requestedTimestampMs), [1000, 2000, 3000]);
     assert.deepEqual(result.extractionManifest.frames.map(frame => frame.timestampMs), [900, 1900, 2900]);
+    assert.deepEqual(result.extractionManifest.frames.map(frame => frame.index), [0, 1, 2]);
+    assert.deepEqual(result.extractionManifest.frames.map(frame => frame.sourceFrameOrdinal), [1, 2, 3]);
     assert.equal(result.extractionManifest.streamIndex, 0);
     assert.equal(result.extractionManifest.decoder.name, "ffmpeg");
     assert.equal(result.extractionManifestSha256.length, 64);
