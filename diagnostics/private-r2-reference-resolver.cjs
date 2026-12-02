@@ -1,11 +1,11 @@
 'use strict';
 
-const LOCATOR_PATTERN = /^characters\/(LUNA|LEO)\/([A-Z0-9][A-Z0-9._-]{2,95})\/([a-f0-9]{64})\.(png|jpe?g|webp)$/i;
-
+const LOCATOR_PATTERN = /^characters\\/(LUNA|LEO)\\/([A-Z0-9][A-Z0-9._-]{2,95})\\/([a-f0-9]{64})\\.png$/;
+ 
 /**
  * Build a resolver for a private Cloudflare R2 bucket binding.
  * The bucket must not have a public development URL or public custom domain.
- * Locators are constrained to a character/candidate/digest object key; no
+ * Locators are constrained to a character/candidate/digest PNG object key; no
  * arbitrary URL, traversal, or caller-controlled bucket selection is allowed.
  */
 function createPrivateR2ReferenceResolver(bucket) {
@@ -29,9 +29,9 @@ function createPrivateR2ReferenceResolver(bucket) {
     // Metadata is checked as an additional consistency signal; the caller
     // still hashes the actual bytes and compares them with the signed registry.
     const metadataDigest = object.customMetadata && object.customMetadata.sha256;
-    const locatorDigest = locator.match(LOCATOR_PATTERN)[3].toLowerCase();
+    const locatorDigest = locator.match(LOCATOR_PATTERN)[3];
     if (typeof metadataDigest !== 'string' ||
-        metadataDigest.toLowerCase() !== locatorDigest) {
+        metadataDigest !== locatorDigest) {
       throw new Error('Private R2 object digest metadata is missing or inconsistent.');
     }
     return new Uint8Array(bytes);
