@@ -303,7 +303,8 @@ export default {
         retryable: false,
         generationStarted: false,
         registryConfigured: reference.registryConfigured,
-        referenceVerified: reference.ok
+        referenceVerified: reference.ok,
+        assetVerified: reference.assetVerified === true
       }, 423);
     };
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
