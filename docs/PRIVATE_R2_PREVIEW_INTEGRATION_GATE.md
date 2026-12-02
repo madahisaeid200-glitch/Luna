@@ -1,11 +1,11 @@
 # LUNA private reference R2 — Preview integration gate
 
-Status: **NOT PROVISIONED / NOT CONNECTED**  
+Status: **CODE READY; PREVIEW R2 RESOURCE NOT PROVISIONED / NOT CONNECTED**  
 Scope: Preview only. This document is a setup and verification contract; it does not create a bucket, bind a resource, or authorize visual generation.
 
 ## Why the Worker must fail closed
 
-The current Worker checks registry metadata (candidate, approval, revocation, and lineage) and then returns HTTP 423 because the generation-budget authorization gate is not connected. It does not currently fetch the candidate's image bytes from R2 or recompute their SHA-256 digest. A metadata-only match is not proof that the stored image is the approved image.
+The Worker now checks registry metadata (candidate, approval, revocation, and lineage), reads the exact private R2 object, validates its size and SHA-256 custom metadata, and independently recomputes SHA-256 from the stored bytes. A successful reference-integrity check still returns HTTP 423 because the separate generation-budget authorization gate is intentionally not connected.
 
 Cloudflare exposes R2 to a Worker through an explicit bucket binding. The Worker can use `env.<binding>.get(key)` to retrieve an object and inspect its size and custom metadata. See the [R2 Workers API reference](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/) and [Workers bindings documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/).
 
@@ -19,12 +19,12 @@ Only after the dedicated bucket is confirmed should the Preview configuration de
 
 Each registry candidate must carry an exact private object locator:
 
-`characters/{LUNA|LEO}/{candidate_id}/{sha256}.{png|jpg|jpeg|webp}`
+`characters/{LUNA|LEO}/{candidate_id}/{sha256}.png`
 
 The Worker must reject the asset unless all of the following hold:
 
 1. The R2 binding exists and provides `get()`.
-2. The locator is derived from the exact registry character ID, candidate ID, and 64-character lowercase SHA-256 digest; no URL or caller-supplied arbitrary path is accepted.
+2. The locator is derived from the exact registry character ID, candidate ID, and 64-character lowercase SHA-256 digest, with the `.png` extension currently enforced by the Worker; no URL or caller-supplied arbitrary path is accepted.
 3. The object exists and has a non-zero size no greater than 20 MiB.
 4. `customMetadata.sha256` equals the registry digest.
 5. The Worker reads the object bytes and independently computes SHA-256 with Web Crypto; the computed digest equals the registry digest.
@@ -35,7 +35,7 @@ The Worker must reject the asset unless all of the following hold:
 
 - Use a disposable test object with a known digest and matching custom metadata.
 - Verify the exact object key and digest succeed.
-- Verify missing bucket binding, missing object, wrong metadata, tampered bytes, unsupported extension, path traversal, zero-byte object, and object larger than 20 MiB all fail closed.
+- Verify missing bucket binding, missing object, wrong metadata, tampered bytes (including same-size tampering), unsupported/non-PNG locator, path traversal, zero-byte object, and object larger than 20 MiB all fail closed. Expand the automated edge-case matrix before treating the full list as covered.
 - Verify image, source-linked edit, and image-to-video requests still return HTTP 423 and invoke no AI binding or external provider.
 - Verify Production configuration and resources are unchanged.
 - Keep the bucket private; do not add public read, public upload, list, or delete routes.
@@ -44,7 +44,7 @@ The Worker must reject the asset unless all of the following hold:
 
 - No dedicated Preview R2 bucket name or resource identifier has been verified.
 - No `LUNA_REFERENCE_ASSETS` binding exists in `wrangler.toml`.
-- The Worker has not yet been wired to retrieve and hash R2 bytes.
+- The Worker-side R2 retrieval and byte-hash verification code is present and covered by offline mocks; a real Preview R2 binding and object read have not been verified.
 - No R2 bucket was created, no Cloudflare account settings were changed, and no deployment was performed as part of this work.
 - Character approval remains pending; generation remains locked regardless of the outcome of this storage work.
 
