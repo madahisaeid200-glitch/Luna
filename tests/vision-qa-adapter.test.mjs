@@ -11,6 +11,7 @@ const policy = {
   externalTransferApproved: true,
   providerLicenseApproved: true,
   allowedProviderIds: ["approved-test-provider"],
+  allowedModelIds: ["mock-vision-model-v1"],
   maxImageBytes: 1024
 };
 const goodChecks = {
@@ -93,6 +94,25 @@ test("digest mismatch and oversize image fail before provider call", async () =>
     imageBytes: new Uint8Array(1025), expectedSha256: undefined
   }), opts)).code, "IMAGE_SIZE_LIMIT_EXCEEDED");
   assert.equal(calls, 0);
+});
+
+
+test("missing or unapproved provider model fails closed", async () => {
+  const missingAllowlist = await assessSceneVisualQuality(input(), options({
+    policy: { ...policy, allowedModelIds: [] }
+  }));
+  assert.equal(missingAllowlist.code, "VISION_MODEL_ALLOWLIST_INVALID");
+  assert.equal(missingAllowlist.providerCalled, false);
+
+  const unapprovedModel = await assessSceneVisualQuality(input(), options({
+    provider: provider(async () => ({
+      ...goodEvidence(),
+      model: "unapproved-vision-model-v9"
+    }))
+  }));
+  assert.equal(unapprovedModel.code, "VISION_PROVIDER_MODEL_NOT_ALLOWLISTED");
+  assert.equal(unapprovedModel.providerCalled, true);
+  assert.equal(unapprovedModel.generationAuthorized, false);
 });
 
 test("valid scene QA returns evidence but never verifies identity or authorizes generation", async () => {
