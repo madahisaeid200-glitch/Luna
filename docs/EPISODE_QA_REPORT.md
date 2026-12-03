@@ -88,3 +88,7 @@ signature against its declared MIME type for PNG, JPEG, and WebP. A mismatch
 is rejected as `IMAGE_SIGNATURE_MISMATCH`; the provider is not called. This
 prevents an untrusted MIME label from being treated as proof of the actual
 uploaded file format.
+
+
+WebP verification also checks that the RIFF container's declared byte length
+matches the actual payload length, in addition to the RIFF/WEBP identifiers.
