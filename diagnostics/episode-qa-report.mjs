@@ -193,6 +193,7 @@ export function buildEpisodeQaReport({
   // Reusing a scene token for a video layer is also a replay, not a new assessment.
   for (const [layer, assessment] of [["temporal", temporal], ["faceGeometry", geometry]]) {
     if (typeof assessment.assessmentId !== "string" || !assessment.assessmentId.trim() ||
+        typeof assessment.providerId !== "string" || !assessment.providerId.trim() ||
         typeof assessment.model !== "string" || !assessment.model.trim()) {
       return fail("EPISODE_VIDEO_QA_ASSESSMENT_ID_INVALID", "REJECT", {
         sceneResults, assessmentLayer: layer
@@ -261,6 +262,10 @@ export function buildEpisodeQaReport({
       sceneDefectReport,
       videoSha256,
       sampledFrameCount: sampledFrames.length,
+      temporalProviderId: temporal.providerId,
+      temporalModel: temporal.model,
+      faceGeometryProviderId: geometry.providerId,
+      faceGeometryModel: geometry.model,
       temporalStatus: "PASS",
       faceGeometryStatus: "PASS",
       identityVerified: false,
@@ -281,6 +286,10 @@ export function buildEpisodeQaReport({
     sceneDefectReport,
     videoSha256,
     sampledFrameCount: sampledFrames.length,
+    temporalProviderId: temporal.providerId,
+    temporalModel: temporal.model,
+    faceGeometryProviderId: geometry.providerId,
+    faceGeometryModel: geometry.model,
     temporalStatus: "PASS",
     faceGeometryStatus: "PASS",
     identityVerified: false,
