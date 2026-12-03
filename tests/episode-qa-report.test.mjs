@@ -51,6 +51,11 @@ test("aggregates all scene, temporal and face-geometry evidence without unlockin
   assert.equal(report.accepted, true);
   assert.equal(report.status, "PASS");
   assert.deepEqual(report.sceneResults.map(row => row.status), ["PASS", "PASS"]);
+  assert.deepEqual(report.sceneResults.map(row => row.providerId),
+    ["approved-test-provider", "approved-test-provider"]);
+  assert.deepEqual(report.sceneResults.map(row => row.model),
+    ["mock-vision-model-v1", "mock-vision-model-v1"]);
+  assert.ok(report.sceneResults.every(row => row.assessmentId.startsWith("qa-fixture-")));
   assert.equal(report.temporalStatus, "PASS");
   assert.equal(report.faceGeometryStatus, "PASS");
   assert.equal(report.identityVerified, false);
