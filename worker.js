@@ -1,9 +1,46 @@
 import { buildServerEpisodeQaGate } from "./diagnostics/server-episode-qa-gate.mjs";
 import { readJsonBodyBounded } from "./diagnostics/read-json-body.mjs";
+import {
+  getVerifiedImageAsset,
+  putVerifiedImageAsset
+} from "./diagnostics/server-asset-store.mjs";
 
 const ALLOWED_ORIGIN = "https://madahisaeid200-glitch.github.io";
 const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+const MAX_ASSET_BYTES = 8 * 1024 * 1024;
+const MAX_ASSET_BASE64_CHARS = 11_184_812;
+
+function decodeImageDataUrl(value) {
+  const match = typeof value === "string"
+    ? value.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/)
+    : null;
+  if (!match) return { ok: false, code: "ASSET_IMAGE_DATA_URL_INVALID" };
+  const [, mimeType, encoded] = match;
+  if (encoded.length > MAX_ASSET_BASE64_CHARS || encoded.length % 4 !== 0 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+    return { ok: false, code: "ASSET_IMAGE_BASE64_INVALID" };
+  }
+  let binary;
+  try { binary = atob(encoded); } catch {
+    return { ok: false, code: "ASSET_IMAGE_BASE64_INVALID" };
+  }
+  if (!binary.length || binary.length > MAX_ASSET_BYTES) {
+    return { ok: false, code: "ASSET_IMAGE_SIZE_INVALID" };
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return { ok: true, mimeType, bytes };
+}
+
+function encodeBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
 
 export default {
   async fetch(request, env) {
@@ -201,6 +238,58 @@ export default {
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
     if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId }));
+
+    // Private R2 asset routes. They remain unavailable until LUNA_ASSETS is bound.
+    // Asset IDs, timestamps, hashes and storage keys are generated/derived server-side.
+    if (mode === "asset_put") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      const decoded = decodeImageDataUrl(body.image);
+      if (!decoded.ok) {
+        const status = decoded.code === "ASSET_IMAGE_SIZE_INVALID" ? 413 : 400;
+        return json({ ok: false, code: decoded.code, error: "A valid PNG, JPEG or WebP image under 8 MiB is required." }, status);
+      }
+      try {
+        const manifest = await putVerifiedImageAsset({
+          bucket: env.LUNA_ASSETS,
+          assetId: crypto.randomUUID().replace(/-/g, ""),
+          episodeId: body.episodeId,
+          mimeType: decoded.mimeType,
+          bytes: decoded.bytes,
+          createdAt: new Date().toISOString()
+        });
+        return json({ ok: true, manifest });
+      } catch (error) {
+        const code = String(error?.message || error);
+        const status = code === "ASSET_BYTES_ALREADY_EXISTS" || code === "ASSET_MANIFEST_ALREADY_EXISTS" ? 409 :
+          code.startsWith("ASSET_MANIFEST_") ? 400 : 502;
+        return json({
+          ok: false,
+          code: status === 502 ? "ASSET_STORE_WRITE_FAILED" : code,
+          error: status === 502 ? "The private asset could not be stored safely." : "The asset request was rejected."
+        }, status);
+      }
+    }
+    if (mode === "asset_get") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      const result = await getVerifiedImageAsset({
+        bucket: env.LUNA_ASSETS,
+        storageKey: body.storageKey
+      });
+      if (!result.valid) {
+        const status = result.code === "ASSET_MANIFEST_NOT_FOUND" || result.code === "ASSET_BYTES_NOT_FOUND" ? 404 :
+          result.code === "ASSET_STORAGE_KEY_INVALID" ? 400 : 409;
+        return json({ ok: false, code: result.code, error: "The requested asset is unavailable or failed integrity verification." }, status);
+      }
+      return json({
+        ok: true,
+        manifest: result.manifest,
+        dataUrl: "data:" + result.contentType + ";base64," + encodeBase64(result.bytes)
+      });
+    }
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
       return json({ ok: true, receivedImageChars: body.image.length, mimeType: body.image.slice(5, body.image.indexOf(";")), message: "The full compressed image reached the Worker and was parsed successfully." });
