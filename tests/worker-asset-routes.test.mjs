@@ -247,3 +247,50 @@ test("persisted character anchor records are rejected after tampering", async ()
   assert.equal(restored.status, 409);
   assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
 });
+
+
+test("LEO anchor remains character-scoped and does not unlock video generation", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-04", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(upload.status, 200);
+  const manifest = (await upload.json()).manifest;
+
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LEO",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: ownerReviewChecks
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(approved.status, 200);
+  const approval = (await approved.json()).approval;
+
+  const wrongCharacterLookup = await worker.fetch(post({
+    mode: "character_anchor_get",
+    character: "LUNA",
+    approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(wrongCharacterLookup.status, 404);
+
+  const leoLookup = await worker.fetch(post({
+    mode: "character_anchor_get",
+    character: "LEO",
+    approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(leoLookup.status, 200);
+  assert.equal((await leoLookup.json()).approval.character, "LEO");
+
+  const video = await worker.fetch(post({
+    mode: "video",
+    episodeId: "episode-anchor-04",
+    image: pngDataUrl,
+    prompt: "A harmless test scene"
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(video.status, 409);
+  const gate = await video.json();
+  assert.equal(gate.generationAuthorized, false);
+  assert.equal(gate.generationStarted, false);
+  assert.equal(gate.status, "REVIEW");
+});
