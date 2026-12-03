@@ -35,7 +35,7 @@ test("rejects tampered bytes and content-type spoofing", async () => {
   });
   const tampered = png.slice();
   tampered[9] = 0xff;
-  assert.equal((await verifyServerAssetBytes(manifest, tampered)).code, "ASSET_CONTENT_DIGEST_MISMATCH");
+  assert.equal((await verifyServerAssetBytes(manifest, tampered)).code, "ASSET_CONTENT_SIGNATURE_MISMATCH");
   await assert.rejects(() => buildServerAssetManifest({
     assetId: "asset-scene-03-v1", episodeId: "episode-03",
     kind: "image", mimeType: "image/jpeg", bytes: png
@@ -57,6 +57,31 @@ test("rejects client-controlled identifiers, unsupported media and unverified vi
   }), /ASSET_MANIFEST_VIDEO_DECODER_REQUIRED/);
 });
 
+test("rejects invalid timestamps and tampered manifest metadata on readback", async () => {
+  await assert.rejects(() => buildServerAssetManifest({
+    assetId: "asset-bad-time", episodeId: "episode-05",
+    kind: "image", mimeType: "image/png", bytes: png, createdAt: "yesterday"
+  }), /ASSET_MANIFEST_TIMESTAMP_INVALID/);
+
+  const manifest = await buildServerAssetManifest({
+    assetId: "asset-scene-05", episodeId: "episode-05",
+    kind: "image", mimeType: "image/png", bytes: png,
+    createdAt: "2026-12-03T10:00:00.000Z"
+  });
+  const mutations = [
+    { ...manifest, storageKey: "episodes/other/assets/forged/" + manifest.sha256 },
+    { ...manifest, episodeId: "../other" },
+    { ...manifest, kind: "video" },
+    { ...manifest, clientDigestTrusted: true },
+    { ...manifest, createdAt: "not-a-date" },
+    { ...manifest, byteLength: -1 }
+  ];
+  for (const altered of mutations) {
+    assert.equal((await verifyServerAssetBytes(altered, png)).code, "ASSET_MANIFEST_INVALID");
+  }
+});
+
 console.log("PASS: asset manifest hashes are computed from exact server-side bytes.");
 console.log("PASS: stored-byte verification detects tampering and MIME spoofing.");
+console.log("PASS: metadata, storage-key derivation and timestamps are revalidated on readback.");
 console.log("PASS: video assets remain blocked until a trusted decoder/provenance path exists.");
