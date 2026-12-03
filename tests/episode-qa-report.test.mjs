@@ -45,6 +45,26 @@ const input = () => ({
   video: {
     videoSha256: hash(9), sampledFrames: frames.map(frame => ({ ...frame })),
     temporalAssessment: { ...temporal }, geometryAssessment: { ...geometry }
+  },
+  characterAppearance: {
+    accepted: true,
+    code: "CHARACTER_APPEARANCE_CONTINUITY_EVIDENCE_ACCEPTED",
+    episodeId: "episode-001",
+    providerId: "approved-test-provider",
+    model: "mock-appearance-model-v1",
+    assessmentId: "appearance-fixture-001",
+    minSimilarity: 0.9,
+    sceneCount: 2,
+    scores: [
+      { sceneId: "scene-01", character: "LUNA", similarityScore: 0.96 },
+      { sceneId: "scene-01", character: "LEO", similarityScore: 0.95 },
+      { sceneId: "scene-02", character: "LUNA", similarityScore: 0.94 },
+      { sceneId: "scene-02", character: "LEO", similarityScore: 0.97 }
+    ],
+    identityVerified: false,
+    humanReviewRequired: true,
+    generationAuthorized: false,
+    generationStarted: false
   }
 });
 
@@ -60,6 +80,10 @@ test("aggregates all scene, temporal and face-geometry evidence without unlockin
   assert.ok(report.sceneResults.every(row => row.assessmentId.startsWith("qa-fixture-")));
   assert.equal(report.temporalStatus, "PASS");
   assert.equal(report.faceGeometryStatus, "PASS");
+  assert.equal(report.characterAppearanceStatus, "PASS");
+  assert.deepEqual(report.characterAppearanceResults.map(row => row.sceneId), ["scene-01", "scene-02"]);
+  assert.deepEqual(report.characterAppearanceResults.map(row => [row.LUNA.similarityScore, row.LEO.similarityScore]),
+    [[0.96, 0.95], [0.94, 0.97]]);
   assert.equal(report.identityVerified, false);
   assert.equal(report.humanReviewRequired, true);
   assert.equal(report.generationAuthorized, false);
@@ -222,4 +246,33 @@ test("rejects assessment ID replay between a scene and either video QA layer", (
   assert.equal(geometryReport.code, "EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED");
   assert.equal(geometryReport.generationAuthorized, false);
   assert.equal(geometryReport.generationStarted, false);
+});
+
+
+test("missing character appearance evidence requires REVIEW and never passes the episode", () => {
+  const missing = input();
+  delete missing.characterAppearance;
+  const report = buildEpisodeQaReport(missing);
+  assert.equal(report.status, "REVIEW");
+  assert.equal(report.code, "EPISODE_CHARACTER_APPEARANCE_EVIDENCE_MISSING");
+  assert.equal(report.generationAuthorized, false);
+});
+
+test("rejects low, reordered, cross-character and replayed appearance evidence", () => {
+  const low = input();
+  low.characterAppearance.scores[2].similarityScore = 0.89;
+  assert.equal(buildEpisodeQaReport(low).code, "EPISODE_CHARACTER_APPEARANCE_SCENE_EVIDENCE_INVALID");
+
+  const reordered = input();
+  [reordered.characterAppearance.scores[0], reordered.characterAppearance.scores[2]] =
+    [reordered.characterAppearance.scores[2], reordered.characterAppearance.scores[0]];
+  assert.equal(buildEpisodeQaReport(reordered).code, "EPISODE_CHARACTER_APPEARANCE_SCENE_EVIDENCE_INVALID");
+
+  const swapped = input();
+  swapped.characterAppearance.scores[0].character = "LEO";
+  assert.equal(buildEpisodeQaReport(swapped).code, "EPISODE_CHARACTER_APPEARANCE_SCENE_EVIDENCE_INVALID");
+
+  const replayed = input();
+  replayed.characterAppearance.assessmentId = replayed.scenes[0].assessment.assessmentId;
+  assert.equal(buildEpisodeQaReport(replayed).code, "EPISODE_CHARACTER_APPEARANCE_ASSESSMENT_REPLAYED");
 });
