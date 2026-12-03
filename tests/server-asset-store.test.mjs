@@ -21,9 +21,14 @@ function memoryBucket({ failManifestWrite = false } = {}) {
       if (failManifestWrite && key.endsWith(".manifest.json")) {
         throw new Error("simulated manifest write failure");
       }
+      const storedValue = typeof value === "string" ? value : new Uint8Array(value);
+      const storedBytes = typeof storedValue === "string"
+        ? new TextEncoder().encode(storedValue)
+        : storedValue;
       objects.set(key, {
-        value: typeof value === "string" ? value : new Uint8Array(value),
+        value: storedValue,
         options,
+        size: storedBytes.byteLength,
         async text() {
           return typeof this.value === "string"
             ? this.value
@@ -73,6 +78,39 @@ test("rejects malformed keys, missing objects and corrupted stored bytes", async
   assert.equal((await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey })).code, "ASSET_CONTENT_DIGEST_MISMATCH");
   await bucket.delete(manifest.storageKey);
   assert.equal((await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey })).code, "ASSET_BYTES_NOT_FOUND");
+});
+
+test("rejects oversized or mismatched R2 objects before reading their bytes", async () => {
+  const bucket = memoryBucket();
+  const manifest = await putVerifiedImageAsset({
+    bucket, assetId: "asset-store-size-01", episodeId: "episode-store-size-01",
+    mimeType: "image/png", bytes: png
+  });
+
+  const sidecar = bucket.objects.get(manifest.storageKey + ".manifest.json");
+  const oversizedManifest = {
+    ...manifest,
+    byteLength: 8 * 1024 * 1024 + 1
+  };
+  sidecar.value = JSON.stringify(oversizedManifest);
+  sidecar.size = new TextEncoder().encode(sidecar.value).byteLength;
+  const assetObject = bucket.objects.get(manifest.storageKey);
+  let byteReadAttempted = false;
+  assetObject.arrayBuffer = async () => {
+    byteReadAttempted = true;
+    throw new Error("oversized object must not be loaded");
+  };
+
+  const oversized = await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey });
+  assert.equal(oversized.code, "ASSET_MANIFEST_SIZE_INVALID");
+  assert.equal(byteReadAttempted, false);
+
+  sidecar.value = JSON.stringify(manifest);
+  sidecar.size = new TextEncoder().encode(sidecar.value).byteLength;
+  assetObject.size = manifest.byteLength + 1;
+  const mismatched = await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey });
+  assert.equal(mismatched.code, "ASSET_BYTES_SIZE_MISMATCH");
+  assert.equal(byteReadAttempted, false);
 });
 
 test("rejects an existing content-addressed key without overwriting it", async () => {
