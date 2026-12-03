@@ -120,3 +120,14 @@ test("rejects scene or finding evidence outside exact provider/model/digest prov
   });
   assert.equal(wrongAssessment.code, "SCENE_DEFECT_FINDING_PROVENANCE_MISMATCH");
 });
+
+
+test("rejects reused assessment identifiers across different scenes", () => {
+  const duplicateEvidence = [
+    sceneEvidence[0],
+    { ...sceneEvidence[1], assessmentId: sceneEvidence[0].assessmentId }
+  ];
+  const report = prioritizeSceneDefects({ ...base, sceneEvidence: duplicateEvidence });
+  assert.equal(report.code, "SCENE_DEFECT_ASSESSMENT_REPLAYED");
+  assert.equal(report.regenerationAuthorized, false);
+});
