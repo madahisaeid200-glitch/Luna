@@ -26,7 +26,8 @@ const input = () => ({
 
 test("creates a frozen, digest-bound owner approval record for a verified character anchor", () => {
   const result = buildCharacterAnchorApproval(input());
-  assert.equal(result.accepted, undefined);
+  assert.equal(result.accepted, true);
+  assert.equal(result.status, "APPROVED");
   assert.equal(result.character, "LUNA");
   assert.equal(result.sha256, manifest.sha256);
   assert.equal(result.storageKey, manifest.storageKey);
@@ -50,7 +51,8 @@ test("rejects unverified, altered or non-image assets", () => {
     { valid: false, manifest },
     { valid: true, manifest: { ...manifest, sha256: "bad" } },
     { valid: true, manifest: { ...manifest, storageKey: "episodes/forged" } },
-    { valid: true, manifest: { ...manifest, kind: "video" } }
+    { valid: true, manifest: { ...manifest, kind: "video" } },
+    { valid: true, manifest: { ...manifest, mimeType: "image/svg+xml" } }
   ]) {
     assert.equal(buildCharacterAnchorApproval({ ...input(), asset }).code,
       "CHARACTER_ANCHOR_ASSET_NOT_VERIFIED");
