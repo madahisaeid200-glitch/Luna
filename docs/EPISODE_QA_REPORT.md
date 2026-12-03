@@ -135,3 +135,23 @@ must match those allowlists. Missing approval or an unapproved provider/model
 fails closed. These controls are required even though this validator itself
 does not make a network request; they document the approvals required for the
 upstream provider assessment that produced the evidence.
+
+
+## Per-scene LUNA / LEO appearance results in the episode report
+
+The unified `buildEpisodeQaReport()` now requires a successful
+`characterAppearance` evidence result before the episode can report
+`PASS`. Missing appearance evidence returns `REVIEW`. The report checks
+that the appearance assessment belongs to the same episode, carries a unique
+assessment ID, and contains exactly two ordered score rows per expected scene:
+LUNA first, then LEO. Each score must meet the assessment's configured
+minimum-similarity threshold. Reordered scenes, swapped character labels,
+low scores, malformed evidence, and reused assessment IDs are rejected.
+
+The report emits `characterAppearanceResults` with a separate LUNA and LEO
+similarity score for every scene, plus `characterAppearanceStatus`. This is
+traceable provider-reported evidence, not a pixel-level measurement performed
+by the report aggregator. The validator that creates this evidence must run
+inside a trusted server boundary; browser-supplied scores are not trusted.
+The authenticated Worker gate remains fail-closed until that server-side
+provider and asset path are configured.
