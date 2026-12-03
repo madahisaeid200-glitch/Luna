@@ -83,7 +83,15 @@ export function buildEpisodeQaReport({
         !Array.isArray(a.checks.visibleDefects) || a.checks.visibleDefects.length !== 0) {
       return fail("EPISODE_SCENE_DEFECTS_PRESENT", "REJECT", { scenePosition: i });
     }
-    sceneResults.push({ sceneId: expectedId, sceneSha256: row.sceneSha256, status: "PASS", code: "SCENE_QA_EVIDENCE_ACCEPTED" });
+    sceneResults.push({
+      sceneId: expectedId,
+      sceneSha256: row.sceneSha256,
+      providerId: a.providerId,
+      model: a.model,
+      assessmentId: a.assessmentId,
+      status: "PASS",
+      code: "SCENE_QA_EVIDENCE_ACCEPTED"
+    });
   }
 
   if (sceneResults.some(row => row.status === "REJECT")) {
