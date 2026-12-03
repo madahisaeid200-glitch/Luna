@@ -92,3 +92,14 @@ uploaded file format.
 
 WebP verification also checks that the RIFF container's declared byte length
 matches the actual payload length, in addition to the RIFF/WEBP identifiers.
+
+
+## Video assessment provenance and replay protection
+
+Both accepted video evidence layers must carry non-empty assessment IDs and
+model identifiers. The temporal and face-geometry assessment IDs must be
+different within one episode report. Missing identifiers are rejected as
+`EPISODE_VIDEO_QA_ASSESSMENT_ID_INVALID`; reusing an ID across the two layers
+is rejected as `EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED`. This is evidence
+traceability only; it does not prove that the named model actually inspected
+the media or that its assessment is correct.
