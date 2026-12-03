@@ -7,6 +7,8 @@ const hash = n => String(n).padStart(64, "0");
 const frames = [{ index: 0, timestampMs: 0, sha256: hash(1) }, { index: 1, timestampMs: 500, sha256: hash(2) }];
 const sceneAssessment = digest => ({
   accepted: true, code: "SCENE_VISUAL_QA_ACCEPTED", providerCalled: true,
+  providerId: "approved-test-provider", model: "mock-vision-model-v1",
+  assessmentId: "qa-fixture-" + digest.slice(0, 8),
   generationAuthorized: false, generationStarted: false, identityVerified: false,
   sceneSha256: digest,
   checks: {
@@ -55,6 +57,17 @@ test("aggregates all scene, temporal and face-geometry evidence without unlockin
   assert.equal(report.humanReviewRequired, true);
   assert.equal(report.generationAuthorized, false);
   assert.equal(report.generationStarted, false);
+});
+
+
+test("requires provider, model and assessment identifiers for every accepted scene", () => {
+  for (const field of ["providerId", "model", "assessmentId"]) {
+    const bad = input();
+    delete bad.scenes[0].assessment[field];
+    const report = buildEpisodeQaReport(bad);
+    assert.equal(report.code, "EPISODE_SCENE_EVIDENCE_INVALID");
+    assert.equal(report.generationAuthorized, false);
+  }
 });
 
 test("requires a complete ordered scene manifest", () => {
