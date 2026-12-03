@@ -155,9 +155,11 @@ is treated as untrusted and tampering or an asset digest mismatch is rejected.
 
 This is an owner-declared visual review checklist, not proof that the image actually
 matches the intended person or character. The routes do not perform face recognition,
-biometric identity verification, pixel analysis, or AI generation. Approval keeps
-`generationAuthorized=false` and `generationStarted=false`; video generation remains
-locked behind the separate trusted episode-QA gate.
+biometric identity verification, pixel analysis, or AI generation. Both route responses
+explicitly preserve `identityVerified=false`, `biometricRecognitionPerformed=false`, and
+`humanReviewRequired=true`. Approval keeps `generationAuthorized=false` and
+`generationStarted=false`; video generation remains locked behind the separate trusted
+episode-QA gate.
 
 The Worker routes are covered by in-memory R2 integration tests, including owner
 authentication before storage access, missing storage, incomplete checklist,
