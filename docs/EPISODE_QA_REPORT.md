@@ -125,3 +125,13 @@ pixels, identify a real person, verify biometric identity, or authorize
 generation. It only validates evidence reported by a future trusted provider.
 It is currently an offline-tested building block and is not wired into the
 Worker's production episode gate.
+
+
+Before accepting appearance evidence, the validator also requires the same
+explicit opt-in controls as the scene QA adapter: QA enabled, user consent,
+external-transfer approval, provider-license approval, and non-empty
+provider/model allowlists. The evidence's provider and exact model identifiers
+must match those allowlists. Missing approval or an unapproved provider/model
+fails closed. These controls are required even though this validator itself
+does not make a network request; they document the approvals required for the
+upstream provider assessment that produced the evidence.
