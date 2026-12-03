@@ -4,6 +4,10 @@ import {
   getVerifiedImageAsset,
   putVerifiedImageAsset
 } from "./diagnostics/server-asset-store.mjs";
+import {
+  buildCharacterAnchorApproval,
+  verifyCharacterAnchorApproval
+} from "./diagnostics/character-anchor-approval.mjs";
 
 const ALLOWED_ORIGIN = "https://madahisaeid200-glitch.github.io";
 const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
@@ -296,6 +300,111 @@ export default {
           code: "ASSET_STORE_READ_FAILED",
           error: "The private asset could not be retrieved safely."
         }, 502);
+      }
+    }
+    // Owner-reviewed character anchors are persisted as immutable R2 records.
+    // Approval is bound to a freshly verified asset; it never authorizes generation.
+    if (mode === "character_anchor_approve") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      if (!["LUNA", "LEO"].includes(body.character) || body.decision !== "APPROVE" ||
+          typeof body.storageKey !== "string" ||
+          !/^episodes\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\/[a-f0-9]{64}$/.test(body.storageKey)) {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_REQUEST_INVALID", error: "A character, verified asset key and explicit APPROVE decision are required." }, 400);
+      }
+      try {
+        const asset = await getVerifiedImageAsset({ bucket: env.LUNA_ASSETS, storageKey: body.storageKey });
+        if (!asset.valid) {
+          const status = asset.code === "ASSET_MANIFEST_NOT_FOUND" || asset.code === "ASSET_BYTES_NOT_FOUND" ? 404 : 409;
+          return json({ ok: false, code: asset.code, error: "The reference image is unavailable or failed integrity verification." }, status);
+        }
+        const approval = buildCharacterAnchorApproval({
+          asset: { valid: true, manifest: asset.manifest },
+          character: body.character,
+          decision: body.decision,
+          approvalId: crypto.randomUUID().replace(/-/g, ""),
+          approvedAt: new Date().toISOString(),
+          checks: body.checks
+        });
+        if (!approval.accepted) {
+          return json({ ok: false, code: approval.code, error: "The owner review checklist is incomplete or invalid." }, 400);
+        }
+        const approvalKey = "character-anchors/" + approval.character + "/" + approval.approvalId + ".approval.json";
+        const stored = await env.LUNA_ASSETS.put(approvalKey, JSON.stringify(approval), {
+          onlyIf: { etagDoesNotMatch: "*" },
+          httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" }
+        });
+        if (!stored) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_CONFLICT", error: "The approval record already exists and was not overwritten." }, 409);
+        }
+        return json({
+          ok: true,
+          approval: {
+            approvalId: approval.approvalId,
+            character: approval.character,
+            assetId: approval.assetId,
+            episodeId: approval.episodeId,
+            sha256: approval.sha256,
+            approvedAt: approval.approvedAt,
+            status: approval.status,
+            generationAuthorized: false,
+            generationStarted: false
+          }
+        });
+      } catch {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_STORE_FAILED", error: "The approval could not be stored safely." }, 502);
+      }
+    }
+    if (mode === "character_anchor_get") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      if (!["LUNA", "LEO"].includes(body.character) ||
+          typeof body.approvalId !== "string" ||
+          !/^[a-f0-9]{32}$/.test(body.approvalId)) {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_LOOKUP_INVALID", error: "A valid character and approval ID are required." }, 400);
+      }
+      try {
+        const approvalKey = "character-anchors/" + body.character + "/" + body.approvalId + ".approval.json";
+        const object = await env.LUNA_ASSETS.get(approvalKey);
+        if (!object) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_NOT_FOUND", error: "The approval record was not found." }, 404);
+        }
+        if (!Number.isSafeInteger(object.size) || object.size < 1 || object.size > 16 * 1024) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_SIZE_INVALID", error: "The approval record failed size validation." }, 409);
+        }
+        const raw = await object.text();
+        if (new TextEncoder().encode(raw).byteLength !== object.size) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_SIZE_MISMATCH", error: "The approval record failed integrity validation." }, 409);
+        }
+        let approval;
+        try { approval = JSON.parse(raw); } catch {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_JSON_INVALID", error: "The approval record is malformed." }, 409);
+        }
+        if (approval?.character !== body.character || approval?.approvalId !== body.approvalId) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID", error: "The approval record failed validation." }, 409);
+        }
+        const asset = await getVerifiedImageAsset({ bucket: env.LUNA_ASSETS, storageKey: approval.storageKey });
+        const verified = verifyCharacterAnchorApproval(approval, asset);
+        if (!verified.valid) {
+          return json({ ok: false, code: verified.code, error: "The approval is not bound to a currently verified reference image." }, 409);
+        }
+        return json({
+          ok: true,
+          approval: {
+            approvalId: verified.approvalId,
+            character: verified.character,
+            assetId: verified.assetId,
+            sha256: verified.sha256,
+            storageKey: verified.storageKey,
+            status: "APPROVED",
+            generationAuthorized: false,
+            generationStarted: false
+          }
+        });
+      } catch {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_READ_FAILED", error: "The approval could not be verified safely." }, 502);
       }
     }
     if (mode === "image_ping") {
