@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildCharacterAnchorApproval,
+  verifyCharacterAnchorApproval,
   CHARACTER_ANCHOR_REVIEW_CHECKS
 } from "../diagnostics/character-anchor-approval.mjs";
 
@@ -75,4 +76,34 @@ test("rejects malformed approval IDs and non-canonical timestamps", () => {
     "CHARACTER_ANCHOR_APPROVAL_METADATA_INVALID");
   assert.equal(buildCharacterAnchorApproval({ ...input(), approvedAt: "yesterday" }).code,
     "CHARACTER_ANCHOR_APPROVAL_METADATA_INVALID");
+});
+
+
+test("revalidates persisted anchor approval against the exact verified asset", () => {
+  const approval = buildCharacterAnchorApproval(input());
+  const verified = verifyCharacterAnchorApproval(approval, input().asset);
+  assert.equal(verified.valid, true);
+  assert.equal(verified.character, "LUNA");
+
+  const changedAsset = {
+    valid: true,
+    manifest: { ...manifest, sha256: "b".repeat(64),
+      storageKey: "episodes/episode-001/assets/asset-001/" + "b".repeat(64) }
+  };
+  assert.equal(verifyCharacterAnchorApproval(approval, changedAsset).code,
+    "CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
+});
+
+test("rejects altered approval records and unsafe authorization flags", () => {
+  const approval = buildCharacterAnchorApproval(input());
+  for (const patch of [
+    { generationAuthorized: true },
+    { identityVerified: true },
+    { decision: "REJECT" },
+    { reviewerRole: "CLIENT" },
+    { checks: { ...checks, faceAppearanceReviewed: false } }
+  ]) {
+    assert.equal(verifyCharacterAnchorApproval({ ...approval, ...patch }, input().asset).code,
+      "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
+  }
 });
