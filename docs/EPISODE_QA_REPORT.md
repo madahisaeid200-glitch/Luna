@@ -70,3 +70,12 @@ the visual/video validators inside the Worker or a trusted server service,
 and then pass only those internally produced results to the aggregator.
 Until that exists, the Worker gate always returns `REVIEW`; no PASS is
 possible through this endpoint.
+
+
+## Assessment replay protection
+
+Every accepted scene must carry a non-empty provider assessment identifier,
+and that identifier must be unique within the episode report. Reusing one
+assessment ID for multiple scenes is rejected as
+`EPISODE_SCENE_ASSESSMENT_REPLAYED`; this prevents a single provider result
+from being counted as independent evidence for multiple scene assets.
