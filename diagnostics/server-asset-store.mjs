@@ -39,12 +39,14 @@ export async function putVerifiedImageAsset({
       assetId,
       episodeId,
       sha256: manifest.sha256
-    }
+    },
+    onlyIf: { etagDoesNotMatch: "*" }
   });
 
   try {
     await bucket.put(manifestKey(manifest.storageKey), JSON.stringify(manifest), {
-      httpMetadata: { contentType: "application/json" }
+      httpMetadata: { contentType: "application/json" },
+      onlyIf: { etagDoesNotMatch: "*" }
     });
   } catch (error) {
     await bucket.delete(manifest.storageKey);
