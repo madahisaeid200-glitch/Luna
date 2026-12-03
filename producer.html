@@ -1408,6 +1408,14 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   function remember(key,value){ try { localStorage.setItem(key,value); return true; } catch (_) { return false; } }
   function recall(key){ try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } }
   function resetChecks(){ section.querySelectorAll('[data-anchor-check]').forEach(x=>x.checked=false); $('anchorApprove').disabled=true; }
+  function clearCandidate(){
+    state.manifest=null; state.dataUrl=''; state.episodeId='';
+    $('anchorPreview').removeAttribute('src');
+    $('anchorPreviewWrap').style.display='none';
+    $('anchorChecklist').style.display='none';
+    $('anchorManifestInfo').textContent='';
+    resetChecks();
+  }
   function allChecked(){ return checks.every(key=>section.querySelector('[data-anchor-check="'+key+'"]')?.checked===true); }
   async function post(payload){
     const access=token();
@@ -1428,11 +1436,20 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     showAsset(result.manifest,result.dataUrl);
     return result;
   }
+  $('anchorImageFile').addEventListener('change',()=>{
+    clearCandidate();
+    state.approvalId='';
+    $('anchorApprovalId').value='';
+    say('تصویر جدید انتخاب شد؛ تصویر قبلی از حالت نامزد تأیید خارج شد. ابتدا تصویر جدید را ذخیره و دوباره بررسی کن.');
+  });
   $('anchorUpload').addEventListener('click',async()=>{
     const button=$('anchorUpload'),file=$('anchorImageFile').files?.[0];
     if(!file){say('ابتدا یک تصویر انتخاب کن.',true);return;}
     if(!['image/png','image/jpeg','image/webp'].includes(file.type)){say('فقط PNG، JPEG یا WebP پذیرفته می‌شود.',true);return;}
     if(file.size<1 || file.size>8*1024*1024){say('حجم تصویر باید کمتر از ۸ مگابایت باشد.',true);return;}
+    clearCandidate();
+    state.approvalId='';
+    $('anchorApprovalId').value='';
     button.disabled=true; say('در حال ارسال تصویر به فضای خصوصی…');
     try{
       const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('خواندن فایل تصویر ناموفق بود.'));reader.readAsDataURL(file)});
@@ -1477,7 +1494,12 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }catch(error){say('بازیابی تأیید ناموفق بود: '+(error.message||String(error)),true);}
     finally{$('anchorRetrieve').disabled=false;}
   });
-  $('anchorCharacter').addEventListener('change',()=>{state.manifest=null;state.dataUrl='';state.episodeId='';$('anchorPreviewWrap').style.display='none';$('anchorChecklist').style.display='none';$('anchorApprovalId').value=recall('lunaAnchorApproval_'+$('anchorCharacter').value);say('شخصیت انتخاب شد؛ تصویر مرجع را بارگذاری کن.');});
+  $('anchorCharacter').addEventListener('change',()=>{
+    clearCandidate();
+    state.approvalId='';
+    $('anchorApprovalId').value=recall('lunaAnchorApproval_'+$('anchorCharacter').value);
+    say('شخصیت انتخاب شد؛ تصویر مرجع همان شخصیت را بارگذاری کن یا تأیید قبلی را بازیابی کن.');
+  });
   $('anchorApprovalId').value=recall('lunaAnchorApproval_LUNA');
 })();
 </script>
