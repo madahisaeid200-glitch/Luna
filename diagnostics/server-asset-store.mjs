@@ -83,6 +83,10 @@ export async function getVerifiedImageAsset({ bucket, storageKey } = {}) {
 
   const manifestObject = await bucket.get(manifestKey(storageKey));
   if (!manifestObject) return { valid: false, code: "ASSET_MANIFEST_NOT_FOUND" };
+  if (!Number.isSafeInteger(manifestObject.size) || manifestObject.size < 1 ||
+      manifestObject.size > 16 * 1024) {
+    return { valid: false, code: "ASSET_MANIFEST_SIZE_INVALID" };
+  }
 
   let manifest;
   try {
@@ -93,9 +97,18 @@ export async function getVerifiedImageAsset({ bucket, storageKey } = {}) {
   if (manifest?.storageKey !== storageKey) {
     return { valid: false, code: "ASSET_MANIFEST_KEY_MISMATCH" };
   }
+  if (!Number.isSafeInteger(manifest.byteLength) || manifest.byteLength < 1 ||
+      manifest.byteLength > 8 * 1024 * 1024) {
+    return { valid: false, code: "ASSET_MANIFEST_SIZE_INVALID" };
+  }
 
   const assetObject = await bucket.get(storageKey);
   if (!assetObject) return { valid: false, code: "ASSET_BYTES_NOT_FOUND" };
+  if (!Number.isSafeInteger(assetObject.size) ||
+      assetObject.size !== manifest.byteLength ||
+      assetObject.size > 8 * 1024 * 1024) {
+    return { valid: false, code: "ASSET_BYTES_SIZE_MISMATCH" };
+  }
   const bytes = new Uint8Array(await assetObject.arrayBuffer());
   const verification = await verifyServerAssetBytes(manifest, bytes);
   if (!verification.valid) return verification;
