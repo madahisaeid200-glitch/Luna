@@ -211,6 +211,19 @@ export default {
       }
     }
 
+    // Generation is blocked until trusted, server-owned episode QA can authorize it.
+    // The current gate always returns REVIEW, so no unverified reference can reach Wan.
+    if (mode === "video") {
+      const generationGate = buildServerEpisodeQaGate({ episodeId: body.episodeId });
+      if (generationGate.generationAuthorized !== true) {
+        return json({
+          ...generationGate,
+          error: "Video generation is locked until trusted server-side episode QA and asset provenance are configured.",
+          mode: "video"
+        }, 409);
+      }
+    }
+
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
