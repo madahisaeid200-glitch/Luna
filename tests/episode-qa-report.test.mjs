@@ -276,3 +276,51 @@ test("rejects low, reordered, cross-character and replayed appearance evidence",
   replayed.characterAppearance.assessmentId = replayed.scenes[0].assessment.assessmentId;
   assert.equal(buildEpisodeQaReport(replayed).code, "EPISODE_CHARACTER_APPEARANCE_ASSESSMENT_REPLAYED");
 });
+
+
+test("includes provenance-bound prioritized scene defects in the unified episode report", () => {
+  const report = buildEpisodeQaReport({
+    ...input(),
+    defectPolicy: {
+      enabled: true, consentConfirmed: true, externalTransferApproved: true,
+      providerLicenseApproved: true,
+      allowedProviderIds: ["approved-test-provider"],
+      allowedModelIds: ["mock-defect-model-v1"]
+    },
+    defectSceneEvidence: [
+      { sceneId: "scene-01", sceneSha256: hash(11), providerId: "approved-test-provider", model: "mock-defect-model-v1", assessmentId: "defect-scene-01" },
+      { sceneId: "scene-02", sceneSha256: hash(12), providerId: "approved-test-provider", model: "mock-defect-model-v1", assessmentId: "defect-scene-02" }
+    ],
+    defectFindings: [
+      { sceneId: "scene-01", sceneSha256: hash(11), providerId: "approved-test-provider", model: "mock-defect-model-v1", assessmentId: "defect-scene-01", category: "neck", severity: "critical", confidence: 0.94, subject: "LEO", code: "LEO_NECK_FACE_MISMATCH" }
+    ]
+  });
+  assert.equal(report.status, "PASS");
+  assert.equal(report.sceneDefectReport.status, "ACTION_REQUIRED");
+  assert.equal(report.sceneDefectReport.sceneResults[0].priority, "CRITICAL");
+  assert.equal(report.sceneDefectReport.sceneResults[0].defects[0].subject, "LEO");
+  assert.equal(report.generationAuthorized, false);
+  assert.equal(report.sceneDefectReport.regenerationAuthorized, false);
+});
+
+test("rejects unbound defect findings in unified report and never unlocks generation", () => {
+  const report = buildEpisodeQaReport({
+    ...input(),
+    defectPolicy: {
+      enabled: true, consentConfirmed: true, externalTransferApproved: true,
+      providerLicenseApproved: true,
+      allowedProviderIds: ["approved-test-provider"],
+      allowedModelIds: ["mock-defect-model-v1"]
+    },
+    defectSceneEvidence: [
+      { sceneId: "scene-01", sceneSha256: hash(11), providerId: "approved-test-provider", model: "mock-defect-model-v1", assessmentId: "defect-scene-01" },
+      { sceneId: "scene-02", sceneSha256: hash(12), providerId: "approved-test-provider", model: "mock-defect-model-v1", assessmentId: "defect-scene-02" }
+    ],
+    defectFindings: [
+      { sceneId: "scene-01", sceneSha256: hash(99), providerId: "approved-test-provider", model: "mock-defect-model-v1", assessmentId: "defect-scene-01", category: "neck", severity: "critical", confidence: 0.94, subject: "LEO", code: "LEO_NECK_FACE_MISMATCH" }
+    ]
+  });
+  assert.equal(report.status, "REJECT");
+  assert.equal(report.code, "SCENE_DEFECT_FINDING_PROVENANCE_MISMATCH");
+  assert.equal(report.generationAuthorized, false);
+});
