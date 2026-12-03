@@ -23,6 +23,8 @@ jobs:
         run: node --test tests/video-temporal-qa-contract.test.mjs
       - name: Test face geometry continuity contract (offline fixtures; no face recognition)
         run: node --test tests/face-geometry-continuity-contract.test.mjs
+      - name: Test character appearance continuity contract (offline fixtures; no identity verification)
+        run: node --test tests/character-appearance-continuity-contract.test.mjs
       - name: Test unified episode QA report (offline fixtures; no media analysis or generation)
         run: node --test tests/episode-qa-report.test.mjs
       - name: Test fail-closed server episode QA boundary (no provider or generation)
