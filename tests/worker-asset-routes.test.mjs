@@ -108,6 +108,21 @@ test("asset upload rejects MIME/signature mismatch and unsafe episode identifier
   assert.equal(bucket.objects.size, 0);
 });
 
+test("asset retrieval hides R2 read exceptions behind a safe 502 response", async () => {
+  const failingBucket = {
+    async put() { throw new Error("private bucket internal diagnostic"); },
+    async get() { throw new Error("private bucket internal diagnostic"); }
+  };
+  const response = await worker.fetch(post({
+    mode: "asset_get",
+    storageKey: "episodes/episode-route-05/assets/asset-05/" + "a".repeat(64)
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: failingBucket });
+  assert.equal(response.status, 502);
+  const payload = await response.json();
+  assert.equal(payload.code, "ASSET_STORE_READ_FAILED");
+  assert.equal(payload.error.includes("private bucket internal diagnostic"), false);
+});
+
 test("asset routes reject invalid owner credentials before storage access", async () => {
   const bucket = memoryBucket();
   const response = await worker.fetch(post({
