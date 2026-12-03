@@ -8,7 +8,7 @@ const frames = [{ index: 0, timestampMs: 0, sha256: hash(1) }, { index: 1, times
 const sceneAssessment = digest => ({
   accepted: true, code: "SCENE_VISUAL_QA_ACCEPTED", providerCalled: true,
   providerId: "approved-test-provider", model: "mock-vision-model-v1",
-  assessmentId: "qa-fixture-" + digest.slice(0, 8),
+  assessmentId: "qa-fixture-" + digest.slice(-8),
   generationAuthorized: false, generationStarted: false, identityVerified: false,
   sceneSha256: digest,
   checks: {
