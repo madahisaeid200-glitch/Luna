@@ -113,11 +113,12 @@ export function buildEpisodeQaReport({
   }
 
   let previousTimestamp = -1;
+  let previousIndex = -1;
   const frameIndexes = new Set();
   for (let i = 0; i < sampledFrames.length; i++) {
     const frame = sampledFrames[i];
     if (!frame || !Number.isSafeInteger(frame.index) || frame.index < 0 ||
-        frameIndexes.has(frame.index) ||
+        frameIndexes.has(frame.index) || frame.index <= previousIndex ||
         !Number.isFinite(frame.timestampMs) || frame.timestampMs < 0 ||
         frame.timestampMs <= previousTimestamp ||
         typeof frame.sha256 !== "string" || !SHA256.test(frame.sha256)) {
@@ -126,6 +127,7 @@ export function buildEpisodeQaReport({
       });
     }
     frameIndexes.add(frame.index);
+    previousIndex = frame.index;
     previousTimestamp = frame.timestampMs;
   }
 
