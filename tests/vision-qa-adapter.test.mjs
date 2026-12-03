@@ -100,7 +100,7 @@ test("digest mismatch and oversize image fail before provider call", async () =>
   assert.equal((await assessSceneVisualQuality(input({ expectedSha256: "f".repeat(64) }), opts)).code,
     "IMAGE_DIGEST_MISMATCH");
   assert.equal((await assessSceneVisualQuality(input({
-    imageBytes: new Uint8Array(1025), expectedSha256: undefined
+    imageBytes: new Uint8Array([...bytes, ...new Uint8Array(1025 - bytes.length)]), expectedSha256: undefined
   }), opts)).code, "IMAGE_SIZE_LIMIT_EXCEEDED");
   assert.equal(calls, 0);
 });
@@ -201,7 +201,7 @@ test("provider receives a defensive image-byte copy", async () => {
     })
   }));
   assert.equal(result.accepted, true);
-  assert.deepEqual(Array.from(original), [1, 2, 3, 4, 5]);
+  assert.deepEqual(Array.from(original), Array.from(bytes));
 });
 
 test("provider timeout aborts the provider signal", async () => {
