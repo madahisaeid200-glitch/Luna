@@ -11,7 +11,10 @@ one deterministic per-episode status:
    and ordered sampled-frame manifest.
 
 The aggregator does not decode media, inspect pixels, call a provider, perform
-face recognition, or authorize image/video generation.
+face recognition, or authorize image/video generation. The scene adapter
+requires explicit consent, transfer approval, provider-license approval, and
+separate allowlists for both provider IDs and exact model IDs before it can
+accept provider-reported evidence.
 
 ## Episode states
 
