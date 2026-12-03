@@ -75,6 +75,17 @@ test("requires provider, model and assessment identifiers for every accepted sce
   }
 });
 
+test("rejects a reused provider assessment ID across different scenes", () => {
+  const replayed = input();
+  replayed.scenes[1].assessment.assessmentId = replayed.scenes[0].assessment.assessmentId;
+  const report = buildEpisodeQaReport(replayed);
+  assert.equal(report.status, "REJECT");
+  assert.equal(report.code, "EPISODE_SCENE_ASSESSMENT_REPLAYED");
+  assert.equal(report.scenePosition, 1);
+  assert.equal(report.generationAuthorized, false);
+  assert.equal(report.generationStarted, false);
+});
+
 test("requires a complete ordered scene manifest", () => {
   const bad = input();
   bad.scenes.reverse();
