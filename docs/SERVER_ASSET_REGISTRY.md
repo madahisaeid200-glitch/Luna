@@ -123,3 +123,11 @@ an approved anchor automatically. The caller must enforce the authenticated
 owner-only approval action and store the resulting record immutably before
 any future QA provider may use it. The checklist flags are recorded declarations,
 not independent proof that the review happened.
+
+
+Persisted approval records must be revalidated with
+`verifyCharacterAnchorApproval()` after loading from storage. The verifier
+checks the approval decision, owner-role marker, complete checklist, immutable
+safety flags, canonical timestamp, and exact asset ID / episode ID / storage
+key / MIME / SHA-256 match against a fresh integrity-verified asset read.
+A stored JSON record is not trusted merely because it exists in R2.
