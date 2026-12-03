@@ -60,6 +60,7 @@ export function validateVideoTemporalQaEvidence({
   if (!evidence || typeof evidence !== "object" || Array.isArray(evidence) ||
       evidence.videoSha256 !== videoSha256 ||
       typeof evidence.assessmentId !== "string" || !evidence.assessmentId.trim() ||
+      typeof evidence.providerId !== "string" || !evidence.providerId.trim() ||
       typeof evidence.model !== "string" || !evidence.model.trim() ||
       evidence.decision !== "PASS" ||
       !Array.isArray(evidence.sampledFrameSha256s) ||
@@ -106,6 +107,7 @@ export function validateVideoTemporalQaEvidence({
     accepted: true,
     code: "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED",
     assessmentId: evidence.assessmentId,
+    providerId: evidence.providerId,
     model: evidence.model,
     videoSha256,
     sampledFrameCount: sampledFrames.length,
