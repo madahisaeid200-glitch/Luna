@@ -31,6 +31,10 @@ jobs:
         run: node --test tests/worker-episode-qa-route.test.mjs
       - name: Test bounded Worker JSON request parsing (offline; no provider or generation)
         run: node --test tests/read-json-body.test.mjs
+      - name: Test server asset manifest and R2 adapter (offline fixtures; no real storage)
+        run: node --test tests/server-asset-manifest.test.mjs tests/server-asset-store.test.mjs
+      - name: Test authenticated Worker asset routes (in-memory R2; no external provider)
+        run: node --test tests/worker-asset-routes.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
