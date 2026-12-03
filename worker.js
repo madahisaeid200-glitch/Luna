@@ -348,6 +348,9 @@ export default {
             sha256: approval.sha256,
             approvedAt: approval.approvedAt,
             status: approval.status,
+            identityVerified: false,
+            biometricRecognitionPerformed: false,
+            humanReviewRequired: true,
             generationAuthorized: false,
             generationStarted: false
           }
@@ -399,6 +402,9 @@ export default {
             sha256: verified.sha256,
             storageKey: verified.storageKey,
             status: "APPROVED",
+            identityVerified: false,
+            biometricRecognitionPerformed: false,
+            humanReviewRequired: true,
             generationAuthorized: false,
             generationStarted: false
           }
