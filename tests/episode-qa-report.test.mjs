@@ -19,7 +19,7 @@ const sceneAssessment = digest => ({
 });
 const temporal = {
   accepted: true, code: "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED",
-  assessmentId: "temporal-fixture-001", model: "mock-temporal-model-v1",
+  assessmentId: "temporal-fixture-001", providerId: "approved-test-video-provider", model: "mock-temporal-model-v1",
   videoSha256: hash(9), sampledFrameCount: frames.length,
   sampledFramesDigest: digestSampledFrameManifest(frames),
   sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
@@ -28,7 +28,7 @@ const temporal = {
 };
 const geometry = {
   accepted: true, code: "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED",
-  assessmentId: "geometry-fixture-001", model: "mock-geometry-model-v1",
+  assessmentId: "geometry-fixture-001", providerId: "approved-test-geometry-provider", model: "mock-geometry-model-v1",
   videoSha256: hash(9), sampledFrameCount: frames.length,
   sampledFramesDigest: digestSampledFrameManifest(frames),
   sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
@@ -206,8 +206,10 @@ test("rejects frame indexes that move backwards while timestamps increase", () =
 test("requires assessment identifiers and model provenance for both video QA layers", () => {
   for (const [layer, field] of [
     ["temporalAssessment", "assessmentId"],
+    ["temporalAssessment", "providerId"],
     ["temporalAssessment", "model"],
     ["geometryAssessment", "assessmentId"],
+    ["geometryAssessment", "providerId"],
     ["geometryAssessment", "model"]
   ]) {
     const bad = input();
