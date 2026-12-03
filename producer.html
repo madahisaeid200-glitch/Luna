@@ -1409,7 +1409,7 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   async function post(payload){
     const access=token();
     if(!access) throw new Error('ابتدا در بخش اتصال هوش مصنوعی، توکن خصوصی را اعمال کن؛ توکن در این صفحه ذخیره یا نمایش داده نمی‌شود.');
-    const response=await fetch(endpoint(),{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':'Bearer '+access},body:JSON.stringify(payload)});
+    const response=await lunaWorkerFetch(endpoint(),{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     let data={}; try{data=await response.json()}catch(_){}
     if(!response.ok || data.ok===false) throw new Error('HTTP '+response.status+' · '+(data.error||data.code||'درخواست ناموفق بود.'));
     return data;
