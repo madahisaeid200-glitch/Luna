@@ -152,6 +152,46 @@ test("provider exception and timeout fail closed", async () => {
   assert.equal(timeout.generationAuthorized, false);
 });
 
+
+test("provider receives a defensive image-byte copy", async () => {
+  const original = Uint8Array.from(bytes);
+  const originalDigest = createHash("sha256").update(original).digest("hex");
+  let received;
+  const result = await assessSceneVisualQuality(input({
+    imageBytes: original,
+    expectedSha256: originalDigest
+  }), options({
+    provider: provider(async payload => {
+      received = payload.imageBytes;
+      assert.notEqual(received, original);
+      received[0] = 255;
+      return {
+        ...goodEvidence(),
+        sceneSha256: originalDigest
+      };
+    })
+  }));
+  assert.equal(result.accepted, true);
+  assert.deepEqual(Array.from(original), [1, 2, 3, 4, 5]);
+});
+
+test("provider timeout aborts the provider signal", async () => {
+  let signal;
+  const result = await assessSceneVisualQuality(input(), options({
+    timeoutMs: 5,
+    provider: provider(payload => {
+      signal = payload.signal;
+      return new Promise(() => {});
+    })
+  }));
+  assert.equal(result.code, "VISION_PROVIDER_TIMEOUT");
+  assert.equal(signal instanceof AbortSignal, true);
+  assert.equal(signal.aborted, true);
+  assert.equal(result.providerCalled, true);
+  assert.equal(result.generationAuthorized, false);
+});
+
+
 console.log("PASS: visual QA adapter is disabled by default and requires explicit consent, transfer and license approvals.");
 console.log("PASS: provider allowlist, image size, MIME and SHA-256 are checked before provider invocation.");
 console.log("PASS: visual-quality evidence is separate from identity verification and never authorizes generation.");
