@@ -92,6 +92,20 @@ test("revalidates persisted anchor approval against the exact verified asset", (
   };
   assert.equal(verifyCharacterAnchorApproval(approval, changedAsset).code,
     "CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
+
+  for (const invalidManifest of [
+    { ...manifest, schemaVersion: 2 },
+    { ...manifest, assetId: "../forged" },
+    { ...manifest, episodeId: "bad/episode" },
+    { ...manifest, sha256: "not-a-digest" },
+    { ...manifest, mimeType: "image/svg+xml" },
+    { ...manifest, storageKey: "episodes/forged" }
+  ]) {
+    assert.equal(
+      verifyCharacterAnchorApproval(approval, { valid: true, manifest: invalidManifest }).code,
+      "CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH"
+    );
+  }
 });
 
 test("rejects altered approval records and unsafe authorization flags", () => {
