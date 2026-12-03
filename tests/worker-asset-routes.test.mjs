@@ -228,6 +228,60 @@ test("character anchor approval rejects incomplete checklist and missing R2 conf
   assert.equal(bucket.objects.size, 2);
 });
 
+test("character anchor approval rejects extra, missing and non-object checklist fields", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-checklist-01", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(upload.status, 200);
+  const manifest = (await upload.json()).manifest;
+
+  const malformedChecklists = [
+    { ...ownerReviewChecks, unreviewedVisualClaim: true },
+    Object.fromEntries(Object.entries(ownerReviewChecks).filter(([key]) => key !== "handsAndAnatomyReviewed")),
+    [true, true, true, true, true, true, true]
+  ];
+  for (const checks of malformedChecklists) {
+    const response = await worker.fetch(post({
+      mode: "character_anchor_approve",
+      character: "LUNA",
+      decision: "APPROVE",
+      storageKey: manifest.storageKey,
+      checks
+    }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "CHARACTER_ANCHOR_REVIEW_CHECKLIST_INCOMPLETE");
+  }
+  assert.equal(bucket.objects.size, 2, "invalid checklists must not persist approval records");
+});
+
+test("persisted character anchor rejects checklist schema drift", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-checklist-02", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  const manifest = (await upload.json()).manifest;
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LEO",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: ownerReviewChecks
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(approved.status, 200);
+  const approval = (await approved.json()).approval;
+  const key = "character-anchors/LEO/" + approval.approvalId + ".approval.json";
+  const stored = JSON.parse(await bucket.objects.get(key).text());
+  stored.checks.unreviewedVisualClaim = true;
+  await bucket.put(key, JSON.stringify(stored));
+
+  const restored = await worker.fetch(post({
+    mode: "character_anchor_get", character: "LEO", approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(restored.status, 409);
+  assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
+});
+
 test("persisted character anchor records are rejected after tampering", async () => {
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
