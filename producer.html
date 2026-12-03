@@ -1404,6 +1404,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   const endpoint = () => ($('aiEndpoint')?.value || 'https://orange-firefly-6434.madahisaeid200.workers.dev').trim().replace(/\/$/,'');
   const token = () => { try { return sessionStorage.getItem('lunaAccessToken') || ''; } catch (_) { return ''; } };
   function say(message, bad=false){ status.textContent=message; status.style.color=bad?'#b42318':'#16834a'; }
+  // Browser storage is only a convenience cache; it must never redefine a server result.
+  function remember(key,value){ try { localStorage.setItem(key,value); return true; } catch (_) { return false; } }
+  function recall(key){ try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } }
   function resetChecks(){ section.querySelectorAll('[data-anchor-check]').forEach(x=>x.checked=false); $('anchorApprove').disabled=true; }
   function allChecked(){ return checks.every(key=>section.querySelector('[data-anchor-check="'+key+'"]')?.checked===true); }
   async function post(payload){
@@ -1438,8 +1441,8 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
       if(!result.manifest?.storageKey) throw new Error('پاسخ ذخیره‌سازی فاقد شناسه معتبر تصویر است.');
       state.episodeId=episodeId;
       await retrieveAsset(result.manifest.storageKey);
-      localStorage.setItem('lunaAnchorAsset_'+$('anchorCharacter').value,JSON.stringify({storageKey:result.manifest.storageKey,assetId:result.manifest.assetId,sha256:result.manifest.sha256,episodeId}));
-      say('تصویر از ذخیره‌ساز خصوصی دوباره خوانده شد. حالا خود تصویر را بررسی کن و فقط مواردی را که واقعاً درست‌اند علامت بزن.');
+      const remembered=remember('lunaAnchorAsset_'+$('anchorCharacter').value,JSON.stringify({storageKey:result.manifest.storageKey,assetId:result.manifest.assetId,sha256:result.manifest.sha256,episodeId}));
+      say(remembered?'تصویر از ذخیره‌ساز دوباره خوانده شد. حالا خود تصویر را بررسی کن و فقط مواردی را که واقعاً درست‌اند علامت بزن.':'تصویر با موفقیت در سرور ذخیره و دوباره خوانده شد؛ اما مرورگر اجازهٔ ذخیرهٔ شناسهٔ کمکی را نداد. تصویر را اکنون بررسی کن و صفحه را نبند.');
     }catch(error){say('ذخیره/بازیابی انجام نشد: '+(error.message||String(error)),true);}
     finally{button.disabled=false;}
   });
@@ -1454,14 +1457,14 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
       state.approvalId=result.approval?.approvalId||'';
       if(!state.approvalId) throw new Error('سرور شناسه تأیید برنگرداند.');
       $('anchorApprovalId').value=state.approvalId;
-      localStorage.setItem('lunaAnchorApproval_'+character,state.approvalId);
-      say('رکورد بازبینی انسانی ذخیره شد. این تأیید هویت نیست و تولید ویدئو را مجاز نمی‌کند.');
+      const remembered=remember('lunaAnchorApproval_'+character,state.approvalId);
+      say(remembered?'رکورد بازبینی انسانی در سرور ذخیره شد. این تأیید هویت نیست و تولید ویدئو را مجاز نمی‌کند.':'رکورد بازبینی انسانی در سرور ذخیره شد، اما مرورگر شناسهٔ بازیابی را نگه نداشت؛ شناسه را از همین صفحه کپی و امن نگه دار. تولید ویدئو همچنان قفل است.');
     }catch(error){say('تأیید ذخیره نشد: '+(error.message||String(error)),true);}
     finally{button.disabled=!allChecked();}
   });
   $('anchorRetrieve').addEventListener('click',async()=>{
     const character=$('anchorCharacter').value;
-    const approvalId=($('anchorApprovalId').value||localStorage.getItem('lunaAnchorApproval_'+character)||'').trim();
+    const approvalId=($('anchorApprovalId').value||recall('lunaAnchorApproval_'+character)).trim();
     if(!/^[a-f0-9]{32}$/.test(approvalId)){say('برای این شخصیت شناسه تأیید معتبر پیدا نشد.',true);return;}
     $('anchorRetrieve').disabled=true;say('در حال بازیابی رکورد و بررسی دوباره تصویر…');
     try{
@@ -1474,8 +1477,8 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     }catch(error){say('بازیابی تأیید ناموفق بود: '+(error.message||String(error)),true);}
     finally{$('anchorRetrieve').disabled=false;}
   });
-  $('anchorCharacter').addEventListener('change',()=>{state.manifest=null;state.dataUrl='';state.episodeId='';$('anchorPreviewWrap').style.display='none';$('anchorChecklist').style.display='none';$('anchorApprovalId').value=localStorage.getItem('lunaAnchorApproval_'+$('anchorCharacter').value)||'';say('شخصیت انتخاب شد؛ تصویر مرجع را بارگذاری کن.');});
-  $('anchorApprovalId').value=localStorage.getItem('lunaAnchorApproval_LUNA')||'';
+  $('anchorCharacter').addEventListener('change',()=>{state.manifest=null;state.dataUrl='';state.episodeId='';$('anchorPreviewWrap').style.display='none';$('anchorChecklist').style.display='none';$('anchorApprovalId').value=recall('lunaAnchorApproval_'+$('anchorCharacter').value);say('شخصیت انتخاب شد؛ تصویر مرجع را بارگذاری کن.');});
+  $('anchorApprovalId').value=recall('lunaAnchorApproval_LUNA');
 })();
 </script>
 
