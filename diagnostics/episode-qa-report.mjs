@@ -1,4 +1,5 @@
 import { digestSampledFrameManifest } from "./video-frame-manifest.mjs";
+import { prioritizeSceneDefects } from "./scene-defect-prioritizer.mjs";
 const SHA256 = /^[a-f0-9]{64}$/i;
 const SCORE_KEYS = [
   "photorealism", "anatomy", "hands", "lighting",
@@ -16,7 +17,10 @@ export function buildEpisodeQaReport({
   expectedSceneIds,
   scenes,
   video,
-  characterAppearance
+  characterAppearance,
+  defectFindings,
+  defectSceneEvidence,
+  defectPolicy
 } = {}) {
   const fail = (code, status = "REJECT", details = {}) => ({
     accepted: false,
@@ -230,6 +234,20 @@ export function buildEpisodeQaReport({
     return fail("EPISODE_VIDEO_QA_EVIDENCE_INVALID", "REJECT", { sceneResults });
   }
 
+  let sceneDefectReport = null;
+  if (defectFindings !== undefined) {
+    sceneDefectReport = prioritizeSceneDefects({
+      episodeId, expectedSceneIds, sceneEvidence: defectSceneEvidence,
+      findings: defectFindings, policy: defectPolicy
+    });
+    if (sceneDefectReport.accepted !== true) {
+      const reviewCodes = new Set(["SCENE_DEFECT_POLICY_NOT_APPROVED"]);
+      return fail(sceneDefectReport.code,
+        reviewCodes.has(sceneDefectReport.code) ? "REVIEW" : "REJECT",
+        { sceneResults, characterAppearanceResults, sceneDefectReport });
+    }
+  }
+
   const missingSceneEvidence = sceneResults.some(row => row.status !== "PASS");
   if (missingSceneEvidence) {
     return {
@@ -240,6 +258,7 @@ export function buildEpisodeQaReport({
       sceneResults,
       characterAppearanceResults,
       characterAppearanceStatus: "PASS",
+      sceneDefectReport,
       videoSha256,
       sampledFrameCount: sampledFrames.length,
       temporalStatus: "PASS",
@@ -259,6 +278,7 @@ export function buildEpisodeQaReport({
     sceneResults,
     characterAppearanceResults,
     characterAppearanceStatus: "PASS",
+    sceneDefectReport,
     videoSha256,
     sampledFrameCount: sampledFrames.length,
     temporalStatus: "PASS",
