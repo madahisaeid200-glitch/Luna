@@ -37,6 +37,8 @@ jobs:
         run: node --test tests/read-json-body.test.mjs
       - name: Test server asset manifest and R2 adapter (offline fixtures; no real storage)
         run: node --test tests/server-asset-manifest.test.mjs tests/server-asset-store.test.mjs
+      - name: Test owner-reviewed character anchor approval (offline; no biometric recognition)
+        run: node --test tests/character-anchor-approval.test.mjs
       - name: Test read-only R2 orphan inventory audit (offline; no deletion)
         run: node --test tests/asset-orphan-audit.test.mjs
       - name: Test authenticated Worker asset routes (in-memory R2; no external provider)
