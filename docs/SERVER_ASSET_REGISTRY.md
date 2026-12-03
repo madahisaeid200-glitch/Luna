@@ -1,0 +1,45 @@
+# Server-owned LUNA episode asset registry contract
+
+## Current state
+
+The Worker has no configured R2/KV asset binding in `wrangler.toml`, and no
+server upload/asset lookup route exists. The existing Wan route uploads a
+reference image directly to the external Gradio service. Therefore this
+contract module is a tested building block, **not an operational registry**.
+Do not claim assets are durably stored or retrievable until a storage binding
+and authenticated routes are implemented and tested.
+
+## Manifest contract
+
+`buildServerAssetManifest()` accepts only server-generated asset and episode
+identifiers plus the exact bytes received by a trusted server. It computes
+SHA-256 itself, validates the binary signature against the MIME type, and
+derives a content-addressed storage key. It never trusts a browser-provided
+digest, object key, timestamp, or provider result.
+
+`verifyServerAssetBytes()` recomputes byte length and SHA-256 from bytes read
+back from trusted storage and rechecks the binary signature before any QA
+provider is allowed to inspect the asset.
+
+Video is deliberately rejected by this initial helper. A production video
+asset path must first add a trusted decoder, media limits, duration/dimension
+validation, and server-generated frame digests; browser-supplied frame hashes
+are not evidence.
+
+## Required production integration
+
+1. Provision a private Cloudflare R2 bucket and bind it to the Worker as
+   `LUNA_ASSETS`. No bucket name or binding is assumed by this change.
+2. Add authenticated upload and lookup routes. Generate asset IDs on the
+   Worker; enforce per-file and per-episode size limits; accept only supported
+   media types; hash the received bytes; store the bytes and manifest.
+3. On every read, fetch bytes using the manifest's server-derived key and call
+   `verifyServerAssetBytes()`. Never accept a raw external Gradio upload path
+   as a durable asset reference.
+4. Bind every scene QA result to the verified asset ID and SHA-256. Keep
+   provider ID, exact model ID, assessment ID, and consent/license records in
+   server-owned audit metadata.
+5. Keep generation fail-closed until the full provenance, trusted QA, and
+   explicit human approval flow is complete.
+
+No production Worker configuration or deployment is changed by this contract.
