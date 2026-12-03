@@ -205,3 +205,21 @@ test("rejects replay of one assessment ID across temporal and geometry QA layers
 });
 
 console.log("PASS: even an all-PASS evidence report never verifies identity or authorizes generation.");
+
+test("rejects assessment ID replay between a scene and either video QA layer", () => {
+  const temporalReplay = input();
+  temporalReplay.video.temporalAssessment.assessmentId =
+    temporalReplay.scenes[0].assessment.assessmentId;
+  const temporalReport = buildEpisodeQaReport(temporalReplay);
+  assert.equal(temporalReport.code, "EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED");
+  assert.equal(temporalReport.generationAuthorized, false);
+  assert.equal(temporalReport.generationStarted, false);
+
+  const geometryReplay = input();
+  geometryReplay.video.geometryAssessment.assessmentId =
+    geometryReplay.scenes[1].assessment.assessmentId;
+  const geometryReport = buildEpisodeQaReport(geometryReplay);
+  assert.equal(geometryReport.code, "EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED");
+  assert.equal(geometryReport.generationAuthorized, false);
+  assert.equal(geometryReport.generationStarted, false);
+});
