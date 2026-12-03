@@ -99,6 +99,7 @@ test("rejects altered approval records and unsafe authorization flags", () => {
   for (const patch of [
     { generationAuthorized: true },
     { identityVerified: true },
+    { humanReviewRequired: false },
     { decision: "REJECT" },
     { reviewerRole: "CLIENT" },
     { checks: { ...checks, faceAppearanceReviewed: false } }
