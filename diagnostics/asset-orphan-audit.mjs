@@ -59,3 +59,56 @@ export function auditAssetObjectInventory(keys) {
     unrecognizedKeys: Object.freeze(sort(unrecognizedKeys))
   });
 }
+
+
+/**
+ * Collects a bounded, paginated R2 inventory and classifies it.
+ * The function is read-only and intentionally is not wired to the Worker.
+ * No partial report is returned when pagination is incomplete or malformed.
+ */
+export async function listAndAuditAssetObjectInventory({ bucket, maxItems = MAX_INVENTORY_ITEMS } = {}) {
+  if (!bucket || typeof bucket.list !== "function" ||
+      !Number.isSafeInteger(maxItems) || maxItems < 1 ||
+      maxItems > MAX_INVENTORY_ITEMS) {
+    return { valid: false, code: "ASSET_INVENTORY_SOURCE_INVALID" };
+  }
+
+  const keys = [];
+  const cursors = new Set();
+  let cursor;
+
+  try {
+    for (;;) {
+      const remaining = maxItems - keys.length;
+      const page = await bucket.list({
+        prefix: "episodes/",
+        limit: Math.min(1000, remaining + 1),
+        ...(cursor ? { cursor } : {})
+      });
+      if (!page || !Array.isArray(page.objects) || typeof page.truncated !== "boolean") {
+        return { valid: false, code: "ASSET_INVENTORY_PAGE_INVALID" };
+      }
+
+      for (const object of page.objects) {
+        if (!object || typeof object.key !== "string") {
+          return { valid: false, code: "ASSET_INVENTORY_ENTRY_INVALID" };
+        }
+        keys.push(object.key);
+        if (keys.length > maxItems) {
+          return { valid: false, code: "ASSET_INVENTORY_LIMIT_EXCEEDED" };
+        }
+      }
+
+      if (!page.truncated) break;
+      if (typeof page.cursor !== "string" || !page.cursor || cursors.has(page.cursor)) {
+        return { valid: false, code: "ASSET_INVENTORY_CURSOR_INVALID" };
+      }
+      cursors.add(page.cursor);
+      cursor = page.cursor;
+    }
+  } catch {
+    return { valid: false, code: "ASSET_INVENTORY_LIST_FAILED" };
+  }
+
+  return auditAssetObjectInventory(keys);
+}
