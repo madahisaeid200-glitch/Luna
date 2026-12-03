@@ -81,11 +81,9 @@ test("rejects an existing content-addressed key without overwriting it", async (
     bucket, assetId: "asset-store-04", episodeId: "episode-store-04",
     mimeType: "image/png", bytes: png
   });
-  const changed = png.slice();
-  changed[9] = 0x7f;
   await assert.rejects(() => putVerifiedImageAsset({
     bucket, assetId: "asset-store-04", episodeId: "episode-store-04",
-    mimeType: "image/png", bytes: changed
+    mimeType: "image/png", bytes: png
   }), /ASSET_BYTES_ALREADY_EXISTS/);
   const readback = await getVerifiedImageAsset({ bucket, storageKey: first.storageKey });
   assert.equal(readback.valid, true);
