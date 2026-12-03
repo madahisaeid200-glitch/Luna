@@ -49,6 +49,7 @@ export function prioritizeSceneDefects({
   }
 
   const evidenceByScene = new Map();
+  const assessmentIds = new Set();
   for (let i = 0; i < expectedSceneIds.length; i++) {
     const evidence = sceneEvidence[i];
     if (!evidence || evidence.sceneId !== expectedSceneIds[i] ||
@@ -59,6 +60,10 @@ export function prioritizeSceneDefects({
         typeof evidence.assessmentId !== "string" || !evidence.assessmentId.trim()) {
       return fail("SCENE_DEFECT_SCENE_EVIDENCE_INVALID");
     }
+    if (assessmentIds.has(evidence.assessmentId)) {
+      return fail("SCENE_DEFECT_ASSESSMENT_REPLAYED");
+    }
+    assessmentIds.add(evidence.assessmentId);
     evidenceByScene.set(evidence.sceneId, evidence);
   }
 
