@@ -98,3 +98,28 @@ Worker route, does not delete or repair objects, and has only been exercised
 against offline R2-compatible mocks. A real inventory audit still requires
 the private `LUNA_ASSETS` R2 binding to be provisioned and explicitly enabled
 in a controlled operational workflow.
+
+
+## Human-reviewed LUNA / LEO character anchors
+
+A new offline contract, `diagnostics/character-anchor-approval.mjs`, defines
+how a verified image can become a candidate character anchor. It accepts only
+a server-side asset read result marked valid, binds the approval to the exact
+asset ID, episode ID, storage key and SHA-256, and requires an explicit
+`APPROVE` decision plus a complete review checklist covering face appearance,
+hair/style, neck/body continuity, body proportions, hands/anatomy, lighting,
+and character distinctness. LUNA and LEO approvals are separate records.
+
+The approval record is immutable and explicitly keeps
+`identityVerified: false`, `biometricRecognitionPerformed: false`,
+`generationAuthorized: false`, and `generationStarted: false`. It is not
+a face-recognition system and does not infer that two images depict the same
+person. A human must visually inspect the exact retrieved image before
+approving it.
+
+This is currently a tested contract only: it is not wired to a Worker route,
+does not persist approval records to R2, and does not make any uploaded image
+an approved anchor automatically. The caller must enforce the authenticated
+owner-only approval action and store the resulting record immutably before
+any future QA provider may use it. The checklist flags are recorded declarations,
+not independent proof that the review happened.
