@@ -35,7 +35,7 @@ test("rejects tampered bytes and content-type spoofing", async () => {
   });
   const tampered = png.slice();
   tampered[9] = 0xff;
-  assert.equal((await verifyServerAssetBytes(manifest, tampered)).code, "ASSET_CONTENT_SIGNATURE_MISMATCH");
+  assert.equal((await verifyServerAssetBytes(manifest, tampered)).code, "ASSET_CONTENT_DIGEST_MISMATCH");
   await assert.rejects(() => buildServerAssetManifest({
     assetId: "asset-scene-03-v1", episodeId: "episode-03",
     kind: "image", mimeType: "image/jpeg", bytes: png
