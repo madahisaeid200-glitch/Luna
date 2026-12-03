@@ -29,7 +29,9 @@ function memoryBucket() {
     async put(key, value, options = {}) {
       if (options.onlyIf?.etagDoesNotMatch === "*" && objects.has(key)) return null;
       const stored = typeof value === "string" ? value : new Uint8Array(value);
+      const storedBytes = typeof stored === "string" ? new TextEncoder().encode(stored) : stored;
       objects.set(key, {
+        size: storedBytes.byteLength,
         async text() {
           return typeof stored === "string" ? stored : new TextDecoder().decode(stored);
         },
