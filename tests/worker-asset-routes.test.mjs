@@ -133,3 +133,117 @@ test("asset routes reject invalid owner credentials before storage access", asyn
   assert.equal(response.status, 401);
   assert.equal(bucket.objects.size, 0);
 });
+
+
+const ownerReviewChecks = {
+  faceAppearanceReviewed: true,
+  hairAndStyleReviewed: true,
+  neckAndBodyContinuityReviewed: true,
+  bodyProportionsReviewed: true,
+  handsAndAnatomyReviewed: true,
+  lightingAndImageQualityReviewed: true,
+  characterDistinctnessReviewed: true
+};
+
+test("owner can approve and retrieve an immutable LUNA anchor bound to verified asset bytes", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-01", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(upload.status, 200);
+  const manifest = (await upload.json()).manifest;
+
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LUNA",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: ownerReviewChecks
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(approved.status, 200);
+  const approval = (await approved.json()).approval;
+  assert.equal(approval.status, "APPROVED");
+  assert.equal(approval.character, "LUNA");
+  assert.equal(approval.sha256, manifest.sha256);
+  assert.equal(approval.generationAuthorized, false);
+  assert.equal(approval.generationStarted, false);
+
+  const restored = await worker.fetch(post({
+    mode: "character_anchor_get",
+    character: "LUNA",
+    approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(restored.status, 200);
+  const verified = (await restored.json()).approval;
+  assert.equal(verified.approvalId, approval.approvalId);
+  assert.equal(verified.storageKey, manifest.storageKey);
+  assert.equal(verified.generationAuthorized, false);
+});
+
+test("character anchor routes require owner authentication before touching R2", async () => {
+  let reads = 0;
+  let writes = 0;
+  const bucket = {
+    async get() { reads++; return null; },
+    async put() { writes++; return { key: "unexpected" }; }
+  };
+  const response = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LEO",
+    decision: "APPROVE",
+    storageKey: "episodes/e/assets/a/" + "a".repeat(64),
+    checks: ownerReviewChecks
+  }, "wrong-token"), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(response.status, 401);
+  assert.equal(reads, 0);
+  assert.equal(writes, 0);
+});
+
+test("character anchor approval rejects incomplete checklist and missing R2 configuration", async () => {
+  const noBucket = await worker.fetch(post({
+    mode: "character_anchor_approve", character: "LEO", decision: "APPROVE"
+  }), { LUNA_ACCESS_TOKEN: token });
+  assert.equal(noBucket.status, 503);
+
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-02", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  const manifest = (await upload.json()).manifest;
+  const incomplete = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LEO",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: { ...ownerReviewChecks, handsAndAnatomyReviewed: false }
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(incomplete.status, 400);
+  assert.equal((await incomplete.json()).code, "CHARACTER_ANCHOR_REVIEW_CHECKLIST_INCOMPLETE");
+  assert.equal(bucket.objects.size, 2);
+});
+
+test("persisted character anchor records are rejected after tampering", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-03", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  const manifest = (await upload.json()).manifest;
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LEO",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: ownerReviewChecks
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  const approval = (await approved.json()).approval;
+  const key = "character-anchors/LEO/" + approval.approvalId + ".approval.json";
+  const stored = JSON.parse(await bucket.objects.get(key).text());
+  stored.generationAuthorized = true;
+  await bucket.put(key, JSON.stringify(stored));
+
+  const restored = await worker.fetch(post({
+    mode: "character_anchor_get", character: "LEO", approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(restored.status, 409);
+  assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
+});
