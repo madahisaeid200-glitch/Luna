@@ -165,6 +165,9 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
   assert.equal(approval.status, "APPROVED");
   assert.equal(approval.character, "LUNA");
   assert.equal(approval.sha256, manifest.sha256);
+  assert.equal(approval.identityVerified, false);
+  assert.equal(approval.biometricRecognitionPerformed, false);
+  assert.equal(approval.humanReviewRequired, true);
   assert.equal(approval.generationAuthorized, false);
   assert.equal(approval.generationStarted, false);
 
@@ -177,6 +180,9 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
   const verified = (await restored.json()).approval;
   assert.equal(verified.approvalId, approval.approvalId);
   assert.equal(verified.storageKey, manifest.storageKey);
+  assert.equal(verified.identityVerified, false);
+  assert.equal(verified.biometricRecognitionPerformed, false);
+  assert.equal(verified.humanReviewRequired, true);
   assert.equal(verified.generationAuthorized, false);
 });
 
