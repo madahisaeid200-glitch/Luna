@@ -50,6 +50,26 @@ export async function assessSceneVisualQuality(input, options = {}) {
   if (!["image/jpeg", "image/png", "image/webp"].includes(input.mimeType)) {
     return fail("IMAGE_MIME_TYPE_UNSUPPORTED");
   }
+
+  // Validate the actual file signature; MIME headers alone are not trustworthy.
+  const imageBytes = input.imageBytes;
+  const isPng = imageBytes.byteLength >= 8 &&
+    imageBytes[0] === 0x89 && imageBytes[1] === 0x50 &&
+    imageBytes[2] === 0x4e && imageBytes[3] === 0x47 &&
+    imageBytes[4] === 0x0d && imageBytes[5] === 0x0a &&
+    imageBytes[6] === 0x1a && imageBytes[7] === 0x0a;
+  const isJpeg = imageBytes.byteLength >= 3 &&
+    imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff;
+  const isWebp = imageBytes.byteLength >= 12 &&
+    imageBytes[0] === 0x52 && imageBytes[1] === 0x49 &&
+    imageBytes[2] === 0x46 && imageBytes[3] === 0x46 &&
+    imageBytes[8] === 0x57 && imageBytes[9] === 0x45 &&
+    imageBytes[10] === 0x42 && imageBytes[11] === 0x50;
+  const signatureMatches =
+    (input.mimeType === "image/png" && isPng) ||
+    (input.mimeType === "image/jpeg" && isJpeg) ||
+    (input.mimeType === "image/webp" && isWebp);
+  if (!signatureMatches) return fail("IMAGE_SIGNATURE_MISMATCH");
   const maxBytes = policy.maxImageBytes;
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 5 * 1024 * 1024 ||
       input.imageBytes.byteLength > maxBytes) {
