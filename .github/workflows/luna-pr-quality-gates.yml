@@ -125,6 +125,26 @@ jobs:
           assert.ok(directorAndPackFallbacks >= 2 && screenplayFallback,
             'Keyless Murakumo fallback must be wired into screenplay, director, and production-pack routes');
 
+          assert.match(html, /id="characterAnchorReview"/,
+            'Producer must expose the owner-reviewed character anchor workflow');
+          assert.match(html, /mode:'asset_put'/,
+            'Character anchor UI must upload reference images through the private asset route');
+          assert.match(html, /mode:'asset_get'/,
+            'Character anchor UI must read back the exact stored reference image before review');
+          assert.match(html, /mode:'character_anchor_approve'/,
+            'Character anchor UI must submit explicit owner approval only after review');
+          assert.match(html, /mode:'character_anchor_get'/,
+            'Character anchor UI must support verified approval retrieval');
+          for (const key of ['faceAppearanceReviewed','hairAndStyleReviewed','neckAndBodyContinuityReviewed',
+            'bodyProportionsReviewed','handsAndAnatomyReviewed','lightingAndImageQualityReviewed',
+            'characterDistinctnessReviewed']) {
+            assert.ok(html.includes(key), 'Character anchor UI is missing review item: ' + key);
+          }
+          assert.match(html, /lunaWorkerFetch\\(endpoint\\(\\),/,
+            'Character anchor requests must use the authenticated Worker helper');
+          assert.match(html, /generationAuthorized=false/,
+            'Character anchor UI must explicitly preserve the no-generation authorization boundary');
+
           const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
           assert.ok(scripts.length >= 5, 'Expected the producer inline scripts to be present');
