@@ -10,6 +10,13 @@ const REQUIRED_CHECKS = [
   "characterDistinctnessReviewed"
 ];
 
+function hasExactReviewChecklist(checks) {
+  if (!checks || typeof checks !== "object" || Array.isArray(checks)) return false;
+  const keys = Object.keys(checks);
+  return keys.length === REQUIRED_CHECKS.length &&
+    REQUIRED_CHECKS.every(key => Object.hasOwn(checks, key) && checks[key] === true);
+}
+
 /**
  * Creates an immutable approval record for a human-reviewed LUNA/LEO anchor.
  * The asset must come from a trusted server-side integrity-verified read.
@@ -49,7 +56,7 @@ export function buildCharacterAnchorApproval({
       new Date(approvedAt).toISOString() !== approvedAt) {
     return fail("CHARACTER_ANCHOR_APPROVAL_METADATA_INVALID");
   }
-  if (!checks || REQUIRED_CHECKS.some(key => checks[key] !== true)) {
+  if (!hasExactReviewChecklist(checks)) {
     return fail("CHARACTER_ANCHOR_REVIEW_CHECKLIST_INCOMPLETE");
   }
 
@@ -102,7 +109,7 @@ export function verifyCharacterAnchorApproval(approval, asset) {
       typeof approval.approvedAt !== "string" ||
       !Number.isFinite(Date.parse(approval.approvedAt)) ||
       new Date(approval.approvedAt).toISOString() !== approval.approvedAt ||
-      !approval.checks || REQUIRED_CHECKS.some(key => approval.checks[key] !== true)) {
+      !hasExactReviewChecklist(approval.checks)) {
     return fail("CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
   }
   const manifest = asset?.manifest;
