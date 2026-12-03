@@ -96,6 +96,7 @@ export function verifyCharacterAnchorApproval(approval, asset) {
       approval.provenance !== "OWNER_APPROVED_VERIFIED_ASSET" ||
       approval.identityVerified !== false ||
       approval.biometricRecognitionPerformed !== false ||
+      approval.humanReviewRequired !== true ||
       approval.generationAuthorized !== false ||
       approval.generationStarted !== false ||
       typeof approval.approvedAt !== "string" ||
