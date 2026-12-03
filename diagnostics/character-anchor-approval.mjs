@@ -30,6 +30,7 @@ export function buildCharacterAnchorApproval({
       !SAFE_ID.test(asset.manifest.assetId ?? "") ||
       !SAFE_ID.test(asset.manifest.episodeId ?? "") ||
       !SHA256.test(asset.manifest.sha256 ?? "") ||
+      !["image/png", "image/jpeg", "image/webp"].includes(asset.manifest.mimeType) ||
       typeof asset.manifest.storageKey !== "string" ||
       asset.manifest.storageKey !==
         "episodes/" + asset.manifest.episodeId + "/assets/" +
@@ -53,6 +54,8 @@ export function buildCharacterAnchorApproval({
   }
 
   return Object.freeze({
+    accepted: true,
+    status: "APPROVED",
     schemaVersion: 1,
     approvalId,
     character,
