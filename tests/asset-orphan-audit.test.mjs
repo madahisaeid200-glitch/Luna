@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { auditAssetObjectInventory } from "../diagnostics/asset-orphan-audit.mjs";
+import { auditAssetObjectInventory, listAndAuditAssetObjectInventory } from "../diagnostics/asset-orphan-audit.mjs";
 
 const key = (episode, asset, digest = "a".repeat(64)) =>
   `episodes/${episode}/assets/${asset}/${digest}`;
@@ -43,3 +43,51 @@ test("rejects duplicate, malformed and oversized inventory inputs", () => {
 });
 
 console.log("PASS: R2 inventory audit is read-only and reports complete pairs, orphans and unknown keys.");
+
+
+test("collects multiple R2 pages before classifying the complete inventory", async () => {
+  const complete = key("episode-11", "asset-11");
+  const byteOnly = key("episode-12", "asset-12");
+  const calls = [];
+  const bucket = {
+    async list(options) {
+      calls.push(options);
+      if (!options.cursor) {
+        return { objects: [{ key: complete }], truncated: true, cursor: "page-2" };
+      }
+      return {
+        objects: [{ key: complete + ".manifest.json" }, { key: byteOnly }],
+        truncated: false
+      };
+    }
+  };
+  const report = await listAndAuditAssetObjectInventory({ bucket, maxItems: 5 });
+  assert.equal(report.valid, true);
+  assert.deepEqual(report.completePairs, [complete]);
+  assert.deepEqual(report.orphanedBytes, [byteOnly]);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].prefix, "episodes/");
+  assert.equal(calls[1].cursor, "page-2");
+});
+
+test("fails closed on repeated cursors, incomplete pages, list errors and inventory limits", async () => {
+  const repeated = { async list() {
+    return { objects: [], truncated: true, cursor: "same" };
+  }};
+  assert.equal((await listAndAuditAssetObjectInventory({ bucket: repeated })).code,
+    "ASSET_INVENTORY_CURSOR_INVALID");
+
+  const malformed = { async list() { return { objects: [] }; }};
+  assert.equal((await listAndAuditAssetObjectInventory({ bucket: malformed })).code,
+    "ASSET_INVENTORY_PAGE_INVALID");
+
+  const failed = { async list() { throw new Error("private R2 failure"); }};
+  assert.equal((await listAndAuditAssetObjectInventory({ bucket: failed })).code,
+    "ASSET_INVENTORY_LIST_FAILED");
+
+  const tooMany = { async list() {
+    return { objects: Array.from({ length: 3 }, (_, i) => ({ key: key("ep", "asset-" + i) })), truncated: false };
+  }};
+  assert.equal((await listAndAuditAssetObjectInventory({ bucket: tooMany, maxItems: 2 })).code,
+    "ASSET_INVENTORY_LIMIT_EXCEEDED");
+});
