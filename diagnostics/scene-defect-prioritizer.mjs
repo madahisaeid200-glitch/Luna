@@ -21,7 +21,9 @@ const ACTIONS = {
  * It does not inspect media, create evidence, call a provider, or authorize
  * regeneration. A recommendation is advisory and always requires human review.
  */
-export function prioritizeSceneDefects({ episodeId, expectedSceneIds, findings } = {}) {
+export function prioritizeSceneDefects({
+  episodeId, expectedSceneIds, sceneEvidence, findings, policy
+} = {}) {
   const fail = code => ({
     accepted: false, status: "REVIEW", code, episodeId: episodeId ?? null,
     sceneResults: [], humanReviewRequired: true,
@@ -33,8 +35,31 @@ export function prioritizeSceneDefects({ episodeId, expectedSceneIds, findings }
       expectedSceneIds.length < 1 || expectedSceneIds.length > 100 ||
       expectedSceneIds.some(id => !safeId(id)) ||
       new Set(expectedSceneIds).size !== expectedSceneIds.length ||
+      !Array.isArray(sceneEvidence) || sceneEvidence.length !== expectedSceneIds.length ||
       !Array.isArray(findings) || findings.length > 1000) {
     return fail("SCENE_DEFECT_INPUT_INVALID");
+  }
+  if (!policy || policy.enabled !== true || policy.consentConfirmed !== true ||
+      policy.externalTransferApproved !== true || policy.providerLicenseApproved !== true ||
+      !Array.isArray(policy.allowedProviderIds) || policy.allowedProviderIds.length < 1 ||
+      policy.allowedProviderIds.some(id => typeof id !== "string" || !id.trim()) ||
+      !Array.isArray(policy.allowedModelIds) || policy.allowedModelIds.length < 1 ||
+      policy.allowedModelIds.some(id => typeof id !== "string" || !id.trim())) {
+    return fail("SCENE_DEFECT_POLICY_NOT_APPROVED");
+  }
+
+  const evidenceByScene = new Map();
+  for (let i = 0; i < expectedSceneIds.length; i++) {
+    const evidence = sceneEvidence[i];
+    if (!evidence || evidence.sceneId !== expectedSceneIds[i] ||
+        typeof evidence.sceneSha256 !== "string" ||
+        !/^[a-f0-9]{64}$/i.test(evidence.sceneSha256) ||
+        !policy.allowedProviderIds.includes(evidence.providerId) ||
+        !policy.allowedModelIds.includes(evidence.model) ||
+        typeof evidence.assessmentId !== "string" || !evidence.assessmentId.trim()) {
+      return fail("SCENE_DEFECT_SCENE_EVIDENCE_INVALID");
+    }
+    evidenceByScene.set(evidence.sceneId, evidence);
   }
 
   const allowed = new Set(expectedSceneIds);
@@ -48,6 +73,13 @@ export function prioritizeSceneDefects({ episodeId, expectedSceneIds, findings }
         !SAFE_CODE.test(finding.code ?? "") ||
         !["LUNA", "LEO", "BOTH", "SCENE"].includes(finding.subject ?? "SCENE")) {
       return fail("SCENE_DEFECT_FINDING_INVALID");
+    }
+    const source = evidenceByScene.get(finding.sceneId);
+    if (finding.sceneSha256 !== source.sceneSha256 ||
+        finding.providerId !== source.providerId ||
+        finding.model !== source.model ||
+        finding.assessmentId !== source.assessmentId) {
+      return fail("SCENE_DEFECT_FINDING_PROVENANCE_MISMATCH");
     }
     if (finding.confidence >= 0.6) grouped.get(finding.sceneId).push(finding);
   }
@@ -89,6 +121,6 @@ export function prioritizeSceneDefects({ episodeId, expectedSceneIds, findings }
     humanReviewRequired: true,
     regenerationAuthorized: false,
     regenerationStarted: false,
-    interpretation: "Prioritized trusted findings only; no media inspection or regeneration was performed."
+    interpretation: "Prioritized provenance-bound provider findings only; no media inspection or regeneration was performed."
   };
 }
