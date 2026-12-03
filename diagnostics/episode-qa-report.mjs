@@ -15,7 +15,8 @@ export function buildEpisodeQaReport({
   episodeId,
   expectedSceneIds,
   scenes,
-  video
+  video,
+  characterAppearance
 } = {}) {
   const fail = (code, status = "REJECT", details = {}) => ({
     accepted: false,
@@ -103,6 +104,59 @@ export function buildEpisodeQaReport({
     return fail("EPISODE_SCENE_QA_REJECTED", "REJECT", { sceneResults });
   }
 
+  if (!characterAppearance) {
+    return fail("EPISODE_CHARACTER_APPEARANCE_EVIDENCE_MISSING", "REVIEW", {
+      sceneResults, characterAppearanceResults: []
+    });
+  }
+  if (characterAppearance.accepted !== true ||
+      characterAppearance.code !== "CHARACTER_APPEARANCE_CONTINUITY_EVIDENCE_ACCEPTED" ||
+      characterAppearance.episodeId !== episodeId ||
+      typeof characterAppearance.providerId !== "string" || !characterAppearance.providerId.trim() ||
+      typeof characterAppearance.model !== "string" || !characterAppearance.model.trim() ||
+      typeof characterAppearance.assessmentId !== "string" || !characterAppearance.assessmentId.trim() ||
+      characterAppearance.identityVerified !== false ||
+      characterAppearance.humanReviewRequired !== true ||
+      characterAppearance.generationAuthorized !== false ||
+      characterAppearance.generationStarted !== false ||
+      !Number.isFinite(characterAppearance.minSimilarity) ||
+      characterAppearance.minSimilarity < 0.85 || characterAppearance.minSimilarity > 1 ||
+      characterAppearance.sceneCount !== expectedSceneIds.length ||
+      !Array.isArray(characterAppearance.scores) ||
+      characterAppearance.scores.length !== expectedSceneIds.length * 2) {
+    return fail("EPISODE_CHARACTER_APPEARANCE_EVIDENCE_INVALID", "REJECT", {
+      sceneResults, characterAppearanceResults: []
+    });
+  }
+  if (assessmentIds.has(characterAppearance.assessmentId)) {
+    return fail("EPISODE_CHARACTER_APPEARANCE_ASSESSMENT_REPLAYED", "REJECT", {
+      sceneResults
+    });
+  }
+  assessmentIds.add(characterAppearance.assessmentId);
+
+  const characterAppearanceResults = [];
+  for (let i = 0; i < expectedSceneIds.length; i++) {
+    const luna = characterAppearance.scores[i * 2];
+    const leo = characterAppearance.scores[i * 2 + 1];
+    if (!luna || !leo || luna.sceneId !== expectedSceneIds[i] ||
+        leo.sceneId !== expectedSceneIds[i] || luna.character !== "LUNA" ||
+        leo.character !== "LEO" ||
+        !Number.isFinite(luna.similarityScore) || luna.similarityScore < characterAppearance.minSimilarity ||
+        luna.similarityScore > 1 || !Number.isFinite(leo.similarityScore) ||
+        leo.similarityScore < characterAppearance.minSimilarity || leo.similarityScore > 1) {
+      return fail("EPISODE_CHARACTER_APPEARANCE_SCENE_EVIDENCE_INVALID", "REJECT", {
+        sceneResults, scenePosition: i
+      });
+    }
+    characterAppearanceResults.push({
+      sceneId: expectedSceneIds[i],
+      status: "PASS",
+      LUNA: { similarityScore: luna.similarityScore },
+      LEO: { similarityScore: leo.similarityScore }
+    });
+  }
+
   if (!video || !video.temporalAssessment || !video.geometryAssessment) {
     return fail("EPISODE_VIDEO_QA_EVIDENCE_MISSING", "REVIEW", { sceneResults });
   }
@@ -184,6 +238,8 @@ export function buildEpisodeQaReport({
       code: "EPISODE_QA_REQUIRES_REVIEW",
       episodeId,
       sceneResults,
+      characterAppearanceResults,
+      characterAppearanceStatus: "PASS",
       videoSha256,
       sampledFrameCount: sampledFrames.length,
       temporalStatus: "PASS",
@@ -201,6 +257,8 @@ export function buildEpisodeQaReport({
     code: "EPISODE_QA_EVIDENCE_ACCEPTED",
     episodeId,
     sceneResults,
+    characterAppearanceResults,
+    characterAppearanceStatus: "PASS",
     videoSha256,
     sampledFrameCount: sampledFrames.length,
     temporalStatus: "PASS",
