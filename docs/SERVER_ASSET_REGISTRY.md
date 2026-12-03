@@ -2,12 +2,14 @@
 
 ## Current state
 
-The Worker has no configured R2/KV asset binding in `wrangler.toml`, and no
-server upload/asset lookup route exists. The existing Wan route uploads a
-reference image directly to the external Gradio service. Therefore this
-contract module is a tested building block, **not an operational registry**.
-Do not claim assets are durably stored or retrievable until a storage binding
-and authenticated routes are implemented and tested.
+The Worker has no configured R2/KV asset binding in `wrangler.toml`. Authenticated
+`asset_put` and `asset_get` routes now exist behind the existing owner-token
+and exact-origin checks, but both return HTTP 503 while `env.LUNA_ASSETS` is
+absent. The existing Wan route still uploads a reference image directly to
+the external Gradio service and is separately fail-closed by episode QA.
+Therefore the registry is **not operational in the deployed Worker** until a
+private R2 binding is provisioned and deployed. Do not claim assets are
+durably stored or retrievable in production yet.
 
 ## Manifest contract
 
@@ -30,12 +32,10 @@ are not evidence.
 
 1. Provision a private Cloudflare R2 bucket and bind it to the Worker as
    `LUNA_ASSETS`. No bucket name or binding is assumed by this change.
-2. Add authenticated upload and lookup routes. Generate asset IDs on the
+2. The authenticated `asset_put`/`asset_get` routes are implemented. Configure the binding only after the private bucket is provisioned; uploads are limited to PNG/JPEG/WebP images under 8 MiB, and the Worker generates the asset ID and digest.
+3. On every read, fetch bytes using the manifest's server-derived key and call
    Worker; enforce per-file and per-episode size limits; accept only supported
    media types; hash the received bytes; store the bytes and manifest.
-3. On every read, fetch bytes using the manifest's server-derived key and call
-   `verifyServerAssetBytes()`. Never accept a raw external Gradio upload path
-   as a durable asset reference.
 4. Bind every scene QA result to the verified asset ID and SHA-256. Keep
    provider ID, exact model ID, assessment ID, and consent/license records in
    server-owned audit metadata.
