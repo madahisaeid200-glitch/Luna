@@ -155,3 +155,21 @@ by the report aggregator. The validator that creates this evidence must run
 inside a trusted server boundary; browser-supplied scores are not trusted.
 The authenticated Worker gate remains fail-closed until that server-side
 provider and asset path are configured.
+
+
+## Scene defect prioritization and regeneration recommendations
+
+`prioritizeSceneDefects()` converts trusted, already-produced findings into
+an ordered per-scene action list. Supported categories are face, neck, hands,
+lighting, motion, body proportions, character consistency, and environment.
+Findings below 0.60 confidence are not promoted into the confirmed defect
+list. Remaining findings are sorted by severity (critical, high, medium, low),
+then confidence.
+
+Critical/high findings mark the scene `ACTION_REQUIRED` and recommend
+targeted regeneration; medium findings remain `REVIEW`. The output includes
+a fixed corrective action for each defect category and retains scene and
+character attribution. This is prioritization only: the module does not
+inspect images or video, infer defects, call a provider, modify assets, or
+start regeneration. Every result requires human review, and both
+`regenerationAuthorized` and `regenerationStarted` remain false.
