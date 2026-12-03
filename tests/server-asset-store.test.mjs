@@ -15,6 +15,9 @@ function memoryBucket({ failManifestWrite = false } = {}) {
   return {
     objects,
     async put(key, value, options = {}) {
+      if (options.onlyIf?.etagDoesNotMatch === "*" && objects.has(key)) {
+        throw new Error("conditional create conflict");
+      }
       if (failManifestWrite && key.endsWith(".manifest.json")) {
         throw new Error("simulated manifest write failure");
       }
@@ -72,6 +75,23 @@ test("rejects malformed keys, missing objects and corrupted stored bytes", async
   assert.equal((await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey })).code, "ASSET_BYTES_NOT_FOUND");
 });
 
+test("does not overwrite an existing content-addressed asset", async () => {
+  const bucket = memoryBucket();
+  const first = await putVerifiedImageAsset({
+    bucket, assetId: "asset-store-04", episodeId: "episode-store-04",
+    mimeType: "image/png", bytes: png
+  });
+  const changed = png.slice();
+  changed[9] = 0x7f;
+  await assert.rejects(() => putVerifiedImageAsset({
+    bucket, assetId: "asset-store-04", episodeId: "episode-store-04",
+    mimeType: "image/png", bytes: changed
+  }), /conditional create conflict/);
+  const readback = await getVerifiedImageAsset({ bucket, storageKey: first.storageKey });
+  assert.equal(readback.valid, true);
+  assert.deepEqual([...readback.bytes], [...png]);
+});
+
 test("removes uploaded bytes if manifest persistence fails", async () => {
   const bucket = memoryBucket({ failManifestWrite: true });
   await assert.rejects(() => putVerifiedImageAsset({
@@ -83,4 +103,5 @@ test("removes uploaded bytes if manifest persistence fails", async () => {
 
 console.log("PASS: R2 adapter stores and verifies image bytes against server manifest.");
 console.log("PASS: invalid keys and missing objects fail closed.");
+console.log("PASS: duplicate content-addressed keys cannot overwrite existing objects.");
 console.log("PASS: partial writes are cleaned up when manifest persistence fails.");
