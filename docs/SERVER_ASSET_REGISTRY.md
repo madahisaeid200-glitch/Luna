@@ -43,3 +43,20 @@ are not evidence.
    explicit human approval flow is complete.
 
 No production Worker configuration or deployment is changed by this contract.
+
+## R2 adapter contract (not yet wired to the Worker)
+
+`diagnostics/server-asset-store.mjs` now provides a narrow adapter that
+accepts an R2-compatible bucket object supplied by its caller. It writes the
+image bytes under the content-addressed key, writes a JSON manifest sidecar,
+and removes the bytes if the manifest write fails. Readback validates the
+requested key, loads both objects, and recomputes size, MIME signature, and
+SHA-256 before returning bytes to a caller.
+
+The adapter is covered by an in-memory R2-compatible test double, including
+partial-write cleanup, corrupted-object rejection, malformed-key rejection,
+and missing-object handling. It does **not** create a Cloudflare binding,
+provision a bucket, expose upload routes, or make the registry operational.
+The next integration step must wire it behind the existing authenticated
+Worker boundary using a real private `LUNA_ASSETS` binding and deployment
+configuration confirmed by the owner.
