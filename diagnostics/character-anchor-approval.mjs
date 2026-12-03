@@ -105,13 +105,23 @@ export function verifyCharacterAnchorApproval(approval, asset) {
       !approval.checks || REQUIRED_CHECKS.some(key => approval.checks[key] !== true)) {
     return fail("CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
   }
-  if (!asset || asset.valid !== true || !asset.manifest ||
-      asset.manifest.kind !== "image" ||
-      approval.assetId !== asset.manifest.assetId ||
-      approval.episodeId !== asset.manifest.episodeId ||
-      approval.sha256 !== asset.manifest.sha256 ||
-      approval.storageKey !== asset.manifest.storageKey ||
-      approval.mimeType !== asset.manifest.mimeType) {
+  const manifest = asset?.manifest;
+  const manifestValid = asset?.valid === true && manifest &&
+    manifest.schemaVersion === 1 &&
+    manifest.kind === "image" &&
+    SAFE_ID.test(manifest.assetId ?? "") &&
+    SAFE_ID.test(manifest.episodeId ?? "") &&
+    SHA256.test(manifest.sha256 ?? "") &&
+    ["image/png", "image/jpeg", "image/webp"].includes(manifest.mimeType) &&
+    manifest.storageKey ===
+      "episodes/" + manifest.episodeId + "/assets/" +
+      manifest.assetId + "/" + manifest.sha256;
+  if (!manifestValid ||
+      approval.assetId !== manifest.assetId ||
+      approval.episodeId !== manifest.episodeId ||
+      approval.sha256 !== manifest.sha256 ||
+      approval.storageKey !== manifest.storageKey ||
+      approval.mimeType !== manifest.mimeType) {
     return fail("CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
   }
   return {
