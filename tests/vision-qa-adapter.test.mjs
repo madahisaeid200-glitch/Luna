@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { assessSceneVisualQuality } from "../diagnostics/vision-qa-adapter.mjs";
 
-const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const digest = createHash("sha256").update(bytes).digest("hex");
 const policy = {
   enabled: true,
@@ -83,6 +83,15 @@ test("unknown provider, missing adapter, malformed bytes and unsupported MIME fa
     "IMAGE_BYTES_INVALID");
   assert.equal((await assessSceneVisualQuality(input({ mimeType: "image/gif" }), options())).code,
     "IMAGE_MIME_TYPE_UNSUPPORTED");
+});
+
+test("rejects MIME labels that do not match the binary image signature", async () => {
+  let calls = 0;
+  const opts = options({ provider: provider(async () => { calls++; return goodEvidence(); }) });
+  const result = await assessSceneVisualQuality(input({ mimeType: "image/jpeg" }), opts);
+  assert.equal(result.code, "IMAGE_SIGNATURE_MISMATCH");
+  assert.equal(result.providerCalled, false);
+  assert.equal(calls, 0);
 });
 
 test("digest mismatch and oversize image fail before provider call", async () => {
