@@ -94,6 +94,24 @@ test("rejects MIME labels that do not match the binary image signature", async (
   assert.equal(calls, 0);
 });
 
+test("rejects WebP headers whose RIFF length disagrees with the payload", async () => {
+  const malformedWebp = new Uint8Array([
+    0x52, 0x49, 0x46, 0x46, 0x20, 0x00, 0x00, 0x00,
+    0x57, 0x45, 0x42, 0x50
+  ]);
+  let calls = 0;
+  const result = await assessSceneVisualQuality(input({
+    imageBytes: malformedWebp,
+    mimeType: "image/webp",
+    expectedSha256: undefined
+  }), options({
+    provider: provider(async () => { calls++; return goodEvidence(); })
+  }));
+  assert.equal(result.code, "IMAGE_SIGNATURE_MISMATCH");
+  assert.equal(result.providerCalled, false);
+  assert.equal(calls, 0);
+});
+
 test("digest mismatch and oversize image fail before provider call", async () => {
   let calls = 0;
   const opts = options({ provider: provider(async () => { calls++; return goodEvidence(); }) });
