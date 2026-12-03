@@ -27,6 +27,8 @@ jobs:
         run: node --test tests/character-appearance-continuity-contract.test.mjs
       - name: Test unified episode QA report (offline fixtures; no media analysis or generation)
         run: node --test tests/episode-qa-report.test.mjs
+      - name: Test scene defect prioritization (offline fixtures; no media analysis or regeneration)
+        run: node --test tests/scene-defect-prioritizer.test.mjs
       - name: Test fail-closed server episode QA boundary (no provider or generation)
         run: node --test tests/server-episode-qa-gate.test.mjs
       - name: Test authenticated Worker episode QA route (no provider or generation)
