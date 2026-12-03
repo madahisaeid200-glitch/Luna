@@ -47,6 +47,8 @@ test("rejects malformed video and frame provenance", () => {
   assert.equal(validate({ sampledFrames: [frames[0]] }).code, "VIDEO_FRAME_SAMPLE_INVALID");
   const duplicateTime = [frames[0], { ...frames[1], timestampMs: 0 }, frames[2]];
   assert.equal(validate({ sampledFrames: duplicateTime }).code, "VIDEO_FRAME_PROVENANCE_INVALID");
+  const duplicateIndex = [frames[0], { ...frames[1], index: 0 }, frames[2]];
+  assert.equal(validate({ sampledFrames: duplicateIndex }).code, "VIDEO_FRAME_PROVENANCE_INVALID");
 });
 
 test("rejects missing or mismatched evidence and frame digest order", () => {
