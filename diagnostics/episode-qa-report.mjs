@@ -131,6 +131,22 @@ export function buildEpisodeQaReport({
     previousTimestamp = frame.timestampMs;
   }
 
+  const videoAssessmentIds = new Set();
+  for (const [layer, assessment] of [["temporal", temporal], ["faceGeometry", geometry]]) {
+    if (typeof assessment.assessmentId !== "string" || !assessment.assessmentId.trim() ||
+        typeof assessment.model !== "string" || !assessment.model.trim()) {
+      return fail("EPISODE_VIDEO_QA_ASSESSMENT_ID_INVALID", "REJECT", {
+        sceneResults, assessmentLayer: layer
+      });
+    }
+    if (videoAssessmentIds.has(assessment.assessmentId)) {
+      return fail("EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED", "REJECT", {
+        sceneResults, assessmentLayer: layer
+      });
+    }
+    videoAssessmentIds.add(assessment.assessmentId);
+  }
+
   const temporalValid = temporal.accepted === true &&
     temporal.code === "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED" &&
     temporal.videoSha256 === videoSha256 &&
