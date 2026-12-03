@@ -32,6 +32,11 @@ export async function assessSceneVisualQuality(input, options = {}) {
       !policy.allowedProviderIds.includes(providerId)) {
     return fail("VISION_PROVIDER_NOT_ALLOWLISTED");
   }
+  if (!Array.isArray(policy.allowedModelIds) ||
+      policy.allowedModelIds.length === 0 ||
+      policy.allowedModelIds.some(id => typeof id !== "string" || !id.trim())) {
+    return fail("VISION_MODEL_ALLOWLIST_INVALID");
+  }
   if (!provider || typeof provider.analyzeImage !== "function") {
     return fail("VISION_PROVIDER_ADAPTER_UNAVAILABLE");
   }
@@ -93,6 +98,12 @@ export async function assessSceneVisualQuality(input, options = {}) {
       !providerResult.checks || typeof providerResult.checks !== "object" ||
       Array.isArray(providerResult.checks)) {
     return fail("VISION_PROVIDER_EVIDENCE_INVALID", true);
+  }
+  if (!policy.allowedModelIds.includes(providerResult.model)) {
+    return fail("VISION_PROVIDER_MODEL_NOT_ALLOWLISTED", true, {
+      providerId,
+      model: providerResult.model
+    });
   }
 
   const scoreKeys = [
