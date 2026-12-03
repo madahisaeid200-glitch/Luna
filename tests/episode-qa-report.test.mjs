@@ -171,4 +171,10 @@ test("rejects a same-length but different ordered sampled-frame manifest", () =>
 
 console.log("PASS: episode QA report combines ordered scene, temporal and face-geometry evidence.");
 console.log("PASS: missing evidence requires review; rejected or inconsistent evidence rejects.");
+test("rejects frame indexes that move backwards while timestamps increase", () => {
+  const backwardsIndex = input();
+  backwardsIndex.video.sampledFrames[1].index = 0;
+  assert.equal(buildEpisodeQaReport(backwardsIndex).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+});
+
 console.log("PASS: even an all-PASS evidence report never verifies identity or authorizes generation.");
