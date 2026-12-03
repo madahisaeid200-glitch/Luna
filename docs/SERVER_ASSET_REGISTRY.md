@@ -11,6 +11,10 @@ Therefore the registry is **not operational in the deployed Worker** until a
 private R2 binding is provisioned and deployed. Do not claim assets are
 durably stored or retrievable in production yet.
 
+For the owner-controlled Cloudflare setup and post-deployment smoke-test sequence,
+see [`R2_PROVISIONING_CHECKLIST.md`](./R2_PROVISIONING_CHECKLIST.md). This guide
+does not create a bucket, choose its name, or deploy a binding.
+
 ## Manifest contract
 
 `buildServerAssetManifest()` accepts only server-generated asset and episode
