@@ -13,6 +13,7 @@ export function validateCharacterAppearanceContinuity({
   referenceAssets,
   scenes,
   evidence,
+  policy,
   minSimilarity = 0.9
 } = {}) {
   const fail = (code, details = {}) => ({
@@ -53,10 +54,33 @@ export function validateCharacterAppearanceContinuity({
     sceneIds.add(scene.sceneId);
   }
 
+  if (!policy || policy.enabled !== true) {
+    return fail("CHARACTER_APPEARANCE_QA_DISABLED");
+  }
+  if (policy.consentConfirmed !== true) {
+    return fail("CHARACTER_APPEARANCE_CONSENT_REQUIRED");
+  }
+  if (policy.externalTransferApproved !== true) {
+    return fail("CHARACTER_APPEARANCE_EXTERNAL_TRANSFER_NOT_APPROVED");
+  }
+  if (policy.providerLicenseApproved !== true) {
+    return fail("CHARACTER_APPEARANCE_PROVIDER_LICENSE_NOT_APPROVED");
+  }
+  if (!Array.isArray(policy.allowedProviderIds) || policy.allowedProviderIds.length === 0 ||
+      policy.allowedProviderIds.some(id => typeof id !== "string" || !id.trim())) {
+    return fail("CHARACTER_APPEARANCE_PROVIDER_ALLOWLIST_INVALID");
+  }
+  if (!Array.isArray(policy.allowedModelIds) || policy.allowedModelIds.length === 0 ||
+      policy.allowedModelIds.some(id => typeof id !== "string" || !id.trim())) {
+    return fail("CHARACTER_APPEARANCE_MODEL_ALLOWLIST_INVALID");
+  }
+
   if (!evidence || typeof evidence !== "object" || Array.isArray(evidence) ||
       evidence.episodeId !== episodeId ||
       typeof evidence.providerId !== "string" || !evidence.providerId.trim() ||
+      !policy.allowedProviderIds.includes(evidence.providerId) ||
       typeof evidence.model !== "string" || !evidence.model.trim() ||
+      !policy.allowedModelIds.includes(evidence.model) ||
       typeof evidence.assessmentId !== "string" || !evidence.assessmentId.trim() ||
       evidence.normalizationVersion !== "appearance-reference-v1" ||
       !Array.isArray(evidence.scenes) || evidence.scenes.length !== scenes.length) {
