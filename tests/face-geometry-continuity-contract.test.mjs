@@ -97,4 +97,12 @@ test("rejects unknown normalization version and unsafe thresholds", () => {
 console.log("PASS: LUNA and LEO facial geometry evidence is assessed independently across exact sampled frames.");
 console.log("PASS: pose/expression-normalized ratio drift, confidence and frame provenance are validated.");
 console.log("PASS: uncertainty, occlusion, malformed geometry and excessive drift fail closed.");
+test("rejects sampled frame indexes that move backwards in timeline order", () => {
+  const backwardsIndex = [frames[0], { ...frames[1], index: 30 }, { ...frames[2], index: 24 }];
+  assert.equal(
+    validate({}, { sampledFrames: backwardsIndex }).code,
+    "FACE_GEOMETRY_FRAME_PROVENANCE_INVALID"
+  );
+});
+
 console.log("PASS: geometry continuity is not identity verification and never unlocks generation.");
