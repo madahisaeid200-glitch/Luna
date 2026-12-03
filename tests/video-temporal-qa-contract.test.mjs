@@ -89,4 +89,12 @@ test("rejects visible defects and invalid policy threshold", () => {
 console.log("PASS: video temporal QA evidence is bound to the exact video and ordered frame digests.");
 console.log("PASS: LUNA and LEO track continuity, motion, lighting and temporal stability are checked per sampled frame.");
 console.log("PASS: malformed, incomplete, low-quality, uncertain and defective evidence fails closed.");
+test("rejects sampled frame indexes that move backwards despite increasing timestamps", () => {
+  const backwardsIndex = [frames[0], { ...frames[1], index: 30 }, { ...frames[2], index: 24 }];
+  assert.equal(
+    validate({ sampledFrames: backwardsIndex }).code,
+    "VIDEO_FRAME_PROVENANCE_INVALID"
+  );
+});
+
 console.log("PASS: evidence acceptance never verifies biometric identity or authorizes generation.");
