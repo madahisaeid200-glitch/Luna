@@ -9,6 +9,8 @@ one deterministic per-episode status:
 2. Video temporal QA evidence bound to a video digest and ordered sampled frames.
 3. Face-geometry continuity evidence for LUNA and LEO, bound to the same video
    and ordered sampled-frame manifest.
+4. Optional, provenance-bound scene defect findings, ranked by severity and
+   attached to the exact scene evidence digest.
 
 The aggregator does not decode media, inspect pixels, call a provider, perform
 face recognition, or authorize image/video generation. The scene adapter
@@ -190,3 +192,16 @@ cross-scene findings as valid evidence. It remains an offline contract
 validator; policy flags are declarations that must be authorized and enforced
 by the trusted server integration, not proof that consent or a provider
 license has independently been verified.
+
+
+The unified episode report can optionally include `sceneDefectReport`. When
+`defectFindings` are supplied, the report requires the explicit defect policy
+and ordered per-scene evidence records. It verifies every finding against the
+matching scene digest, provider, model, and assessment ID before adding
+prioritized recommendations. Missing policy produces `REVIEW`; malformed or
+unbound findings produce `REJECT`. If no defect findings are supplied, the
+report leaves `sceneDefectReport` null rather than interpreting absence of
+findings as proof that no defects exist.
+
+A defect priority of `ACTION_REQUIRED` is an advisory result and does not
+change the episode's evidence-contract status or authorize regeneration.
