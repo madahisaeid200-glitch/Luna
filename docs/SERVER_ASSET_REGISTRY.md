@@ -32,10 +32,12 @@ are not evidence.
 
 1. Provision a private Cloudflare R2 bucket and bind it to the Worker as
    `LUNA_ASSETS`. No bucket name or binding is assumed by this change.
-2. The authenticated `asset_put`/`asset_get` routes are implemented. Configure the binding only after the private bucket is provisioned; uploads are limited to PNG/JPEG/WebP images under 8 MiB, and the Worker generates the asset ID and digest.
+2. The authenticated `asset_put`/`asset_get` routes are implemented. Uploads
+   accept PNG/JPEG/WebP images under 8 MiB; the Worker generates the asset ID,
+   timestamp, digest, and storage key. Client-supplied values are ignored.
 3. On every read, fetch bytes using the manifest's server-derived key and call
-   Worker; enforce per-file and per-episode size limits; accept only supported
-   media types; hash the received bytes; store the bytes and manifest.
+   `verifyServerAssetBytes()`. Never accept a raw external Gradio upload path
+   as a durable asset reference.
 4. Bind every scene QA result to the verified asset ID and SHA-256. Keep
    provider ID, exact model ID, assessment ID, and consent/license records in
    server-owned audit metadata.
@@ -46,25 +48,31 @@ The Worker now reads POST JSON through a streaming byte counter with a 13,000,00
 
 No production Worker configuration or deployment is changed by this contract.
 
-## R2 adapter contract (not yet wired to the Worker)
+## R2 adapter and Worker route contract
 
-`diagnostics/server-asset-store.mjs` now provides a narrow adapter that
-accepts an R2-compatible bucket object supplied by its caller. It writes the
-image bytes under the content-addressed key, writes a JSON manifest sidecar,
-and uses create-only conditional writes to prevent replacement of existing
-objects. Cloudflare R2 returns `null` when a conditional `put()` fails; the
-adapter handles that result explicitly. If sidecar persistence fails after
-the byte object was created, it deliberately does not issue an unconditional
-delete: a concurrent request may already depend on that object. This can
-leave a non-addressable orphan for later reconciliation, which is safer than
-deleting an object another request has adopted. Readback validates the
-requested key, loads both objects, and recomputes size, MIME signature, and
-SHA-256 before returning bytes to a caller.
+`diagnostics/server-asset-store.mjs` provides the narrow R2 adapter used by
+the authenticated Worker routes. It writes image bytes under the
+content-addressed key, writes a JSON manifest sidecar, and uses create-only
+conditional writes to prevent replacement of existing objects. Cloudflare
+R2 returns `null` when a conditional `put()` fails; the adapter handles that
+result explicitly. If sidecar persistence fails after the byte object was
+created, it deliberately does not issue an unconditional delete: a concurrent
+request may already depend on that object. This can leave a non-addressable
+orphan for later reconciliation, which is safer than deleting an object
+another request has adopted. Readback validates the requested key, loads both
+objects, and recomputes size, MIME signature, and SHA-256 before returning
+bytes to the Worker.
 
-The adapter is covered by an in-memory R2-compatible test double, including
-conditional-create conflict handling, safe orphan behavior, corrupted-object rejection, malformed-key rejection,
-and missing-object handling. It does **not** create a Cloudflare binding,
-provision a bucket, expose upload routes, or make the registry operational.
-The next integration step must wire it behind the existing authenticated
-Worker boundary using a real private `LUNA_ASSETS` binding and deployment
-configuration confirmed by the owner.
+The authenticated `asset_put` route accepts a PNG/JPEG/WebP data URL, caps
+decoded image bytes at 8 MiB, generates a fresh asset ID and timestamp, and
+returns the server-computed manifest. The authenticated `asset_get` route
+accepts only a storage key that passes the adapter's strict path validation,
+re-verifies the stored bytes, and returns a data URL. Both routes return 503
+when `LUNA_ASSETS` is absent. Neither route is live in the deployed Worker
+until a private bucket binding is provisioned and deployed.
+
+The adapter and Worker routes are covered by in-memory R2-compatible tests,
+including conditional-create conflicts, safe orphan behavior, corrupted
+object rejection, malformed-key rejection, missing objects, client metadata
+forgery, MIME/signature mismatch, invalid episode IDs, and missing storage
+binding. These tests do not contact a real bucket or external AI provider.
