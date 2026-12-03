@@ -19,6 +19,7 @@ const sceneAssessment = digest => ({
 });
 const temporal = {
   accepted: true, code: "VIDEO_TEMPORAL_QA_EVIDENCE_ACCEPTED",
+  assessmentId: "temporal-fixture-001", model: "mock-temporal-model-v1",
   videoSha256: hash(9), sampledFrameCount: frames.length,
   sampledFramesDigest: digestSampledFrameManifest(frames),
   sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
@@ -27,6 +28,7 @@ const temporal = {
 };
 const geometry = {
   accepted: true, code: "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED",
+  assessmentId: "geometry-fixture-001", model: "mock-geometry-model-v1",
   videoSha256: hash(9), sampledFrameCount: frames.length,
   sampledFramesDigest: digestSampledFrameManifest(frames),
   sampledFrameManifest: frames.map(({ index, timestampMs, sha256 }) => ({ index, timestampMs, sha256 })),
@@ -175,6 +177,31 @@ test("rejects frame indexes that move backwards while timestamps increase", () =
   const backwardsIndex = input();
   backwardsIndex.video.sampledFrames[1].index = 0;
   assert.equal(buildEpisodeQaReport(backwardsIndex).code, "EPISODE_VIDEO_FRAME_MANIFEST_INVALID");
+});
+
+test("requires assessment identifiers and model provenance for both video QA layers", () => {
+  for (const [layer, field] of [
+    ["temporalAssessment", "assessmentId"],
+    ["temporalAssessment", "model"],
+    ["geometryAssessment", "assessmentId"],
+    ["geometryAssessment", "model"]
+  ]) {
+    const bad = input();
+    delete bad.video[layer][field];
+    const report = buildEpisodeQaReport(bad);
+    assert.equal(report.code, "EPISODE_VIDEO_QA_ASSESSMENT_ID_INVALID");
+    assert.equal(report.generationAuthorized, false);
+  }
+});
+
+test("rejects replay of one assessment ID across temporal and geometry QA layers", () => {
+  const replayed = input();
+  replayed.video.geometryAssessment.assessmentId =
+    replayed.video.temporalAssessment.assessmentId;
+  const report = buildEpisodeQaReport(replayed);
+  assert.equal(report.code, "EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED");
+  assert.equal(report.generationAuthorized, false);
+  assert.equal(report.generationStarted, false);
 });
 
 console.log("PASS: even an all-PASS evidence report never verifies identity or authorizes generation.");
