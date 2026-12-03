@@ -48,6 +48,23 @@ test("accepts independent LUNA and LEO anchor matches across ordered scenes", ()
   assert.equal(result.generationStarted, false);
 });
 
+
+test("rejects a shared reference asset or digest for LUNA and LEO", () => {
+  const sharedAssetId = {
+    ...references,
+    LEO: { assetId: references.LUNA.assetId, sha256: hash(2) }
+  };
+  assert.equal(validate({}, { referenceAssets: sharedAssetId }).code,
+    "CHARACTER_REFERENCE_ASSETS_NOT_DISTINCT");
+
+  const sharedDigest = {
+    ...references,
+    LEO: { assetId: "leo-anchor-v2", sha256: references.LUNA.sha256 }
+  };
+  assert.equal(validate({}, { referenceAssets: sharedDigest }).code,
+    "CHARACTER_REFERENCE_ASSETS_NOT_DISTINCT");
+});
+
 test("rejects a scene whose visual similarity falls below the configured threshold", () => {
   const bad = evidence();
   bad.scenes[1].LEO = observation("LEO", 0.84);
