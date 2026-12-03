@@ -60,9 +60,13 @@ export async function assessSceneVisualQuality(input, options = {}) {
     imageBytes[6] === 0x1a && imageBytes[7] === 0x0a;
   const isJpeg = imageBytes.byteLength >= 3 &&
     imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff;
+  const webpRiffSize = imageBytes.byteLength >= 8
+    ? imageBytes[4] + (imageBytes[5] << 8) + (imageBytes[6] << 16) + (imageBytes[7] << 24)
+    : -1;
   const isWebp = imageBytes.byteLength >= 12 &&
     imageBytes[0] === 0x52 && imageBytes[1] === 0x49 &&
     imageBytes[2] === 0x46 && imageBytes[3] === 0x46 &&
+    webpRiffSize === imageBytes.byteLength - 8 &&
     imageBytes[8] === 0x57 && imageBytes[9] === 0x45 &&
     imageBytes[10] === 0x42 && imageBytes[11] === 0x50;
   const signatureMatches =
