@@ -131,3 +131,37 @@ checks the approval decision, owner-role marker, complete checklist, immutable
 safety flags, canonical timestamp, and exact asset ID / episode ID / storage
 key / MIME / SHA-256 match against a fresh integrity-verified asset read.
 A stored JSON record is not trusted merely because it exists in R2.
+
+
+## Authenticated character-anchor approval routes
+
+The Worker now exposes two additional owner-authenticated POST modes when the private
+`LUNA_ASSETS` R2 binding is configured:
+
+- `character_anchor_approve`: accepts a character (`LUNA` or `LEO`), an explicit
+  `APPROVE` decision, a previously issued asset storage key, and the complete owner
+  review checklist. The Worker re-reads and integrity-verifies the image bytes,
+  generates the approval ID and timestamp itself, and writes the approval JSON to
+  `character-anchors/<character>/<approvalId>.approval.json` using a create-only
+  conditional R2 write. A client cannot choose the approval ID or record path.
+- `character_anchor_get`: loads a bounded approval record, checks its requested
+  character and approval ID, re-reads the exact referenced image through the
+  verified asset store, and runs `verifyCharacterAnchorApproval` before returning
+  the limited approval metadata.
+
+Both routes inherit the existing exact-origin and owner-token POST boundary. Missing
+R2 configuration returns 503. Approval records are not overwritten. Persisted JSON
+is treated as untrusted and tampering or an asset digest mismatch is rejected.
+
+This is an owner-declared visual review checklist, not proof that the image actually
+matches the intended person or character. The routes do not perform face recognition,
+biometric identity verification, pixel analysis, or AI generation. Approval keeps
+`generationAuthorized=false` and `generationStarted=false`; video generation remains
+locked behind the separate trusted episode-QA gate.
+
+The Worker routes are covered by in-memory R2 integration tests, including owner
+authentication before storage access, missing storage, incomplete checklist,
+successful approval/readback, and tampered-record rejection. The repository's
+`wrangler.toml` still has no R2 bucket binding, so these routes are not operational
+in deployed environments until an owner provisions and binds the private bucket.
+No production deployment or real R2 write is implied by these tests.
