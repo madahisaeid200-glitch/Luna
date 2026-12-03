@@ -275,20 +275,28 @@ export default {
       if (!env.LUNA_ASSETS) {
         return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
       }
-      const result = await getVerifiedImageAsset({
-        bucket: env.LUNA_ASSETS,
-        storageKey: body.storageKey
-      });
-      if (!result.valid) {
-        const status = result.code === "ASSET_MANIFEST_NOT_FOUND" || result.code === "ASSET_BYTES_NOT_FOUND" ? 404 :
-          result.code === "ASSET_STORAGE_KEY_INVALID" ? 400 : 409;
-        return json({ ok: false, code: result.code, error: "The requested asset is unavailable or failed integrity verification." }, status);
+      try {
+        const result = await getVerifiedImageAsset({
+          bucket: env.LUNA_ASSETS,
+          storageKey: body.storageKey
+        });
+        if (!result.valid) {
+          const status = result.code === "ASSET_MANIFEST_NOT_FOUND" || result.code === "ASSET_BYTES_NOT_FOUND" ? 404 :
+            result.code === "ASSET_STORAGE_KEY_INVALID" ? 400 : 409;
+          return json({ ok: false, code: result.code, error: "The requested asset is unavailable or failed integrity verification." }, status);
+        }
+        return json({
+          ok: true,
+          manifest: result.manifest,
+          dataUrl: "data:" + result.contentType + ";base64," + encodeBase64(result.bytes)
+        });
+      } catch {
+        return json({
+          ok: false,
+          code: "ASSET_STORE_READ_FAILED",
+          error: "The private asset could not be retrieved safely."
+        }, 502);
       }
-      return json({
-        ok: true,
-        manifest: result.manifest,
-        dataUrl: "data:" + result.contentType + ";base64," + encodeBase64(result.bytes)
-      });
     }
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
