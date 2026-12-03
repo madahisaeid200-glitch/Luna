@@ -78,3 +78,47 @@ export function buildCharacterAnchorApproval({
 }
 
 export { REQUIRED_CHECKS as CHARACTER_ANCHOR_REVIEW_CHECKS };
+
+
+/**
+ * Revalidates a persisted approval against the exact verified asset before
+ * any future trusted QA service may consume it. JSON loaded from storage is
+ * treated as untrusted until every binding and safety flag is checked.
+ */
+export function verifyCharacterAnchorApproval(approval, asset) {
+  const fail = code => ({ valid: false, code });
+  if (!approval || approval.accepted !== true || approval.status !== "APPROVED" ||
+      approval.schemaVersion !== 1 ||
+      !SAFE_ID.test(approval.approvalId ?? "") ||
+      !["LUNA", "LEO"].includes(approval.character) ||
+      approval.decision !== "APPROVE" ||
+      approval.reviewerRole !== "OWNER" ||
+      approval.provenance !== "OWNER_APPROVED_VERIFIED_ASSET" ||
+      approval.identityVerified !== false ||
+      approval.biometricRecognitionPerformed !== false ||
+      approval.generationAuthorized !== false ||
+      approval.generationStarted !== false ||
+      typeof approval.approvedAt !== "string" ||
+      !Number.isFinite(Date.parse(approval.approvedAt)) ||
+      new Date(approval.approvedAt).toISOString() !== approval.approvedAt ||
+      !approval.checks || REQUIRED_CHECKS.some(key => approval.checks[key] !== true)) {
+    return fail("CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
+  }
+  if (!asset || asset.valid !== true || !asset.manifest ||
+      asset.manifest.kind !== "image" ||
+      approval.assetId !== asset.manifest.assetId ||
+      approval.episodeId !== asset.manifest.episodeId ||
+      approval.sha256 !== asset.manifest.sha256 ||
+      approval.storageKey !== asset.manifest.storageKey ||
+      approval.mimeType !== asset.manifest.mimeType) {
+    return fail("CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
+  }
+  return {
+    valid: true,
+    character: approval.character,
+    approvalId: approval.approvalId,
+    assetId: approval.assetId,
+    sha256: approval.sha256,
+    storageKey: approval.storageKey
+  };
+}
