@@ -20,6 +20,7 @@ const face = (patch = {}) => ({
 });
 const evidence = () => ({
   assessmentId: "offline-face-geometry-fixture",
+  providerId: "approved-test-geometry-provider",
   model: "mock-normalized-landmark-model-v1",
   normalizationVersion: "pose-expression-normalized-v1",
   videoSha256: hash(9),
