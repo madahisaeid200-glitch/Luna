@@ -49,12 +49,18 @@ No production Worker configuration or deployment is changed by this contract.
 `diagnostics/server-asset-store.mjs` now provides a narrow adapter that
 accepts an R2-compatible bucket object supplied by its caller. It writes the
 image bytes under the content-addressed key, writes a JSON manifest sidecar,
-and removes the bytes if the manifest write fails. Readback validates the
+and uses create-only conditional writes to prevent replacement of existing
+objects. Cloudflare R2 returns `null` when a conditional `put()` fails; the
+adapter handles that result explicitly. If sidecar persistence fails after
+the byte object was created, it deliberately does not issue an unconditional
+delete: a concurrent request may already depend on that object. This can
+leave a non-addressable orphan for later reconciliation, which is safer than
+deleting an object another request has adopted. Readback validates the
 requested key, loads both objects, and recomputes size, MIME signature, and
 SHA-256 before returning bytes to a caller.
 
 The adapter is covered by an in-memory R2-compatible test double, including
-partial-write cleanup, corrupted-object rejection, malformed-key rejection,
+conditional-create conflict handling, safe orphan behavior, corrupted-object rejection, malformed-key rejection,
 and missing-object handling. It does **not** create a Cloudflare binding,
 provision a bucket, expose upload routes, or make the registry operational.
 The next integration step must wire it behind the existing authenticated
