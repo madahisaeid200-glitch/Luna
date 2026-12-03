@@ -43,6 +43,13 @@ export function validateCharacterAppearanceContinuity({
     references[character] = { assetId: ref.assetId, sha256: ref.sha256.toLowerCase() };
   }
 
+  // LUNA and LEO must have independently approved anchors. Reusing the same
+  // asset ID or digest for both can silently collapse two character identities.
+  if (references.LUNA.assetId === references.LEO.assetId ||
+      references.LUNA.sha256 === references.LEO.sha256) {
+    return fail("CHARACTER_REFERENCE_ASSETS_NOT_DISTINCT");
+  }
+
   const sceneIds = new Set();
   for (let i = 0; i < scenes.length; i++) {
     const scene = scenes[i];
@@ -54,18 +61,10 @@ export function validateCharacterAppearanceContinuity({
     sceneIds.add(scene.sceneId);
   }
 
-  if (!policy || policy.enabled !== true) {
-    return fail("CHARACTER_APPEARANCE_QA_DISABLED");
-  }
-  if (policy.consentConfirmed !== true) {
-    return fail("CHARACTER_APPEARANCE_CONSENT_REQUIRED");
-  }
-  if (policy.externalTransferApproved !== true) {
-    return fail("CHARACTER_APPEARANCE_EXTERNAL_TRANSFER_NOT_APPROVED");
-  }
-  if (policy.providerLicenseApproved !== true) {
-    return fail("CHARACTER_APPEARANCE_PROVIDER_LICENSE_NOT_APPROVED");
-  }
+  if (!policy || policy.enabled !== true) return fail("CHARACTER_APPEARANCE_QA_DISABLED");
+  if (policy.consentConfirmed !== true) return fail("CHARACTER_APPEARANCE_CONSENT_REQUIRED");
+  if (policy.externalTransferApproved !== true) return fail("CHARACTER_APPEARANCE_EXTERNAL_TRANSFER_NOT_APPROVED");
+  if (policy.providerLicenseApproved !== true) return fail("CHARACTER_APPEARANCE_PROVIDER_LICENSE_NOT_APPROVED");
   if (!Array.isArray(policy.allowedProviderIds) || policy.allowedProviderIds.length === 0 ||
       policy.allowedProviderIds.some(id => typeof id !== "string" || !id.trim())) {
     return fail("CHARACTER_APPEARANCE_PROVIDER_ALLOWLIST_INVALID");
@@ -101,27 +100,17 @@ export function validateCharacterAppearanceContinuity({
       if (!observation || observation.referenceAssetId !== reference.assetId ||
           typeof observation.referenceSha256 !== "string" ||
           observation.referenceSha256.toLowerCase() !== reference.sha256) {
-        return fail("CHARACTER_APPEARANCE_REFERENCE_MISMATCH", {
-          scenePosition: i, character
-        });
+        return fail("CHARACTER_APPEARANCE_REFERENCE_MISMATCH", { scenePosition: i, character });
       }
       if (observation.visible !== true || observation.assessable !== true ||
           !Number.isFinite(observation.similarityScore) ||
           observation.similarityScore < 0 || observation.similarityScore > 1) {
-        return fail("CHARACTER_APPEARANCE_OBSERVATION_INVALID", {
-          scenePosition: i, character
-        });
+        return fail("CHARACTER_APPEARANCE_OBSERVATION_INVALID", { scenePosition: i, character });
       }
-      scores.push({
-        sceneId: expected.sceneId,
-        character,
-        similarityScore: observation.similarityScore
-      });
+      scores.push({ sceneId: expected.sceneId, character, similarityScore: observation.similarityScore });
       if (observation.similarityScore < minSimilarity) {
         return fail("CHARACTER_APPEARANCE_SIMILARITY_BELOW_THRESHOLD", {
-          scenePosition: i, character,
-          similarityScore: observation.similarityScore,
-          minSimilarity
+          scenePosition: i, character, similarityScore: observation.similarityScore, minSimilarity
         });
       }
     }
