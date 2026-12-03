@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import worker from "../worker.js";
+import { readJsonBodyBounded } from "../diagnostics/read-json-body.mjs";
 
 const origin = "https://madahisaeid200-glitch.github.io";
 
@@ -15,6 +16,35 @@ function post(body, token = "test-owner-token", requestOrigin = origin) {
     body: JSON.stringify(body)
   });
 }
+
+test("bounded JSON parser rejects streamed overflow and accepts valid Worker payloads", async () => {
+  const validRequest = new Request("https://luna-worker.test/", {
+    method: "POST",
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"mode":"ping"}'));
+        controller.close();
+      }
+    }),
+    duplex: "half"
+  });
+  const valid = await readJsonBodyBounded(validRequest, 128);
+  assert.deepEqual(valid, { ok: true, value: { mode: "ping" } });
+
+  const oversizedRequest = new Request("https://luna-worker.test/", {
+    method: "POST",
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('{"data":"' + "x".repeat(256)));
+        controller.close();
+      }
+    }),
+    duplex: "half"
+  });
+  const oversized = await readJsonBodyBounded(oversizedRequest, 128);
+  assert.equal(oversized.status, 413);
+  assert.equal(oversized.code, "REQUEST_BODY_TOO_LARGE");
+});
 
 test("authenticated episode_qa Worker route ignores forged client evidence and stays REVIEW", async () => {
   const response = await worker.fetch(post({
