@@ -13,6 +13,16 @@ const MIME_SIGNATURES = {
 const HEX_256 = /^[a-f0-9]{64}$/;
 const SAFE_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
 
+function isCanonicalTimestamp(value) {
+  if (typeof value !== "string") return false;
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
+}
+
+function expectedStorageKey(manifest) {
+  return "episodes/" + manifest.episodeId + "/assets/" + manifest.assetId + "/" + manifest.sha256;
+}
+
 /**
  * Creates a server-owned manifest from the exact bytes received by a trusted
  * server. The caller must generate assetId and compute/store bytes server-side;
@@ -42,10 +52,12 @@ export async function buildServerAssetManifest({
   if (kind === "video") {
     throw new TypeError("ASSET_MANIFEST_VIDEO_DECODER_REQUIRED");
   }
+  if (!isCanonicalTimestamp(createdAt)) {
+    throw new TypeError("ASSET_MANIFEST_TIMESTAMP_INVALID");
+  }
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-  const storageKey = "episodes/" + episodeId + "/assets/" + assetId + "/" + sha256;
-  return Object.freeze({
+  const manifest = {
     schemaVersion: 1,
     assetId,
     episodeId,
@@ -53,26 +65,37 @@ export async function buildServerAssetManifest({
     mimeType,
     byteLength: bytes.byteLength,
     sha256,
-    storageKey,
+    storageKey: "episodes/" + episodeId + "/assets/" + assetId + "/" + sha256,
     createdAt,
     provenance: "SERVER_COMPUTED_BYTES",
     clientDigestTrusted: false,
     providerAssessmentAttached: false
-  });
+  };
+  return Object.freeze(manifest);
 }
 
 /** Recomputes digest and size from bytes read back from trusted storage. */
 export async function verifyServerAssetBytes(manifest, bytes) {
   if (!manifest || manifest.schemaVersion !== 1 ||
+      typeof manifest.assetId !== "string" || !SAFE_ID.test(manifest.assetId) ||
+      typeof manifest.episodeId !== "string" || !SAFE_ID.test(manifest.episodeId) ||
+      manifest.kind !== "image" ||
+      !Number.isSafeInteger(manifest.byteLength) || manifest.byteLength <= 0 ||
       typeof manifest.sha256 !== "string" || !HEX_256.test(manifest.sha256) ||
+      typeof manifest.mimeType !== "string" || !MIME_SIGNATURES[manifest.mimeType] ||
+      !isCanonicalTimestamp(manifest.createdAt) ||
+      manifest.provenance !== "SERVER_COMPUTED_BYTES" ||
+      manifest.clientDigestTrusted !== false ||
+      manifest.providerAssessmentAttached !== false ||
+      manifest.storageKey !== expectedStorageKey(manifest) ||
       !(bytes instanceof Uint8Array) || bytes.byteLength !== manifest.byteLength) {
     return { valid: false, code: "ASSET_MANIFEST_INVALID" };
+  }
+  if (!MIME_SIGNATURES[manifest.mimeType](bytes)) {
+    return { valid: false, code: "ASSET_CONTENT_SIGNATURE_MISMATCH" };
   }
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const actual = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   if (actual !== manifest.sha256) return { valid: false, code: "ASSET_CONTENT_DIGEST_MISMATCH" };
-  if (!MIME_SIGNATURES[manifest.mimeType]?.(bytes)) {
-    return { valid: false, code: "ASSET_CONTENT_SIGNATURE_MISMATCH" };
-  }
   return { valid: true, assetId: manifest.assetId, episodeId: manifest.episodeId, sha256: actual };
 }
