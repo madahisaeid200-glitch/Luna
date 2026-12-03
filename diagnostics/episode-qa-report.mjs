@@ -131,7 +131,8 @@ export function buildEpisodeQaReport({
     previousTimestamp = frame.timestampMs;
   }
 
-  const videoAssessmentIds = new Set();
+  // Assessment IDs are globally unique across scene and video QA layers.
+  // Reusing a scene token for a video layer is also a replay, not a new assessment.
   for (const [layer, assessment] of [["temporal", temporal], ["faceGeometry", geometry]]) {
     if (typeof assessment.assessmentId !== "string" || !assessment.assessmentId.trim() ||
         typeof assessment.model !== "string" || !assessment.model.trim()) {
@@ -139,12 +140,12 @@ export function buildEpisodeQaReport({
         sceneResults, assessmentLayer: layer
       });
     }
-    if (videoAssessmentIds.has(assessment.assessmentId)) {
+    if (assessmentIds.has(assessment.assessmentId)) {
       return fail("EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED", "REJECT", {
         sceneResults, assessmentLayer: layer
       });
     }
-    videoAssessmentIds.add(assessment.assessmentId);
+    assessmentIds.add(assessment.assessmentId);
   }
 
   const temporalValid = temporal.accepted === true &&
