@@ -67,7 +67,11 @@ The authenticated `asset_put` route accepts a PNG/JPEG/WebP data URL, caps
 decoded image bytes at 8 MiB, generates a fresh asset ID and timestamp, and
 returns the server-computed manifest. The authenticated `asset_get` route
 accepts only a storage key that passes the adapter's strict path validation,
-re-verifies the stored bytes, and returns a data URL. Both routes return 503
+re-verifies the stored bytes, and returns a data URL. Before reading object bodies,
+the adapter rejects manifest sidecars over 16 KiB, manifest-declared image sizes
+over 8 MiB, and R2 object sizes that do not exactly match the manifest; this
+prevents an oversized/corrupt object from being fully loaded into Worker memory.
+Both routes return 503
 when `LUNA_ASSETS` is absent. Neither route is live in the deployed Worker
 until a private bucket binding is provisioned and deployed.
 
