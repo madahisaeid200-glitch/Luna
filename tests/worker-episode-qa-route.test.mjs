@@ -41,6 +41,23 @@ test("authenticated episode_qa Worker route ignores forged client evidence and s
   assert.equal(result.generationStarted, false);
 });
 
+test("video generation is blocked before external upload while server QA remains REVIEW", async () => {
+  const response = await worker.fetch(post({
+    mode: "video",
+    episodeId: "episode-video-guard-001",
+    image: "data:image/png;base64,iVBORw0KGgo=",
+    prompt: "LUNA and LEO walk naturally through a luxury hotel lobby"
+  }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
+
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.equal(result.status, "REVIEW");
+  assert.equal(result.accepted, false);
+  assert.equal(result.generationAuthorized, false);
+  assert.equal(result.generationStarted, false);
+  assert.equal(result.code, "EPISODE_QA_TRUSTED_PROVIDER_NOT_CONFIGURED");
+});
+
 test("episode_qa route rejects missing or invalid owner credentials before routing", async () => {
   const request = post({ mode: "episode_qa", episodeId: "episode-integration-002" });
   const unauthorized = await worker.fetch(request, { LUNA_ACCESS_TOKEN: "different-token" });
