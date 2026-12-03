@@ -71,6 +71,23 @@ test("episode_qa route rejects missing or invalid owner credentials before routi
   assert.equal(unconfigured.status, 503);
 });
 
+test("Worker rejects oversized JSON bodies before parsing or routing", async () => {
+  const request = new Request("https://luna-worker.test/", {
+    method: "POST",
+    headers: {
+      Origin: origin,
+      "Content-Type": "application/json",
+      "Content-Length": "13000001",
+      Authorization: "Bearer test-owner-token"
+    },
+    body: "{}"
+  });
+  const response = await worker.fetch(request, { LUNA_ACCESS_TOKEN: "test-owner-token" });
+  assert.equal(response.status, 413);
+  const result = await response.json();
+  assert.equal(result.code, "REQUEST_BODY_TOO_LARGE");
+});
+
 test("episode_qa route rejects non-approved origins", async () => {
   const response = await worker.fetch(
     post({ mode: "episode_qa", episodeId: "episode-integration-003" }, "test-owner-token", "https://attacker.example"),
