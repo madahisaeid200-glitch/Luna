@@ -140,7 +140,7 @@ jobs:
             'characterDistinctnessReviewed']) {
             assert.ok(html.includes(key), 'Character anchor UI is missing review item: ' + key);
           }
-          assert.match(html, /lunaWorkerFetch\\(endpoint\\(\\),/,
+          assert.ok(html.includes('lunaWorkerFetch(endpoint(),'),
             'Character anchor requests must use the authenticated Worker helper');
           assert.match(html, /generationAuthorized=false/,
             'Character anchor UI must explicitly preserve the no-generation authorization boundary');
