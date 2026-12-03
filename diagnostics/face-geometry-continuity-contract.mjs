@@ -63,6 +63,7 @@ export function validateFaceGeometryContinuity({
   if (!evidence || typeof evidence !== "object" || Array.isArray(evidence) ||
       evidence.videoSha256 !== videoSha256 ||
       typeof evidence.assessmentId !== "string" || !evidence.assessmentId.trim() ||
+      typeof evidence.providerId !== "string" || !evidence.providerId.trim() ||
       typeof evidence.model !== "string" || !evidence.model.trim() ||
       evidence.normalizationVersion !== "pose-expression-normalized-v1" ||
       !Array.isArray(evidence.frames) || evidence.frames.length !== sampledFrames.length) {
@@ -117,6 +118,7 @@ export function validateFaceGeometryContinuity({
     accepted: true,
     code: "FACE_GEOMETRY_CONTINUITY_EVIDENCE_ACCEPTED",
     assessmentId: evidence.assessmentId,
+    providerId: evidence.providerId,
     model: evidence.model,
     normalizationVersion: evidence.normalizationVersion,
     videoSha256,
