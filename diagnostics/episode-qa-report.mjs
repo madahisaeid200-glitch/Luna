@@ -65,6 +65,9 @@ export function buildEpisodeQaReport({
         a.sceneSha256 !== row.sceneSha256 ||
         a.code !== "SCENE_VISUAL_QA_ACCEPTED" ||
         a.providerCalled !== true ||
+        typeof a.providerId !== "string" || !a.providerId.trim() ||
+        typeof a.model !== "string" || !a.model.trim() ||
+        typeof a.assessmentId !== "string" || !a.assessmentId.trim() ||
         a.generationAuthorized !== false || a.generationStarted !== false ||
         a.identityVerified !== false || !a.checks || typeof a.checks !== "object") {
       return fail("EPISODE_SCENE_EVIDENCE_INVALID", "REJECT", { scenePosition: i });
