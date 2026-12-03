@@ -31,6 +31,9 @@ const evidence = () => ({
 });
 const validate = (patch = {}, inputPatch = {}) => validateCharacterAppearanceContinuity({
   episodeId: "episode-01", referenceAssets: references, scenes, evidence: evidence(),
+  policy: { enabled: true, consentConfirmed: true, externalTransferApproved: true,
+    providerLicenseApproved: true, allowedProviderIds: ["offline-fixture-provider"],
+    allowedModelIds: ["offline-appearance-model-v1"] },
   ...inputPatch, ...patch
 });
 
@@ -101,3 +104,37 @@ test("rejects missing evidence, malformed manifests and uncalibrated unsafe poli
 
 console.log("PASS: LUNA and LEO appearance evidence is independently bound to immutable anchor assets and scene digests.");
 console.log("PASS: cross-character anchor swaps, low similarity, missing observations and replayable mismatches fail closed.");
+
+
+test("requires explicit consent, transfer and license approvals before accepting provider evidence", () => {
+  const base = {
+    enabled: true, consentConfirmed: true, externalTransferApproved: true,
+    providerLicenseApproved: true, allowedProviderIds: ["offline-fixture-provider"],
+    allowedModelIds: ["offline-appearance-model-v1"]
+  };
+  assert.equal(validate({}, { policy: { ...base, enabled: false } }).code,
+    "CHARACTER_APPEARANCE_QA_DISABLED");
+  assert.equal(validate({}, { policy: { ...base, consentConfirmed: false } }).code,
+    "CHARACTER_APPEARANCE_CONSENT_REQUIRED");
+  assert.equal(validate({}, { policy: { ...base, externalTransferApproved: false } }).code,
+    "CHARACTER_APPEARANCE_EXTERNAL_TRANSFER_NOT_APPROVED");
+  assert.equal(validate({}, { policy: { ...base, providerLicenseApproved: false } }).code,
+    "CHARACTER_APPEARANCE_PROVIDER_LICENSE_NOT_APPROVED");
+});
+
+test("rejects provider or model evidence outside the explicit allowlists", () => {
+  const unapprovedProvider = evidence();
+  unapprovedProvider.providerId = "unknown-provider";
+  assert.equal(validate({ evidence: unapprovedProvider }).code,
+    "CHARACTER_APPEARANCE_EVIDENCE_INVALID");
+
+  const unapprovedModel = evidence();
+  unapprovedModel.model = "unknown-model";
+  assert.equal(validate({ evidence: unapprovedModel }).code,
+    "CHARACTER_APPEARANCE_EVIDENCE_INVALID");
+
+  assert.equal(validate({}, { policy: { enabled: true, consentConfirmed: true,
+    externalTransferApproved: true, providerLicenseApproved: true,
+    allowedProviderIds: [], allowedModelIds: ["offline-appearance-model-v1"] } }).code,
+    "CHARACTER_APPEARANCE_PROVIDER_ALLOWLIST_INVALID");
+});
