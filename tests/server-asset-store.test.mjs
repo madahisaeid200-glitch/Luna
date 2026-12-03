@@ -66,6 +66,8 @@ test("rejects malformed keys, missing objects and corrupted stored bytes", async
     bucket, assetId: "asset-store-02", episodeId: "episode-store-02",
     mimeType: "image/png", bytes: png
   });
+  await bucket.put(manifest.storageKey, new Uint8Array([...png.slice(0, 9), 0xff, ...png.slice(10)]));
+  assert.equal((await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey })).code, "ASSET_CONTENT_DIGEST_MISMATCH");
   await bucket.delete(manifest.storageKey);
   assert.equal((await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey })).code, "ASSET_BYTES_NOT_FOUND");
 });
