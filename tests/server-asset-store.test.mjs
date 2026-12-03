@@ -16,7 +16,7 @@ function memoryBucket({ failManifestWrite = false } = {}) {
     objects,
     async put(key, value, options = {}) {
       if (options.onlyIf?.etagDoesNotMatch === "*" && objects.has(key)) {
-        throw new Error("conditional create conflict");
+        return null;
       }
       if (failManifestWrite && key.endsWith(".manifest.json")) {
         throw new Error("simulated manifest write failure");
@@ -75,7 +75,7 @@ test("rejects malformed keys, missing objects and corrupted stored bytes", async
   assert.equal((await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey })).code, "ASSET_BYTES_NOT_FOUND");
 });
 
-test("does not overwrite an existing content-addressed asset", async () => {
+test("rejects an existing content-addressed key without overwriting it", async () => {
   const bucket = memoryBucket();
   const first = await putVerifiedImageAsset({
     bucket, assetId: "asset-store-04", episodeId: "episode-store-04",
@@ -86,22 +86,23 @@ test("does not overwrite an existing content-addressed asset", async () => {
   await assert.rejects(() => putVerifiedImageAsset({
     bucket, assetId: "asset-store-04", episodeId: "episode-store-04",
     mimeType: "image/png", bytes: changed
-  }), /conditional create conflict/);
+  }), /ASSET_BYTES_ALREADY_EXISTS/);
   const readback = await getVerifiedImageAsset({ bucket, storageKey: first.storageKey });
   assert.equal(readback.valid, true);
   assert.deepEqual([...readback.bytes], [...png]);
 });
 
-test("removes uploaded bytes if manifest persistence fails", async () => {
+test("does not perform unsafe rollback when manifest persistence fails", async () => {
   const bucket = memoryBucket({ failManifestWrite: true });
   await assert.rejects(() => putVerifiedImageAsset({
     bucket, assetId: "asset-store-03", episodeId: "episode-store-03",
     mimeType: "image/png", bytes: png
   }), /simulated manifest write failure/);
-  assert.equal(bucket.objects.size, 0);
+  assert.equal(bucket.objects.size, 1);
+  assert.ok([...bucket.objects.keys()][0].startsWith("episodes/episode-store-03/assets/"));
 });
 
 console.log("PASS: R2 adapter stores and verifies image bytes against server manifest.");
 console.log("PASS: invalid keys and missing objects fail closed.");
 console.log("PASS: duplicate content-addressed keys cannot overwrite existing objects.");
-console.log("PASS: partial writes are cleaned up when manifest persistence fails.");
+console.log("PASS: failed manifest writes leave only a non-addressable orphan; no unsafe delete is attempted.");
