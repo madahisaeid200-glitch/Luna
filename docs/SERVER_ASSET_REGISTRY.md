@@ -80,3 +80,21 @@ including conditional-create conflicts, safe orphan behavior, corrupted
 object rejection, malformed-key rejection, missing objects, client metadata
 forgery, MIME/signature mismatch, invalid episode IDs, and missing storage
 binding. These tests do not contact a real bucket or external AI provider.
+
+
+## Read-only orphan inventory audit
+
+`diagnostics/asset-orphan-audit.mjs` now includes a bounded R2 listing
+collector in addition to the pure inventory classifier. It follows R2
+pagination using the returned cursor, restricts listing to the `episodes/`
+prefix, detects repeated/missing cursors and malformed pages, and stops if
+the inventory exceeds the configured maximum (never more than 10,000 items).
+A failed or incomplete listing returns an error status rather than a partial
+inventory report. The resulting report separates complete byte/manifest
+pairs, orphaned bytes, orphaned manifests, and unrecognized keys.
+
+This is a read-only diagnostic building block. It is not connected to a
+Worker route, does not delete or repair objects, and has only been exercised
+against offline R2-compatible mocks. A real inventory audit still requires
+the private `LUNA_ASSETS` R2 binding to be provisioned and explicitly enabled
+in a controlled operational workflow.
