@@ -173,3 +173,20 @@ character attribution. This is prioritization only: the module does not
 inspect images or video, infer defects, call a provider, modify assets, or
 start regeneration. Every result requires human review, and both
 `regenerationAuthorized` and `regenerationStarted` remain false.
+
+
+## Defect finding provenance and consent policy
+
+The scene defect prioritizer requires an explicit enabled policy with confirmed
+consent, external-transfer approval, provider-license approval, and non-empty
+provider/model allowlists. Each scene must carry an ordered evidence record
+whose scene ID, SHA-256 digest, provider ID, model ID, and assessment ID are
+validated. Every defect finding must repeat and exactly match that scene's
+evidence identifiers. Findings that cannot be bound to the exact scene digest
+and assessment are rejected rather than ranked.
+
+This protects the prioritizer from accidentally treating detached or
+cross-scene findings as valid evidence. It remains an offline contract
+validator; policy flags are declarations that must be authorized and enforced
+by the trusted server integration, not proof that consent or a provider
+license has independently been verified.
