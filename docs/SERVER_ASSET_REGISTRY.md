@@ -117,12 +117,14 @@ a face-recognition system and does not infer that two images depict the same
 person. A human must visually inspect the exact retrieved image before
 approving it.
 
-This is currently a tested contract only: it is not wired to a Worker route,
-does not persist approval records to R2, and does not make any uploaded image
-an approved anchor automatically. The caller must enforce the authenticated
-owner-only approval action and store the resulting record immutably before
-any future QA provider may use it. The checklist flags are recorded declarations,
-not independent proof that the review happened.
+The contract is now wired to the authenticated Worker approval/readback
+routes described below. When a private `LUNA_ASSETS` binding is configured,
+the Worker re-reads the uploaded image through the integrity-verifying asset
+store and persists the immutable approval record in R2 using a create-only
+conditional write. Without that binding, both routes return 503 and no
+approval is persisted. The checklist flags remain owner-declared statements,
+not independent proof that the review happened; an actual human must inspect
+the exact image before submitting the checklist.
 
 
 Persisted approval records must be revalidated with
