@@ -1,4 +1,5 @@
 import { buildServerEpisodeQaGate } from "./diagnostics/server-episode-qa-gate.mjs";
+import { readJsonBodyBounded } from "./diagnostics/read-json-body.mjs";
 
 const ALLOWED_ORIGIN = "https://madahisaeid200-glitch.github.io";
 const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
@@ -187,8 +188,15 @@ export default {
     }
     if (request.method !== "POST") return json({ error: "Use GET for health check or POST to generate a script." }, 405);
 
-    let body;
-    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
+    const parsedBody = await readJsonBodyBounded(request, 13_000_000);
+    if (!parsedBody.ok) {
+      const messages = {
+        REQUEST_BODY_TOO_LARGE: "Request body exceeds the Worker safety limit.",
+        INVALID_JSON: "Invalid JSON body. Send a JSON object with Content-Type: application/json."
+      };
+      return json({ error: messages[parsedBody.code] || "Request body could not be read.", code: parsedBody.code }, parsedBody.status);
+    }
+    const body = parsedBody.value;
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
