@@ -42,6 +42,14 @@ test("accepts bounded per-character geometry continuity without claiming identit
   assert.equal(result.generationStarted, false);
 });
 
+test("rejects negative sampled frame timestamps", () => {
+  const negativeTimestamp = [{ ...frames[0], timestampMs: -1 }, frames[1], frames[2]];
+  assert.equal(
+    validate({}, { sampledFrames: negativeTimestamp }).code,
+    "FACE_GEOMETRY_FRAME_PROVENANCE_INVALID"
+  );
+});
+
 test("rejects duplicate sampled frame indexes", () => {
   const duplicateIndex = [frames[0], { ...frames[1], index: 0 }, frames[2]];
   assert.equal(validate({}, { sampledFrames: duplicateIndex }).code, "FACE_GEOMETRY_FRAME_PROVENANCE_INVALID");
