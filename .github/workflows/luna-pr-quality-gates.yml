@@ -29,6 +29,8 @@ jobs:
         run: node --test tests/server-episode-qa-gate.test.mjs
       - name: Test authenticated Worker episode QA route (no provider or generation)
         run: node --test tests/worker-episode-qa-route.test.mjs
+      - name: Test bounded Worker JSON request parsing (offline; no provider or generation)
+        run: node --test tests/read-json-body.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
