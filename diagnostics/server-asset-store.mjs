@@ -5,7 +5,7 @@ import {
 
 function requireBucket(bucket) {
   if (!bucket || typeof bucket.put !== "function" ||
-      typeof bucket.get !== "function" || typeof bucket.delete !== "function") {
+      typeof bucket.get !== "function") {
     throw new TypeError("ASSET_STORE_BINDING_INVALID");
   }
 }
@@ -15,9 +15,10 @@ function manifestKey(storageKey) {
 }
 
 /**
- * Writes bytes first and the server-computed manifest second. If manifest
- * persistence fails, the newly written object is deleted to avoid an
- * unaddressable asset. The caller must pass a private, authenticated R2 bucket.
+ * Create-only writes prevent replacement of existing objects. A failed
+ * sidecar write intentionally leaves any newly-created bytes untouched:
+ * unconditional rollback could delete an object another concurrent request
+ * has already adopted. Orphans are safe and can be reconciled separately.
  */
 export async function putVerifiedImageAsset({
   bucket,
@@ -32,7 +33,7 @@ export async function putVerifiedImageAsset({
     assetId, episodeId, kind: "image", mimeType, bytes, createdAt
   });
 
-  await bucket.put(manifest.storageKey, bytes, {
+  const storedBytes = await bucket.put(manifest.storageKey, bytes, {
     httpMetadata: { contentType: mimeType },
     customMetadata: {
       schemaVersion: "1",
@@ -43,14 +44,30 @@ export async function putVerifiedImageAsset({
     onlyIf: { etagDoesNotMatch: "*" }
   });
 
-  try {
-    await bucket.put(manifestKey(manifest.storageKey), JSON.stringify(manifest), {
+  if (storedBytes === null) {
+    throw new Error("ASSET_BYTES_ALREADY_EXISTS");
+  }
+
+  const storedManifest = await bucket.put(
+    manifestKey(manifest.storageKey),
+    JSON.stringify(manifest),
+    {
       httpMetadata: { contentType: "application/json" },
       onlyIf: { etagDoesNotMatch: "*" }
+    }
+  );
+
+  if (storedManifest === null) {
+    // Do not delete the bytes: another request may already depend on them.
+    const existing = await getVerifiedImageAsset({
+      bucket,
+      storageKey: manifest.storageKey
     });
-  } catch (error) {
-    await bucket.delete(manifest.storageKey);
-    throw error;
+    if (existing.valid &&
+        JSON.stringify(existing.manifest) === JSON.stringify(manifest)) {
+      return existing.manifest;
+    }
+    throw new Error("ASSET_MANIFEST_ALREADY_EXISTS");
   }
 
   return manifest;
