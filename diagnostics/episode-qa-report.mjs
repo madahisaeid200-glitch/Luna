@@ -44,6 +44,7 @@ export function buildEpisodeQaReport({
   }
 
   const sceneResults = [];
+  const assessmentIds = new Set();
   for (let i = 0; i < expectedSceneIds.length; i++) {
     const row = scenes[i];
     const expectedId = expectedSceneIds[i];
@@ -72,6 +73,10 @@ export function buildEpisodeQaReport({
         a.identityVerified !== false || !a.checks || typeof a.checks !== "object") {
       return fail("EPISODE_SCENE_EVIDENCE_INVALID", "REJECT", { scenePosition: i });
     }
+    if (assessmentIds.has(a.assessmentId)) {
+      return fail("EPISODE_SCENE_ASSESSMENT_REPLAYED", "REJECT", { scenePosition: i });
+    }
+    assessmentIds.add(a.assessmentId);
     for (const key of SCORE_KEYS) {
       if (!Number.isFinite(a.checks[key]) || a.checks[key] < 8 || a.checks[key] > 10) {
         return fail("EPISODE_SCENE_SCORE_INVALID", "REJECT", {
