@@ -45,6 +45,35 @@
 <p class="hint" id="characterStatus" role="status">مشخصات اولیه آماده است.</p>
 </section>
 
+
+<section class="panel" id="characterAnchorReview" style="border:2px solid #d9c6d8">
+  <div class="eyebrow">OWNER REVIEW · VERIFIED IMAGE ASSET</div>
+  <h2>تصویر مرجع لونا و لئو / Character Anchor Review</h2>
+  <p class="hint">این بخش فقط تصویر را در فضای خصوصی R2 ذخیره و برای بازبینی انسانی نمایش می‌دهد. تصویر باید با چشم خودت بررسی شود؛ این فرایند تشخیص هویت یا تأیید خودکار چهره نیست و مجوز تولید ویدئو صادر نمی‌کند.</p>
+  <div class="field"><label for="anchorCharacter">شخصیت</label><select id="anchorCharacter"><option value="LUNA">LUNA</option><option value="LEO">LEO</option></select></div>
+  <div class="field"><label for="anchorImageFile">انتخاب تصویر مرجع (PNG / JPEG / WebP، حداکثر ۸ مگابایت)</label><input id="anchorImageFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+  <div class="actions"><button class="primary" id="anchorUpload" type="button">۱. ذخیره امن و نمایش دوباره تصویر</button><button id="anchorRetrieve" type="button">بازیابی تأیید قبلی</button></div>
+  <p class="hint" id="anchorStatus" role="status">ابتدا تصویر را انتخاب کن. برای ذخیره، اتصال Worker و توکن خصوصی لازم است.</p>
+  <div id="anchorPreviewWrap" style="display:none;margin-top:12px">
+    <img id="anchorPreview" alt="Verified character reference image for manual review" style="display:block;width:100%;max-width:480px;max-height:640px;object-fit:contain;margin:auto;border-radius:14px;background:#eee">
+    <p class="hint" id="anchorManifestInfo"></p>
+  </div>
+  <div id="anchorChecklist" class="checklist" style="display:none;margin-top:14px">
+    <h3>بازبینی چشمی اجباری پیش از تأیید</h3>
+    <p class="hint">فقط وقتی هر مورد را شخصاً در تصویر بررسی کردی تیک بزن.</p>
+    <label><input type="checkbox" data-anchor-check="faceAppearanceReviewed"> <span>چهره و ویژگی‌های ظاهری با شخصیت انتخاب‌شده سازگار است.</span></label>
+    <label><input type="checkbox" data-anchor-check="hairAndStyleReviewed"> <span>مو، رنگ و استایل ظاهری درست است.</span></label>
+    <label><input type="checkbox" data-anchor-check="neckAndBodyContinuityReviewed"> <span>اتصال صورت، گردن و بدن طبیعی و بدون ناهماهنگی است.</span></label>
+    <label><input type="checkbox" data-anchor-check="bodyProportionsReviewed"> <span>تناسب اندام طبیعی است و اغراق ندارد.</span></label>
+    <label><input type="checkbox" data-anchor-check="handsAndAnatomyReviewed"> <span>دست‌ها و آناتومی قابل قبول و طبیعی‌اند.</span></label>
+    <label><input type="checkbox" data-anchor-check="lightingAndImageQualityReviewed"> <span>نور، بافت پوست و کیفیت تصویر قابل قبول است.</span></label>
+    <label><input type="checkbox" data-anchor-check="characterDistinctnessReviewed"> <span>این تصویر با شخصیت دیگر اشتباه نمی‌شود.</span></label>
+    <div class="actions"><button class="primary" id="anchorApprove" type="button" disabled>۲. تأیید انسانی همین تصویر</button></div>
+  </div>
+  <div class="field"><label for="anchorApprovalId">شناسه تأیید ذخیره‌شده</label><input id="anchorApprovalId" inputmode="text" autocomplete="off" placeholder="پس از تأیید، این شناسه ذخیره می‌شود"></div>
+  <p class="hint">تأیید فقط یک رکورد بازبینی انسانیِ متصل به هش تصویر می‌سازد. identityVerified=false و generationAuthorized=false باقی می‌مانند.</p>
+</section>
+
 <section class="panel" id="visualProduction">
 <div class="eyebrow">IMAGE → VIDEO · FIRST TEST</div><h2>ساخت تصویر و ویدئوی آزمایشی / Image-to-video test</h2>
 <p class="hint">پس از ساخت تصویر مرجع، Wan 2.2 آن را به یک کلیپ واقعی و متحرک تبدیل می‌کند. تولید از GPU ابری رایگان Hugging Face استفاده می‌کند و ممکن است در صف بماند.</p>
@@ -1363,4 +1392,91 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
  });
 })();
 </script>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const section = $('characterAnchorReview');
+  if (!section) return;
+  const state = { manifest: null, dataUrl: '', episodeId: '', approvalId: '' };
+  const checks = ['faceAppearanceReviewed','hairAndStyleReviewed','neckAndBodyContinuityReviewed','bodyProportionsReviewed','handsAndAnatomyReviewed','lightingAndImageQualityReviewed','characterDistinctnessReviewed'];
+  const status = $('anchorStatus');
+  const endpoint = () => ($('aiEndpoint')?.value || 'https://orange-firefly-6434.madahisaeid200.workers.dev').trim().replace(/\/$/,'');
+  const token = () => { try { return sessionStorage.getItem('lunaAccessToken') || ''; } catch (_) { return ''; } };
+  function say(message, bad=false){ status.textContent=message; status.style.color=bad?'#b42318':'#16834a'; }
+  function resetChecks(){ section.querySelectorAll('[data-anchor-check]').forEach(x=>x.checked=false); $('anchorApprove').disabled=true; }
+  function allChecked(){ return checks.every(key=>section.querySelector('[data-anchor-check="'+key+'"]')?.checked===true); }
+  async function post(payload){
+    const access=token();
+    if(!access) throw new Error('ابتدا در بخش اتصال هوش مصنوعی، توکن خصوصی را اعمال کن؛ توکن در این صفحه ذخیره یا نمایش داده نمی‌شود.');
+    const response=await fetch(endpoint(),{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json','Authorization':'Bearer '+access},body:JSON.stringify(payload)});
+    let data={}; try{data=await response.json()}catch(_){}
+    if(!response.ok || data.ok===false) throw new Error('HTTP '+response.status+' · '+(data.error||data.code||'درخواست ناموفق بود.'));
+    return data;
+  }
+  function showAsset(manifest,dataUrl){
+    state.manifest=manifest; state.dataUrl=dataUrl;
+    $('anchorPreview').src=dataUrl; $('anchorPreviewWrap').style.display='block';
+    $('anchorManifestInfo').textContent='شناسه دارایی: '+manifest.assetId+' · SHA-256: '+manifest.sha256+' · نوع: '+manifest.mimeType;
+    $('anchorChecklist').style.display='block'; resetChecks();
+  }
+  async function retrieveAsset(storageKey){
+    const result=await post({mode:'asset_get',storageKey});
+    showAsset(result.manifest,result.dataUrl);
+    return result;
+  }
+  $('anchorUpload').addEventListener('click',async()=>{
+    const button=$('anchorUpload'),file=$('anchorImageFile').files?.[0];
+    if(!file){say('ابتدا یک تصویر انتخاب کن.',true);return;}
+    if(!['image/png','image/jpeg','image/webp'].includes(file.type)){say('فقط PNG، JPEG یا WebP پذیرفته می‌شود.',true);return;}
+    if(file.size<1 || file.size>8*1024*1024){say('حجم تصویر باید کمتر از ۸ مگابایت باشد.',true);return;}
+    button.disabled=true; say('در حال ارسال تصویر به فضای خصوصی…');
+    try{
+      const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('خواندن فایل تصویر ناموفق بود.'));reader.readAsDataURL(file)});
+      const episodeId='anchor-review-'+crypto.randomUUID().replace(/-/g,'');
+      const result=await post({mode:'asset_put',episodeId,image:dataUrl});
+      if(!result.manifest?.storageKey) throw new Error('پاسخ ذخیره‌سازی فاقد شناسه معتبر تصویر است.');
+      state.episodeId=episodeId;
+      await retrieveAsset(result.manifest.storageKey);
+      localStorage.setItem('lunaAnchorAsset_'+$('anchorCharacter').value,JSON.stringify({storageKey:result.manifest.storageKey,assetId:result.manifest.assetId,sha256:result.manifest.sha256,episodeId}));
+      say('تصویر از ذخیره‌ساز خصوصی دوباره خوانده شد. حالا خود تصویر را بررسی کن و فقط مواردی را که واقعاً درست‌اند علامت بزن.');
+    }catch(error){say('ذخیره/بازیابی انجام نشد: '+(error.message||String(error)),true);}
+    finally{button.disabled=false;}
+  });
+  $('anchorChecklist').addEventListener('change',()=>{$('anchorApprove').disabled=!allChecked();});
+  $('anchorApprove').addEventListener('click',async()=>{
+    if(!state.manifest?.storageKey || !allChecked()){say('تصویر ذخیره‌شده و تکمیل هر هفت مورد بازبینی لازم است.',true);return;}
+    const button=$('anchorApprove'),character=$('anchorCharacter').value,review={};
+    checks.forEach(key=>review[key]=true);
+    button.disabled=true;say('در حال ثبت تأیید انسانیِ متصل به هش تصویر…');
+    try{
+      const result=await post({mode:'character_anchor_approve',character,decision:'APPROVE',storageKey:state.manifest.storageKey,checks:review});
+      state.approvalId=result.approval?.approvalId||'';
+      if(!state.approvalId) throw new Error('سرور شناسه تأیید برنگرداند.');
+      $('anchorApprovalId').value=state.approvalId;
+      localStorage.setItem('lunaAnchorApproval_'+character,state.approvalId);
+      say('رکورد بازبینی انسانی ذخیره شد. این تأیید هویت نیست و تولید ویدئو را مجاز نمی‌کند.');
+    }catch(error){say('تأیید ذخیره نشد: '+(error.message||String(error)),true);}
+    finally{button.disabled=!allChecked();}
+  });
+  $('anchorRetrieve').addEventListener('click',async()=>{
+    const character=$('anchorCharacter').value;
+    const approvalId=($('anchorApprovalId').value||localStorage.getItem('lunaAnchorApproval_'+character)||'').trim();
+    if(!/^[a-f0-9]{32}$/.test(approvalId)){say('برای این شخصیت شناسه تأیید معتبر پیدا نشد.',true);return;}
+    $('anchorRetrieve').disabled=true;say('در حال بازیابی رکورد و بررسی دوباره تصویر…');
+    try{
+      const result=await post({mode:'character_anchor_get',character,approvalId});
+      $('anchorApprovalId').value=result.approval.approvalId;
+      await retrieveAsset(result.approval.storageKey);
+      checks.forEach(key=>{const box=section.querySelector('[data-anchor-check="'+key+'"]');if(box)box.checked=result.approval.checks?.[key]===true;});
+      $('anchorApprove').disabled=true;
+      say('رکورد و تصویر مرجع بازیابی و از نظر اتصال به هش دوباره بررسی شدند. بازبینی انسانی همچنان مسئولیت مالک است.');
+    }catch(error){say('بازیابی تأیید ناموفق بود: '+(error.message||String(error)),true);}
+    finally{$('anchorRetrieve').disabled=false;}
+  });
+  $('anchorCharacter').addEventListener('change',()=>{state.manifest=null;state.dataUrl='';state.episodeId='';$('anchorPreviewWrap').style.display='none';$('anchorChecklist').style.display='none';$('anchorApprovalId').value=localStorage.getItem('lunaAnchorApproval_'+$('anchorCharacter').value)||'';say('شخصیت انتخاب شد؛ تصویر مرجع را بارگذاری کن.');});
+  $('anchorApprovalId').value=localStorage.getItem('lunaAnchorApproval_LUNA')||'';
+})();
+</script>
+
 </body>\n</html>\n
