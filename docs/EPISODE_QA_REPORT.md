@@ -79,3 +79,12 @@ and that identifier must be unique within the episode report. Reusing one
 assessment ID for multiple scenes is rejected as
 `EPISODE_SCENE_ASSESSMENT_REPLAYED`; this prevents a single provider result
 from being counted as independent evidence for multiple scene assets.
+
+
+## Image content-type verification
+
+Before any provider call, the visual QA adapter checks the image's binary
+signature against its declared MIME type for PNG, JPEG, and WebP. A mismatch
+is rejected as `IMAGE_SIGNATURE_MISMATCH`; the provider is not called. This
+prevents an untrusted MIME label from being treated as proof of the actual
+uploaded file format.
