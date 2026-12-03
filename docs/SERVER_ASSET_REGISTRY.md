@@ -42,6 +42,8 @@ are not evidence.
 5. Keep generation fail-closed until the full provenance, trusted QA, and
    explicit human approval flow is complete.
 
+The Worker now reads POST JSON through a streaming byte counter with a 13,000,000-byte hard cap. A declared oversized Content-Length is rejected before parsing; requests without that header are still counted chunk by chunk, and oversized streams are cancelled. Malformed UTF-8/JSON is rejected without entering any route. Unit tests cover declared and streamed oversize, valid JSON, malformed JSON, and invalid UTF-8; a direct Worker test verifies the 413 response occurs before route dispatch.
+
 No production Worker configuration or deployment is changed by this contract.
 
 ## R2 adapter contract (not yet wired to the Worker)
