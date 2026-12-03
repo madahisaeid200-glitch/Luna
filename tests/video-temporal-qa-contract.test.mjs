@@ -19,6 +19,7 @@ const checks = {
 };
 const evidence = () => ({
   assessmentId: "offline-video-fixture-001",
+  providerId: "approved-test-video-provider",
   model: "mock-temporal-model-v1",
   videoSha256: hash(9),
   decision: "PASS",
