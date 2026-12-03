@@ -103,3 +103,25 @@ different within one episode report. Missing identifiers are rejected as
 is rejected as `EPISODE_VIDEO_QA_ASSESSMENT_REPLAYED`. This is evidence
 traceability only; it does not prove that the named model actually inspected
 the media or that its assessment is correct.
+
+
+## Fictional-character appearance anchor continuity
+
+`validateCharacterAppearanceContinuity()` adds a separate evidence contract
+for checking LUNA and LEO independently against their designated reference
+assets across the ordered episode scenes. Each anchor is bound by both a
+server-owned asset ID and SHA-256 digest; each scene is bound by its scene ID
+and image digest. The provider evidence must preserve the correct LUNA/LEO
+anchor assignment, include both characters as visible and assessable, and
+report a similarity score meeting the configured threshold. Swapped anchors,
+scene reordering, digest mismatches, missing observations, and low scores
+fail closed.
+
+The default minimum similarity is 0.90. This is a provisional engineering
+threshold, not a scientifically calibrated quality boundary. It must be
+validated against a licensed, human-reviewed set of LUNA/LEO test renders
+before any operational use. The module does not compute similarity, inspect
+pixels, identify a real person, verify biometric identity, or authorize
+generation. It only validates evidence reported by a future trusted provider.
+It is currently an offline-tested building block and is not wired into the
+Worker's production episode gate.
