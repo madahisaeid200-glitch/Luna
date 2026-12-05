@@ -145,7 +145,7 @@ jobs:
           assert.match(html, /generationAuthorized=false/,
             'Character anchor UI must explicitly preserve the no-generation authorization boundary');
           const autoStart = html.indexOf("el('autoProduce').onclick=async()=>");
-          const autoEnd = html.indexOf("el('copyAutoError').onclick=", autoStart);
+          const autoEnd = html.indexOf("const panel=el('autoErrorPanel')", autoStart);
           assert.ok(autoStart >= 0 && autoEnd > autoStart, 'Missing auto-production handler');
           const autoHandler = html.slice(autoStart, autoEnd);
           const qaPreflight = autoHandler.indexOf("mode:'episode_qa'");
