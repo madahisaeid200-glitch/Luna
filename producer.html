@@ -520,10 +520,31 @@ function reportLunaDiagnostic(message){logLunaDiagnostic('user-report',message,{
   const continuityPrompt=reference?' Compare the REFERENCE IMAGE and CANDIDATE IMAGE directly. The reference is the first image and the candidate is the second. Judge identity, not pose or lighting: same LUNA face and same LEO face, including facial structure, eyes, nose, mouth, age appearance, skin tone and hairline. Do not pass merely because hair/clothing/style match. Return three additional exact fields: IDENTITY CONSISTENCY: PASS or FAIL; LUNA FACE MATCH: YES or NO; LEO FACE MATCH: YES or NO. If either face is obscured, too small, turned away, or uncertain, answer NO/FAIL. Also note wardrobe mismatch as a visible defect.':'';
   const {response,data}=await fetchLunaJsonWithTimeout(endpoint,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({mode:'analyze_image',image:compact,...(reference?{referenceImage:reference}:{}),prompt:basePrompt+continuityPrompt})},120000);
   if(!response.ok)throw new Error((data.error||'تحلیل تصویر ناموفق بود')+(data.details?' — '+(Array.isArray(data.details)?data.details.join(' | '):data.details):''));
-  const analysis=data.analysis||data.response||data.result||'';
+  if(data.assessmentType!=='ADVISORY_IMAGE_REVIEW'||
+     data.providerTrust!=='UNVERIFIED'||
+     data.evidenceProvenance!=='THIRD_PARTY_MODEL_TEXT_ONLY'||
+     data.humanReviewRequired!==true||
+     data.identityVerified!==false||
+     data.generationAuthorized!==false||
+     data.generationStarted!==false){
+    throw new Error('پاسخ تحلیل تصویر فاقد قرارداد معتبرِ ارزیابی مشورتی است؛ نتیجه برای کنترل کیفیت پذیرفته نشد.');
+  }
+  const analysis=data.analysis;
   if(typeof analysis!=='string'||!analysis.trim())throw new Error('مدل بینایی گزارش قابل ارزیابی برنگرداند.');
-  return {analysis:analysis.trim(),model:data.model||'vision-model'};
+  return {analysis:analysis.trim(),model:data.model||'vision-model',provider:data.provider||'unknown',assessment:data};
 }
+
+function canUseLunaVisionAssessmentForQa(assessment){
+  return !!assessment &&
+    assessment.assessmentType==='TRUSTED_SCENE_QA' &&
+    assessment.providerTrust==='VERIFIED' &&
+    assessment.evidenceProvenance==='SERVER_VERIFIED_MEDIA' &&
+    assessment.humanReviewRequired===false &&
+    assessment.identityVerified===true &&
+    assessment.generationAuthorized===true &&
+    assessment.generationStarted===false;
+}
+
 function validateLunaIdentityContinuity(analysis){
   const value=String(analysis||'');
   const identityPass=/^\s*IDENTITY CONSISTENCY\s*:\s*PASS\s*$/im.test(value);
@@ -559,17 +580,18 @@ el('analyzeSceneImage').onclick=async()=>{
   const button=el('analyzeSceneImage');button.disabled=true;
   el('imageAnalysisStatus').textContent='در حال کنترل کیفیت تصویر و ثبات شخصیت‌ها…';
   try{
-    const {analysis,model}=await analyzeLunaImageData(generatedImageData);
-    const qa=validateLunaImageQa(analysis,true);
-    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=qa.pass;generatedSceneImages[0].qaReport=analysis;}
-    firstSceneQaPassed=qa.pass;
-    el('imageAnalysisReport').textContent=analysis;
-    el('imageAnalysisStatus').textContent=qa.pass?'تصویر صحنه اول تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر برای تولید ادامه قسمت رد شد: '+qa.reason;
-    el('generateMoreScenes').disabled=!qa.pass;
-    el('makePreviewVideo').disabled=!qa.pass;
+    const {analysis,model,provider,assessment}=await analyzeLunaImageData(generatedImageData);
+    const trusted=canUseLunaVisionAssessmentForQa(assessment);
+    const qa=trusted?validateLunaImageQa(analysis,true):{pass:false,reason:'این خروجی فقط تحلیل مشورتیِ مدل است؛ هویت و کیفیت تأیید نشده و ادامه تولید قفل می‌ماند.'};
+    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=false;generatedSceneImages[0].qaReport=analysis;}
+    firstSceneQaPassed=false;
+    el('imageAnalysisReport').textContent='نوع ارزیابی: '+assessment.assessmentType+'\\nارائه‌دهنده: '+provider+'\\nمدل: '+model+'\\nاعتماد ارائه‌دهنده: '+assessment.providerTrust+'\\nمنشأ شواهد: '+assessment.evidenceProvenance+'\\nتأیید هویت: '+assessment.identityVerified+'\\nمجوز تولید: '+assessment.generationAuthorized+'\\n\\n'+analysis;
+    el('imageAnalysisStatus').textContent='گزارش مشورتی دریافت شد؛ این گزارش تأیید کیفیت یا هویت نیست. ادامه تولید ویدئو و صحنه‌ها تا فعال‌شدن ارزیابی معتبر سرور قفل است.';
+    el('generateMoreScenes').disabled=true;
+    el('makePreviewVideo').disabled=true;
     el('generateWanClips').disabled=true;el('makeVoicedVideo').disabled=true;
-    el('visualStatus').textContent=qa.pass?'کنترل کیفیت صحنه اول موفق بود ('+model+').':'کنترل کیفیت ناموفق بود؛ تصویر را دوباره بساز. '+qa.reason;
-    logLunaDiagnostic('image-qa-'+(qa.pass?'pass':'fail'),qa.reason,{model,people:qa.people,realism:qa.realism,anatomy:qa.anatomy});
+    el('visualStatus').textContent='تحلیل تصویر ('+provider+' / '+model+') فقط برای کمک به بازبینی انسانی است؛ تأیید خودکار صادر نشد.';
+    logLunaDiagnostic('image-qa-advisory',qa.reason,{model,provider,assessmentType:assessment.assessmentType,providerTrust:assessment.providerTrust,evidenceProvenance:assessment.evidenceProvenance});
   }catch(e){
     firstSceneQaPassed=false;
     if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
@@ -659,6 +681,9 @@ el('generateSceneImage').onclick=async()=>{
         const dataUrl='data:'+(data.mimeType||'image/jpeg')+';base64,'+data.image;
         el('visualStatus').textContent='در حال کنترل کیفیت تصویر صحنه '+shot.id+'…';
         const sceneQa=await analyzeLunaImageData(dataUrl,generatedImageData);
+        if(!canUseLunaVisionAssessmentForQa(sceneQa.assessment)){
+          throw new Error('صحنه '+shot.id+' فقط گزارش مشورتیِ تأییدنشده دارد؛ کنترل کیفیت معتبر و تطبیق هویت از سمت سرور فعال نیست.');
+        }
         const sceneQaResult=validateLunaImageQa(sceneQa.analysis,true);
         const identityQaResult=validateLunaIdentityContinuity(sceneQa.analysis);
         if(!sceneQaResult.pass||!identityQaResult.pass)throw new Error('صحنه '+shot.id+' در کنترل کیفیت رد شد: '+[sceneQaResult.reason,identityQaResult.reason].filter(Boolean).join('؛ '));
@@ -740,14 +765,15 @@ el('testImageUpload').onclick=async()=>{
        el('visualStatus').textContent='تصویر اصلاح‌شده ساخته شد ('+(data.model||'FLUX.2 Klein')+'). در حال کنترل کیفیت خودکار…';
        try{
          const editedQa=await analyzeLunaImageData(generatedImageData);
-         const editedResult=validateLunaImageQa(editedQa.analysis,true);
-         generatedSceneImages[0].qaPassed=editedResult.pass;generatedSceneImages[0].qaReport=editedQa.analysis;
-         firstSceneQaPassed=editedResult.pass;
-         el('imageAnalysisReport').textContent=editedQa.analysis;
-         el('imageAnalysisStatus').textContent=editedResult.pass?'تصویر اصلاح‌شده تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر اصلاح‌شده رد شد: '+editedResult.reason;
-         el('generateMoreScenes').disabled=!editedResult.pass;
-         el('makePreviewVideo').disabled=!editedResult.pass;
-         logLunaDiagnostic('image-edit-qa-'+(editedResult.pass?'pass':'fail'),editedResult.reason,{model:editedQa.model,people:editedResult.people,realism:editedResult.realism,anatomy:editedResult.anatomy});
+         const trusted=canUseLunaVisionAssessmentForQa(editedQa.assessment);
+         const editedResult=trusted?validateLunaImageQa(editedQa.analysis,true):{pass:false,reason:'تحلیل تصویر اصلاح‌شده مشورتی و تأییدنشده است؛ ادامه تولید مجاز نیست.'};
+         generatedSceneImages[0].qaPassed=false;generatedSceneImages[0].qaReport=editedQa.analysis;
+         firstSceneQaPassed=false;
+         el('imageAnalysisReport').textContent='نوع ارزیابی: '+editedQa.assessment.assessmentType+'\\nارائه‌دهنده: '+editedQa.provider+'\\nمدل: '+editedQa.model+'\\nاعتماد ارائه‌دهنده: '+editedQa.assessment.providerTrust+'\\nمنشأ شواهد: '+editedQa.assessment.evidenceProvenance+'\\n\\n'+editedQa.analysis;
+         el('imageAnalysisStatus').textContent='تصویر اصلاح‌شده تحلیل شد، اما این خروجی تأیید کیفیت یا هویت نیست؛ ادامه تولید قفل است.';
+         el('generateMoreScenes').disabled=true;
+         el('makePreviewVideo').disabled=true;
+         logLunaDiagnostic('image-edit-qa-advisory',editedResult.reason,{model:editedQa.model,provider:editedQa.provider,assessmentType:editedQa.assessment.assessmentType,providerTrust:editedQa.assessment.providerTrust});
        }catch(qaError){
          firstSceneQaPassed=false;generatedSceneImages[0].qaPassed=false;
          el('imageAnalysisStatus').textContent='تصویر اصلاح شد اما کنترل کیفیت انجام نشد؛ تا زمان تأیید دستی تولید ادامه نمی‌یابد.';
