@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - name: Test scene visual QA adapter contract (offline fixtures; provider disabled)
         run: node --test tests/vision-qa-adapter.test.mjs
+      - name: Test advisory image-analysis envelope (offline; no provider or generation)
+        run: node --test tests/vision-advisory-envelope.test.mjs
       - name: Test video temporal QA contract (offline fixtures; no decoder or provider)
         run: node --test tests/video-temporal-qa-contract.test.mjs
       - name: Test face geometry continuity contract (offline fixtures; no face recognition)
