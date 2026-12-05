@@ -46,6 +46,28 @@ function memoryBucket() {
   };
 }
 
+test("health and ping diagnostics report private asset binding presence without exposing values", async () => {
+  const healthWithoutAssets = await worker.fetch(new Request("https://luna-worker.test/"), {
+    LUNA_ACCESS_TOKEN: token
+  });
+  const healthWithoutAssetsBody = await healthWithoutAssets.json();
+  assert.equal(healthWithoutAssetsBody.assetsConfigured, false);
+  assert.equal(Object.hasOwn(healthWithoutAssetsBody, "LUNA_ASSETS"), false);
+
+  const healthWithAssets = await worker.fetch(new Request("https://luna-worker.test/"), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_ASSETS: memoryBucket()
+  });
+  assert.equal((await healthWithAssets.json()).assetsConfigured, true);
+
+  const ping = await worker.fetch(post({ mode: "ping" }), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_ASSETS: memoryBucket()
+  });
+  assert.equal(ping.status, 200);
+  assert.equal((await ping.json()).assetsConfigured, true);
+});
+
 test("asset routes fail closed when private R2 binding is absent", async () => {
   const put = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-route-01", image: pngDataUrl
