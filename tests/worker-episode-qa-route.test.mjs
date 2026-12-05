@@ -65,6 +65,16 @@ test("authenticated episode_qa Worker route ignores forged client evidence and s
   assert.equal(result.accepted, false);
   assert.equal(result.clientEvidenceIgnored, true);
   assert.equal(result.episodeId, "episode-integration-001");
+  assert.deepEqual(result.readiness, {
+    privateAssetStorage: false,
+    trustedVisionProvider: false,
+    trustedVideoDecoder: false
+  });
+  assert.deepEqual(result.blockers, [
+    "PRIVATE_ASSET_STORAGE_NOT_CONFIGURED",
+    "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED",
+    "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
+  ]);
   assert.equal(result.identityVerified, false);
   assert.equal(result.humanReviewRequired, true);
   assert.equal(result.generationAuthorized, false);
@@ -85,7 +95,7 @@ test("video generation is blocked before external upload while server QA remains
   assert.equal(result.accepted, false);
   assert.equal(result.generationAuthorized, false);
   assert.equal(result.generationStarted, false);
-  assert.equal(result.code, "EPISODE_QA_TRUSTED_PROVIDER_NOT_CONFIGURED");
+  assert.equal(result.code, "PRIVATE_ASSET_STORAGE_NOT_CONFIGURED");
 });
 
 test("episode_qa route rejects missing or invalid owner credentials before routing", async () => {
