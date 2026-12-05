@@ -263,8 +263,12 @@ jobs:
           const restore = html.slice(restoreStart, restoreEnd);
           assert.match(restore, /firstSceneQaPassed=false/);
           assert.match(restore, /el\('makePreviewVideo'\)\.disabled=true/);
-          assert.match(html, /const qa=validateLunaImageQa\(analysis,true\)/,
-            'First scene QA must require both LUNA and LEO');
+          assert.match(html, /const qa=trusted\?validateLunaImageQa\(analysis,true\)/,
+            'First scene QA may parse model prose only after a trusted server assessment');
+          assert.match(html, /const editedResult=trusted\?validateLunaImageQa\(editedQa\.analysis,true\)/,
+            'Edited-image QA may parse model prose only after a trusted server assessment');
+          assert.match(html, /firstSceneQaPassed=false/,
+            'Advisory image analysis must never mark the first scene as approved');
 
           assert.match(html, /const sceneQaResult=validateLunaImageQa\(sceneQa\.analysis,true\)/,
             'Every generated story scene must pass two-person visual QA');
