@@ -14,8 +14,7 @@ test("server QA gate reports exact infrastructure blockers and remains REVIEW", 
   });
   assert.equal(report.status, "REVIEW");
   assert.equal(report.accepted, false);
-  assert.equal(report.code, "PRIVATE_ASSET_BINDING_NOT_CONFIGURED",
-    "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED");
+  assert.equal(report.code, "PRIVATE_ASSET_BINDING_NOT_CONFIGURED");
   assert.deepEqual(report.blockers, [
     "PRIVATE_ASSET_BINDING_NOT_CONFIGURED",
     "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED",
