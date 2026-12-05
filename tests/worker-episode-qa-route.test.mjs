@@ -17,6 +17,18 @@ function post(body, token = "test-owner-token", requestOrigin = origin) {
   });
 }
 
+test("image analysis refuses external image transfer without explicit owner consent", async () => {
+  const response = await worker.fetch(post({
+    mode: "analyze_image",
+    image: "data:image/png;base64,iVBORw0KGgo=",
+    prompt: "Check visual defects"
+  }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
+  const result = await response.json();
+  assert.equal(response.status, 403);
+  assert.equal(result.code, "EXTERNAL_IMAGE_TRANSFER_NOT_APPROVED");
+  assert.match(result.error, /explicit approval/);
+});
+
 test("bounded JSON parser rejects streamed overflow and accepts valid Worker payloads", async () => {
   const validRequest = new Request("https://luna-worker.test/", {
     method: "POST",
