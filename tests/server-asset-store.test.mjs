@@ -138,6 +138,27 @@ test("does not perform unsafe rollback when manifest persistence fails", async (
   assert.ok([...bucket.objects.keys()][0].startsWith("episodes/episode-store-03/assets/"));
 });
 
+
+test("rejects oversized manifest sidecars before reading their text", async () => {
+  const bucket = memoryBucket();
+  const manifest = await putVerifiedImageAsset({
+    bucket, assetId: "asset-store-manifest-size-01", episodeId: "episode-store-manifest-size-01",
+    mimeType: "image/png", bytes: png
+  });
+  const sidecar = bucket.objects.get(manifest.storageKey + ".manifest.json");
+  let textReadAttempted = false;
+  sidecar.size = 16 * 1024 + 1;
+  sidecar.text = async () => {
+    textReadAttempted = true;
+    throw new Error("oversized manifest must not be read");
+  };
+
+  const result = await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey });
+  assert.equal(result.valid, false);
+  assert.equal(result.code, "ASSET_MANIFEST_SIZE_INVALID");
+  assert.equal(textReadAttempted, false);
+});
+
 console.log("PASS: R2 adapter stores and verifies image bytes against server manifest.");
 console.log("PASS: invalid keys and missing objects fail closed.");
 console.log("PASS: duplicate content-addressed keys cannot overwrite existing objects.");
