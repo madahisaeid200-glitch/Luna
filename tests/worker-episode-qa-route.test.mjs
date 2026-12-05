@@ -81,6 +81,38 @@ test("authenticated episode_qa Worker route ignores forged client evidence and s
   assert.equal(result.generationStarted, false);
 });
 
+test("Worker derives R2 readiness from its binding and ignores client readiness claims", async () => {
+  const response = await worker.fetch(post({
+    mode: "episode_qa",
+    episodeId: "episode-r2-ready-001",
+    readiness: {
+      privateAssetsConfigured: false,
+      trustedVisionProviderConfigured: true,
+      trustedVideoDecoderConfigured: true
+    },
+    generationAuthorized: true
+  }), {
+    LUNA_ACCESS_TOKEN: "test-owner-token",
+    LUNA_ASSETS: {}
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.status, "REVIEW");
+  assert.deepEqual(result.readiness, {
+    privateAssetStorage: true,
+    trustedVisionProvider: false,
+    trustedVideoDecoder: false
+  });
+  assert.deepEqual(result.blockers, [
+    "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED",
+    "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
+  ]);
+  assert.equal(result.code, "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED");
+  assert.equal(result.generationAuthorized, false);
+  assert.equal(result.generationStarted, false);
+});
+
 test("video generation is blocked before external upload while server QA remains REVIEW", async () => {
   const response = await worker.fetch(post({
     mode: "video",
