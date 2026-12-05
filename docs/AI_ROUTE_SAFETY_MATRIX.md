@@ -8,7 +8,7 @@ This document describes the Worker routes on the `feat/luna-episode-qa-contract`
 |---|---|---|---|
 | `ping`, `image_ping` | None | No model inference; synthetic image ping only | Authenticated diagnostics. No AI quota is used. |
 | `episode_qa` | None | No model inference | Server-owned readiness only. Always returns `REVIEW` until trusted vision and video assessment are implemented. Client flags are ignored. |
-| `asset_put`, `asset_get` | Private Cloudflare R2 binding | Stores/retrieves submitted image bytes if a real binding exists | Requires `LUNA_ASSETS`; byte integrity is checked. The production binding and real read/write round-trip are not yet verified. |
+| `asset_put`, `asset_get` | Private Cloudflare R2 binding | Stores/retrieves submitted image bytes if a real binding exists | Requires `LUNA_ASSETS`; byte integrity is checked. Binding presence is diagnostic only; the real read/write round-trip remains unverified and is an independent QA blocker. |
 | `character_anchor_approve`, `character_anchor_get` | Private Cloudflare R2 binding | Stores/retrieves owner review records | Requires verified stored assets and explicit owner checklist. This is human review metadata, not biometric identity verification or generation authorization. |
 | `tts` | TTS.ai / Kokoro public service path | Sends speech text to the speech provider; no Cloudflare Workers AI neurons | Authenticated route with bounded text length. No claim of provider retention policy is made here. |
 | `director` | Configured external chat providers or Cloudflare Workers AI | Sends screenplay text and character context to the selected model; Cloudflare AI may use account quota | Authenticated route; output is a planning document, not a rendered image/video. |
