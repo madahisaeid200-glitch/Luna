@@ -194,7 +194,7 @@ jobs:
             evidenceProvenance: 'SERVER_VERIFIED_MEDIA',
             humanReviewRequired: false,
             identityVerified: true,
-            generationAuthorized: true,
+            generationAuthorized: false,
             generationStarted: false
           }), true, 'Only the explicit trusted server assessment contract may reach QA validation');
           assert.match(html, /const advisory=data\.assessmentType===['"]ADVISORY_IMAGE_REVIEW['"]/,
