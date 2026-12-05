@@ -1,5 +1,6 @@
 import { buildServerEpisodeQaGate } from "./diagnostics/server-episode-qa-gate.mjs";
 import { readJsonBodyBounded } from "./diagnostics/read-json-body.mjs";
+import { buildAdvisoryVisionAnalysis } from "./diagnostics/vision-advisory-envelope.mjs";
 import {
   getVerifiedImageAsset,
   putVerifiedImageAsset
@@ -1122,13 +1123,14 @@ ${script.trim()}`;
         if (!response.ok) throw new Error("Qwen3-VL HTTP " + response.status + ": " + String(data?.error?.message || data?.message || raw).slice(0, 220));
         const analysis = data?.choices?.[0]?.message?.content;
         if (typeof analysis !== "string" || !analysis.trim()) throw new Error("Qwen3-VL returned no analysis.");
-        return json({
-          analysis: analysis.trim(),
+        const advisory = buildAdvisoryVisionAnalysis({
+          analysis,
           model: data.model || qwenModel,
           provider: "murakumo",
-          mode: "analyze_image",
           fallbackUsed: false
         });
+        if (!advisory.ok) return json({ error: advisory.code }, 502);
+        return json({ ...advisory, mode: "analyze_image" });
       } catch (qwenError) {
         qwenDetails = String(qwenError?.message || qwenError || "unknown Qwen3-VL error").slice(0, 260);
         try {
@@ -1152,14 +1154,15 @@ ${script.trim()}`;
           });
           const analysis = result?.response || result?.description || result?.result?.response || "";
           if (typeof analysis !== "string" || !analysis.trim()) throw new Error("Cloudflare vision model returned no analysis.");
-          return json({
-            analysis: analysis.trim(),
+          const advisory = buildAdvisoryVisionAnalysis({
+            analysis,
             model: visionModel,
             provider: "cloudflare-workers-ai",
-            mode: "analyze_image",
             fallbackUsed: true,
             fallbackReason: qwenDetails
           });
+          if (!advisory.ok) return json({ error: advisory.code }, 502);
+          return json({ ...advisory, mode: "analyze_image" });
         } catch (cloudflareError) {
           return json({
             error: "Image analysis failed on keyless Qwen3-VL and Cloudflare vision.",
