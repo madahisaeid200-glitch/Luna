@@ -585,15 +585,15 @@ el('analyzeSceneImage').onclick=async()=>{
     const {analysis,model,provider,assessment}=await analyzeLunaImageData(generatedImageData);
     const trusted=canUseLunaVisionAssessmentForQa(assessment);
     const qa=trusted?validateLunaImageQa(analysis,true):{pass:false,reason:'این خروجی فقط تحلیل مشورتیِ مدل است؛ هویت و کیفیت تأیید نشده و ادامه تولید قفل می‌ماند.'};
-    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=false;generatedSceneImages[0].qaReport=analysis;}
-    firstSceneQaPassed=false;
+    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=qa.pass;generatedSceneImages[0].qaReport=analysis;}
+    firstSceneQaPassed=qa.pass;
     el('imageAnalysisReport').textContent='نوع ارزیابی: '+assessment.assessmentType+'\\nارائه‌دهنده: '+provider+'\\nمدل: '+model+'\\nاعتماد ارائه‌دهنده: '+assessment.providerTrust+'\\nمنشأ شواهد: '+assessment.evidenceProvenance+'\\nتأیید هویت: '+assessment.identityVerified+'\\nمجوز تولید: '+assessment.generationAuthorized+'\\n\\n'+analysis;
-    el('imageAnalysisStatus').textContent='گزارش مشورتی دریافت شد؛ این گزارش تأیید کیفیت یا هویت نیست. ادامه تولید ویدئو و صحنه‌ها تا فعال‌شدن ارزیابی معتبر سرور قفل است.';
-    el('generateMoreScenes').disabled=true;
-    el('makePreviewVideo').disabled=true;
+    el('imageAnalysisStatus').textContent=qa.pass?'ارزیابی معتبر سرور موفق شد؛ کنترل‌های صحنه اول عبور کردند.':'گزارش مشورتی دریافت شد؛ این گزارش تأیید کیفیت یا هویت نیست. ادامه تولید ویدئو و صحنه‌ها قفل است.';
+    el('generateMoreScenes').disabled=!qa.pass;
+    el('makePreviewVideo').disabled=!qa.pass;
     el('generateWanClips').disabled=true;el('makeVoicedVideo').disabled=true;
-    el('visualStatus').textContent='تحلیل تصویر ('+provider+' / '+model+') فقط برای کمک به بازبینی انسانی است؛ تأیید خودکار صادر نشد.';
-    logLunaDiagnostic('image-qa-advisory',qa.reason,{model,provider,assessmentType:assessment.assessmentType,providerTrust:assessment.providerTrust,evidenceProvenance:assessment.evidenceProvenance});
+    el('visualStatus').textContent=qa.pass?'ارزیابی معتبر سرور برای صحنه اول موفق بود ('+provider+' / '+model+').':'تحلیل تصویر ('+provider+' / '+model+') فقط برای کمک به بازبینی انسانی است؛ تأیید خودکار صادر نشد.';
+    logLunaDiagnostic(qa.pass?'image-qa-pass':'image-qa-advisory',qa.reason,{model,provider,assessmentType:assessment.assessmentType,providerTrust:assessment.providerTrust,evidenceProvenance:assessment.evidenceProvenance});
   }catch(e){
     firstSceneQaPassed=false;
     if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
@@ -769,13 +769,13 @@ el('testImageUpload').onclick=async()=>{
          const editedQa=await analyzeLunaImageData(generatedImageData);
          const trusted=canUseLunaVisionAssessmentForQa(editedQa.assessment);
          const editedResult=trusted?validateLunaImageQa(editedQa.analysis,true):{pass:false,reason:'تحلیل تصویر اصلاح‌شده مشورتی و تأییدنشده است؛ ادامه تولید مجاز نیست.'};
-         generatedSceneImages[0].qaPassed=false;generatedSceneImages[0].qaReport=editedQa.analysis;
-         firstSceneQaPassed=false;
+         generatedSceneImages[0].qaPassed=editedResult.pass;generatedSceneImages[0].qaReport=editedQa.analysis;
+         firstSceneQaPassed=editedResult.pass;
          el('imageAnalysisReport').textContent='نوع ارزیابی: '+editedQa.assessment.assessmentType+'\\nارائه‌دهنده: '+editedQa.provider+'\\nمدل: '+editedQa.model+'\\nاعتماد ارائه‌دهنده: '+editedQa.assessment.providerTrust+'\\nمنشأ شواهد: '+editedQa.assessment.evidenceProvenance+'\\n\\n'+editedQa.analysis;
-         el('imageAnalysisStatus').textContent='تصویر اصلاح‌شده تحلیل شد، اما این خروجی تأیید کیفیت یا هویت نیست؛ ادامه تولید قفل است.';
-         el('generateMoreScenes').disabled=true;
-         el('makePreviewVideo').disabled=true;
-         logLunaDiagnostic('image-edit-qa-advisory',editedResult.reason,{model:editedQa.model,provider:editedQa.provider,assessmentType:editedQa.assessment.assessmentType,providerTrust:editedQa.assessment.providerTrust});
+         el('imageAnalysisStatus').textContent=editedResult.pass?'ارزیابی معتبر سرور برای تصویر اصلاح‌شده موفق شد.':'تصویر اصلاح‌شده فقط تحلیل مشورتی دارد؛ تأیید کیفیت یا هویت صادر نشد و ادامه تولید قفل است.';
+         el('generateMoreScenes').disabled=!editedResult.pass;
+         el('makePreviewVideo').disabled=!editedResult.pass;
+         logLunaDiagnostic(editedResult.pass?'image-edit-qa-pass':'image-edit-qa-advisory',editedResult.reason,{model:editedQa.model,provider:editedQa.provider,assessmentType:editedQa.assessment.assessmentType,providerTrust:editedQa.assessment.providerTrust});
        }catch(qaError){
          firstSceneQaPassed=false;generatedSceneImages[0].qaPassed=false;
          el('imageAnalysisStatus').textContent='تصویر اصلاح شد اما کنترل کیفیت انجام نشد؛ تا زمان تأیید دستی تولید ادامه نمی‌یابد.';
