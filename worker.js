@@ -239,7 +239,7 @@ export default {
     }
     const body = parsedBody.value;
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
-    if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST, AI binding and private asset binding presence are available." });
+    if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST responded. AI and private asset binding presence are diagnostic only; R2 write/read has not been verified." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
     if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId, readiness: { privateAssetsConfigured: Boolean(env.LUNA_ASSETS), trustedVisionProviderConfigured: false, trustedVideoDecoderConfigured: false } }));
 
