@@ -197,13 +197,13 @@ jobs:
             generationAuthorized: true,
             generationStarted: false
           }), true, 'Only the explicit trusted server assessment contract may reach QA validation');
-          assert.match(html, /const advisory=data\\.assessmentType===['"]ADVISORY_IMAGE_REVIEW['"]/,
+          assert.match(html, /const advisory=data\.assessmentType===['"]ADVISORY_IMAGE_REVIEW['"]/,
             'Producer must identify advisory image-analysis envelopes explicitly');
-          assert.match(html, /const trusted=canUseLunaVisionAssessmentForQa\\(data\\)/,
+          assert.match(html, /const trusted=canUseLunaVisionAssessmentForQa\(data\)/,
             'Producer must use the strict server-trust contract for any QA-capable assessment');
-          assert.match(html, /if\\(!advisory&&!trusted\\)/,
+          assert.match(html, /if\(!advisory&&!trusted\)/,
             'Producer must reject unwrapped or unexpected image-analysis responses');
-          assert.match(html, /data\\.generationAuthorized===false/,
+          assert.match(html, /data\.generationAuthorized===false/,
             'Advisory response must explicitly state that generation is not authorized');
           assert.match(html, /گزارش مشورتی دریافت شد/,
             'Auto-production must recognize advisory-only completion and stop without waiting for timeout');
