@@ -235,24 +235,24 @@ jobs:
             'Every generated story scene must pass two-person visual QA');
           const restoredAutoStart = html.indexOf("el('autoProduce').onclick=async()=>");
           assert.ok(restoredAutoStart >= 0, 'Missing automatic production handler');
-          const autoHandler = html.slice(restoredAutoStart);
-          assert.match(autoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
+          const restoredAutoHandler = html.slice(restoredAutoStart);
+          assert.match(restoredAutoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
             'One-click production must automatically re-run visual QA for a restored image');
-          assert.match(autoHandler, /analyzeButton\.click\(\)/,
+          assert.match(restoredAutoHandler, /analyzeButton\.click\(\)/,
             'Restored image QA must not require a manual user click');
-          assert.match(autoHandler, /کنترل کیفیت تصویر بازیابی‌شده/,
+          assert.match(restoredAutoHandler, /کنترل کیفیت تصویر بازیابی‌شده/,
             'Restored image QA must have a bounded wait stage');
           for (const stage of ['generateMoreScenes','generateVoice','generateWanClips','assembleWanClips']) {
-            assert.ok(autoHandler.includes("runAutoStage('" + stage + "'"),
+            assert.ok(restoredAutoHandler.includes("runAutoStage('" + stage + "'"),
               'Automatic production must run the complete stage: ' + stage);
           }
           assert.match(html, /const LUNA_RENDER_SHOT_COUNT=6/,
             'The renderer must use six independently generated shots');
-          assert.match(autoHandler, /generatedWanClipUrls\.length===LUNA_RENDER_SHOT_COUNT/,
+          assert.match(restoredAutoHandler, /generatedWanClipUrls\.length===LUNA_RENDER_SHOT_COUNT/,
             'Automatic production must wait for all six Wan clips');
           assert.match(html, /generatedSceneImages\.length>=LUNA_RENDER_SHOT_COUNT/,
             'Automatic production must wait for six QA-approved scene images');
-          assert.match(autoHandler, /assembledWanVideoUrl/,
+          assert.match(restoredAutoHandler, /assembledWanVideoUrl/,
             'Automatic production must wait for the final stitched film');
           assert.match(html, /generatedSceneImages\.slice\(0,LUNA_RENDER_SHOT_COUNT\)\.sort\(\(a,b\)=>Number\(a\.shot\)-Number\(b\.shot\)\)/,
             'Wan generation must use all approved scene images in shot-number order');
@@ -260,15 +260,15 @@ jobs:
             'Wan motion prompts must follow the same numeric shot order as approved images');
           assert.match(html, /(?:همین|این) شش کلیپ به ترتیب تکرار می‌شوند/,
             'The final video UI must disclose when the six short clips are repeated to cover longer dialogue');
-          assert.match(autoHandler, /if\(!lastDraft&&!quotaBlocked\)/,
+          assert.match(restoredAutoHandler, /if\(!lastDraft&&!quotaBlocked\)/,
             'A valid Worker-provided local-template screenplay must not be rejected just because it is not AI-generated');
-          assert.match(autoHandler, /if\(!lastDraft\)\{[\s\S]*lastDraft=draft\(/,
+          assert.match(restoredAutoHandler, /if\(!lastDraft\)\{[\s\S]*lastDraft=draft\(/,
             'Browser-side fallback screenplay may only be synthesized when no valid Worker screenplay exists');
-          assert.match(autoHandler, /\]\.join\('\\n\\n'\);/,
+          assert.match(restoredAutoHandler, /\]\.join\('\\n\\n'\);/,
             'Local fallback production pack must use real newline separators so the shot parser can read it');
           assert.match(html, /\.split\('\\n'\)/,
             'Production-pack parser must split on real newline characters');
-          assert.match(autoHandler, /Worker یک سناریوی جایگزین محلی برگرداند/,
+          assert.match(restoredAutoHandler, /Worker یک سناریوی جایگزین محلی برگرداند/,
             'Local-template fallback must be clearly labelled as non-AI output');
           assert.ok(html.includes("mode:'director',script:lastDraft,duration:el('duration').value,allowDeterministicFallback:true"),
             'Director planning must receive the selected episode duration and allow its labelled deterministic fallback');
@@ -276,7 +276,7 @@ jobs:
             'The accepted director shot plan must become the production pack consumed by image/video stages');
           assert.ok(html.includes('function directorPlanToProductionPack(plan)'),
             'Director shots must be adapted into numbered image and motion prompts for the existing renderer');
-          assert.ok(autoHandler.includes('if(!lastDirectorPlan)') && autoHandler.includes('makeDirectorPlan') && autoHandler.includes('ساخت نقشه کارگردانی سینمایی'),
+          assert.ok(restoredAutoHandler.includes('if(!lastDirectorPlan)') && restoredAutoHandler.includes('makeDirectorPlan') && restoredAutoHandler.includes('ساخت نقشه کارگردانی سینمایی'),
             'One-click production must create and apply a director plan before generating scene media');
           const directorAdapterStart = html.indexOf('function directorPlanToProductionPack(plan)');
           const directorAdapterEnd = html.indexOf('function extractFirstImagePrompt(pack)', directorAdapterStart);
@@ -290,9 +290,9 @@ jobs:
             'The renderer must use six independently generated shots to improve unique motion duration');
           assert.ok(html.includes('for(let i=0;i<LUNA_RENDER_SHOT_COUNT;i++)'),
             'Wan must render every approved scene in the six-shot sequence');
-          assert.ok(autoHandler.includes('generatedWanClipUrls.length===LUNA_RENDER_SHOT_COUNT'),
+          assert.ok(restoredAutoHandler.includes('generatedWanClipUrls.length===LUNA_RENDER_SHOT_COUNT'),
             'Automatic production must wait for all six real Wan clips before assembly');
-          assert.ok(autoHandler.includes('generatedSceneImages.length>=LUNA_RENDER_SHOT_COUNT&&generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed)'),
+          assert.ok(restoredAutoHandler.includes('generatedSceneImages.length>=LUNA_RENDER_SHOT_COUNT&&generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed)'),
             'Automatic production must wait for six QA-approved images');
           assert.ok(html.includes("'6. SCENE 6 — The misunderstanding dissolves"),
             'The no-AI local fallback pack must provide six independent shots for the six-shot renderer');
@@ -300,10 +300,10 @@ jobs:
             'Director plans with fewer than six shots must not enter the six-shot renderer');
           assert.ok(html.includes("plan.shots.length<6)return ''"),
             'Director production-pack conversion must independently reject fewer than six shots');
-          const fallbackStart = autoHandler.indexOf("'LUNA LOCAL PRODUCTION PACK'");
-          const fallbackEnd = autoHandler.indexOf("].join('\\n\\n')", fallbackStart);
+          const fallbackStart = restoredAutoHandler.indexOf("'LUNA LOCAL PRODUCTION PACK'");
+          const fallbackEnd = restoredAutoHandler.indexOf("].join('\\n\\n')", fallbackStart);
           assert.ok(fallbackStart >= 0 && fallbackEnd > fallbackStart, 'Missing complete local fallback pack');
-          const localPack = autoHandler.slice(fallbackStart, fallbackEnd);
+          const localPack = restoredAutoHandler.slice(fallbackStart, fallbackEnd);
           for (const phrase of [
             '2. SCENE 2 — LUNA notices the reservation card',
             '3. SCENE 3 — LEO enters carrying the wrapped surprise',
@@ -318,7 +318,7 @@ jobs:
             'Each Wan clip must consume its matching shot-specific motion prompt');
           assert.match(html, /Shot direction: '\+shotPrompt/,
             'Wan prompts must include the matching shot-specific motion direction');
-          assert.ok(autoHandler.includes("if(el('duration').value==='long')"),
+          assert.ok(restoredAutoHandler.includes("if(el('duration').value==='long')"),
             'Automatic production must block 3–5 minute episodes until the renderer supports all planned shots');
           const clearMediaStart = html.indexOf('function clearCurrentEpisodeMedia()');
           const clearMediaEnd = html.indexOf('const lunaDiagnostics', clearMediaStart);
