@@ -21,6 +21,7 @@ export function validateFaceGeometryContinuity({
   videoSha256,
   sampledFrames,
   evidence,
+  policy,
   maxRatioDrift = 0.08
 } = {}) {
   const fail = (code, details = {}) => ({
@@ -43,6 +44,18 @@ export function validateFaceGeometryContinuity({
   if (!Number.isFinite(maxRatioDrift) || maxRatioDrift <= 0 || maxRatioDrift > 0.08) {
     return fail("FACE_GEOMETRY_POLICY_INVALID");
   }
+  if (!policy || policy.enabled !== true) return fail("FACE_GEOMETRY_QA_DISABLED");
+  if (policy.consentConfirmed !== true) return fail("FACE_GEOMETRY_CONSENT_REQUIRED");
+  if (policy.externalTransferApproved !== true) return fail("FACE_GEOMETRY_EXTERNAL_TRANSFER_NOT_APPROVED");
+  if (policy.providerLicenseApproved !== true) return fail("FACE_GEOMETRY_PROVIDER_LICENSE_NOT_APPROVED");
+  if (!Array.isArray(policy.allowedProviderIds) || policy.allowedProviderIds.length === 0 ||
+      policy.allowedProviderIds.some(id => typeof id !== "string" || !id.trim())) {
+    return fail("FACE_GEOMETRY_PROVIDER_ALLOWLIST_INVALID");
+  }
+  if (!Array.isArray(policy.allowedModelIds) || policy.allowedModelIds.length === 0 ||
+      policy.allowedModelIds.some(id => typeof id !== "string" || !id.trim())) {
+    return fail("FACE_GEOMETRY_MODEL_ALLOWLIST_INVALID");
+  }
   let previousTimestamp = -1;
   let previousIndex = -1;
   const frameIndexes = new Set();
@@ -64,7 +77,9 @@ export function validateFaceGeometryContinuity({
       evidence.videoSha256 !== videoSha256 ||
       typeof evidence.assessmentId !== "string" || !evidence.assessmentId.trim() ||
       typeof evidence.providerId !== "string" || !evidence.providerId.trim() ||
+      !policy.allowedProviderIds.includes(evidence.providerId) ||
       typeof evidence.model !== "string" || !evidence.model.trim() ||
+      !policy.allowedModelIds.includes(evidence.model) ||
       evidence.normalizationVersion !== "pose-expression-normalized-v1" ||
       !Array.isArray(evidence.frames) || evidence.frames.length !== sampledFrames.length) {
     return fail("FACE_GEOMETRY_EVIDENCE_INVALID");
