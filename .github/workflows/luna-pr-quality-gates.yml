@@ -384,11 +384,11 @@ jobs:
 
 
   preview-worker-auth-smoke:
-    name: Preview Worker health and auth (no AI quota)
+    name: Baseline Preview Worker health and auth (no AI quota)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify Preview health and reject a dummy token
+      - name: Verify configured baseline Preview health and reject a dummy token
         env:
           PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
           ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
@@ -411,7 +411,7 @@ jobs:
               'Preview health must expose accessConfigured as a boolean only');
             assert.equal(typeof health.aiBinding, 'boolean',
               'Preview health must expose aiBinding as a boolean only');
-            console.log('PREVIEW_GET:', JSON.stringify({
+            console.log('BASELINE_PREVIEW_GET:', JSON.stringify({
               httpStatus: healthResponse.status,
               ok: health.ok,
               accessConfigured: health.accessConfigured,
@@ -436,7 +436,7 @@ jobs:
               'Dummy token must yield 401 when configured, or 503 when the secret is absent');
             assert.equal(post.ok, undefined,
               'An invalid token must not reach the authenticated ping handler');
-            console.log('PREVIEW_AUTH:', JSON.stringify({
+            console.log('BASELINE_PREVIEW_AUTH:', JSON.stringify({
               httpStatus: postResponse.status,
               expectedStatus,
               rejectedDummyToken: true,
@@ -444,7 +444,7 @@ jobs:
               aiGenerationInvoked: false
             }));
           })().catch(error => {
-            console.error('PREVIEW_AUTH_SMOKE_FAILED:', error.message);
+            console.error('BASELINE_PREVIEW_AUTH_SMOKE_FAILED:', error.message);
             process.exitCode = 1;
           });
           NODE
