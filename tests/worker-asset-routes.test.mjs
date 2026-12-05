@@ -65,7 +65,9 @@ test("health and ping diagnostics report private asset binding presence without 
     LUNA_ASSETS: memoryBucket()
   });
   assert.equal(ping.status, 200);
-  assert.equal((await ping.json()).assetsConfigured, true);
+  const pingBody = await ping.json();
+  assert.equal(pingBody.assetsConfigured, true);
+  assert.match(pingBody.message, /R2 write\/read has not been verified/);
 });
 
 test("asset routes fail closed when private R2 binding is absent", async () => {
