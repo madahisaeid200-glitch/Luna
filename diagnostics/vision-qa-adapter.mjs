@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 /**
  * Explicitly gated adapter boundary for scene-level visual QA.
  *
@@ -80,7 +78,18 @@ export async function assessSceneVisualQuality(input, options = {}) {
     return fail("IMAGE_SIZE_LIMIT_EXCEEDED");
   }
 
-  const sceneSha256 = createHash("sha256").update(input.imageBytes).digest("hex");
+  // Use the Web Crypto API so this adapter runs in both Node test fixtures
+  // and the Cloudflare Workers runtime without a Node.js compatibility shim.
+  if (!globalThis.crypto?.subtle?.digest) return fail("WEB_CRYPTO_UNAVAILABLE");
+  let sceneSha256;
+  try {
+    const digestBuffer = await globalThis.crypto.subtle.digest("SHA-256", imageBytes);
+    sceneSha256 = Array.from(new Uint8Array(digestBuffer), byte =>
+      byte.toString(16).padStart(2, "0")
+    ).join("");
+  } catch {
+    return fail("IMAGE_DIGEST_COMPUTATION_FAILED");
+  }
   if (input.expectedSha256 !== undefined &&
       (typeof input.expectedSha256 !== "string" ||
        input.expectedSha256.toLowerCase() !== sceneSha256)) {
