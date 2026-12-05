@@ -1079,6 +1079,14 @@ ${script.trim()}`;
 
     // Analyze generated images inside LUNA so users do not need to upload every image to chat.
     if (mode === "analyze_image") {
+      // Vision analysis sends image bytes to a third-party provider and may fall
+      // back to Workers AI. Require an explicit owner-session consent signal.
+      if (body.externalImageTransferApproved !== true) {
+        return json({
+          error: "Image analysis requires explicit approval to transfer the image to the configured vision provider; a Cloudflare fallback may also use Workers AI quota.",
+          code: "EXTERNAL_IMAGE_TRANSFER_NOT_APPROVED"
+        }, 403);
+      }
       if (typeof body.image !== "string" || !body.image.startsWith("data:image/") || body.image.length > 7_000_000) {
         return json({ error: "Image data is missing, unsupported, or too large (maximum about 5 MB)." }, 400);
       }
