@@ -1,27 +1,38 @@
 /**
  * Fail-closed server boundary for episode QA.
  *
- * This endpoint intentionally has no client-evidence input. Until trusted
- * media storage, provenance checks, and a server-owned vision/video provider
- * are wired into the Worker, every request remains REVIEW.
+ * Readiness values are derived by the Worker from server-owned bindings only.
+ * Client evidence is never an input. Even when infrastructure is present this
+ * gate remains REVIEW until a trusted assessment pipeline is implemented.
  */
-export function buildServerEpisodeQaGate({ episodeId } = {}) {
+export function buildServerEpisodeQaGate({ episodeId, readiness = {} } = {}) {
   const validEpisodeId = typeof episodeId === "string" &&
     episodeId.trim().length > 0 && episodeId.length <= 128;
+  const checks = {
+    privateAssetStorage: readiness.privateAssetsConfigured === true,
+    trustedVisionProvider: readiness.trustedVisionProviderConfigured === true,
+    trustedVideoDecoder: readiness.trustedVideoDecoderConfigured === true
+  };
+  const blockers = [];
+  if (!checks.privateAssetStorage) blockers.push("PRIVATE_ASSET_STORAGE_NOT_CONFIGURED");
+  if (!checks.trustedVisionProvider) blockers.push("TRUSTED_VISION_PROVIDER_NOT_CONFIGURED");
+  if (!checks.trustedVideoDecoder) blockers.push("TRUSTED_VIDEO_DECODER_NOT_CONFIGURED");
 
   return {
     accepted: false,
     status: "REVIEW",
-    code: validEpisodeId
-      ? "EPISODE_QA_TRUSTED_PROVIDER_NOT_CONFIGURED"
-      : "EPISODE_QA_EPISODE_ID_INVALID",
+    code: !validEpisodeId
+      ? "EPISODE_QA_EPISODE_ID_INVALID"
+      : blockers[0] || "EPISODE_QA_TRUSTED_ASSESSMENT_PIPELINE_NOT_IMPLEMENTED",
     episodeId: validEpisodeId ? episodeId.trim() : null,
     evidenceSource: "SERVER_ONLY_PROVIDER_REQUIRED",
+    readiness: checks,
+    blockers,
     clientEvidenceIgnored: true,
     identityVerified: false,
     humanReviewRequired: true,
     generationAuthorized: false,
     generationStarted: false,
-    interpretation: "No trusted server-side media QA provider is configured. Client-supplied assessments and approval flags are never accepted."
+    interpretation: "Infrastructure readiness is diagnostic only. No trusted server-side media assessment pipeline is active; client-supplied assessments and approval flags are never accepted."
   };
 }
