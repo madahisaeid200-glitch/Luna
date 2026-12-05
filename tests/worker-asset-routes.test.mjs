@@ -180,6 +180,15 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
   const verified = (await restored.json()).approval;
   assert.equal(verified.approvalId, approval.approvalId);
   assert.equal(verified.storageKey, manifest.storageKey);
+  assert.deepEqual(verified.checks, {
+    faceAppearanceReviewed: true,
+    hairAndStyleReviewed: true,
+    neckAndBodyContinuityReviewed: true,
+    bodyProportionsReviewed: true,
+    handsAndAnatomyReviewed: true,
+    lightingAndImageQualityReviewed: true,
+    characterDistinctnessReviewed: true
+  });
   assert.equal(verified.identityVerified, false);
   assert.equal(verified.biometricRecognitionPerformed, false);
   assert.equal(verified.humanReviewRequired, true);
