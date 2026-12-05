@@ -129,6 +129,40 @@ test("Worker derives R2 readiness from its binding and ignores client readiness 
   assert.equal(result.generationStarted, false);
 });
 
+
+test("episode_qa is side-effect-free even when an R2 binding is present", async () => {
+  let reads = 0;
+  let writes = 0;
+  const bucket = {
+    async get() { reads++; throw new Error("episode_qa must not read R2"); },
+    async put() { writes++; throw new Error("episode_qa must not write R2"); }
+  };
+
+  const response = await worker.fetch(post({
+    mode: "episode_qa",
+    episodeId: "episode-r2-readonly-001",
+    readiness: {
+      privateAssetRoundTripVerified: true,
+      trustedVisionProviderConfigured: true,
+      trustedVideoDecoderConfigured: true
+    },
+    generationAuthorized: true
+  }), {
+    LUNA_ACCESS_TOKEN: "test-owner-token",
+    LUNA_ASSETS: bucket
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(result.status, "REVIEW");
+  assert.equal(result.readiness.privateAssetBindingPresent, true);
+  assert.equal(result.readiness.privateAssetRoundTripVerified, false);
+  assert.equal(result.generationAuthorized, false);
+  assert.equal(result.generationStarted, false);
+  assert.equal(reads, 0, "readiness inspection must not read from R2");
+  assert.equal(writes, 0, "readiness inspection must not write to R2");
+});
+
 test("video generation is blocked before external upload while server QA remains REVIEW", async () => {
   const response = await worker.fetch(post({
     mode: "video",
