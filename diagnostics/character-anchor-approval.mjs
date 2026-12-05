@@ -137,6 +137,7 @@ export function verifyCharacterAnchorApproval(approval, asset) {
     approvalId: approval.approvalId,
     assetId: approval.assetId,
     sha256: approval.sha256,
-    storageKey: approval.storageKey
+    storageKey: approval.storageKey,
+    checks: Object.fromEntries(REQUIRED_CHECKS.map(key => [key, true]))
   };
 }
