@@ -142,3 +142,22 @@ test("rejects provider or model evidence outside explicit allowlists", () => {
 });
 
 console.log("PASS: face geometry evidence requires consent, transfer/license approval and allowlisted provider/model.");
+
+
+test("fails closed when face-geometry policy is missing, disabled or lacks approvals", () => {
+  assert.equal(validate({}, { policy: null }).code, "FACE_GEOMETRY_QA_DISABLED");
+  for (const [field, value, expected] of [
+    ["enabled", false, "FACE_GEOMETRY_QA_DISABLED"],
+    ["consentConfirmed", false, "FACE_GEOMETRY_CONSENT_REQUIRED"],
+    ["externalTransferApproved", false, "FACE_GEOMETRY_EXTERNAL_TRANSFER_NOT_APPROVED"],
+    ["providerLicenseApproved", false, "FACE_GEOMETRY_PROVIDER_LICENSE_NOT_APPROVED"]
+  ]) {
+    assert.equal(validate({}, { policy: { ...policy, [field]: value } }).code, expected);
+  }
+  assert.equal(validate({}, { policy: { ...policy, allowedProviderIds: [] } }).code,
+    "FACE_GEOMETRY_PROVIDER_ALLOWLIST_INVALID");
+  assert.equal(validate({}, { policy: { ...policy, allowedModelIds: [] } }).code,
+    "FACE_GEOMETRY_MODEL_ALLOWLIST_INVALID");
+});
+
+console.log("PASS: missing consent or provider approvals cannot accept facial geometry evidence.");
