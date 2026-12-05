@@ -269,6 +269,8 @@ jobs:
             'Edited-image QA may parse model prose only after a trusted server assessment');
           assert.match(html, /firstSceneQaPassed=false/,
             'Advisory image analysis must never mark the first scene as approved');
+          assert.match(html, /firstSceneQaPassed=qa\\.pass/,
+            'First-scene approval must follow the trusted QA result, never advisory prose');
 
           assert.match(html, /const sceneQaResult=validateLunaImageQa\(sceneQa\.analysis,true\)/,
             'Every generated story scene must pass two-person visual QA');
