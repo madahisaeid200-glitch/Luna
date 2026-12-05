@@ -241,7 +241,7 @@ export default {
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST, AI binding and private asset binding presence are available." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
-    if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId }));
+    if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId, readiness: { privateAssetsConfigured: Boolean(env.LUNA_ASSETS), trustedVisionProviderConfigured: false, trustedVideoDecoderConfigured: false } }));
 
     // Private R2 asset routes. They remain unavailable until LUNA_ASSETS is bound.
     // Asset IDs, timestamps, hashes and storage keys are generated/derived server-side.
