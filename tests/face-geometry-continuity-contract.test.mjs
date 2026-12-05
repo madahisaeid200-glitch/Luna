@@ -18,6 +18,14 @@ const face = (patch = {}) => ({
   visible: true, assessable: true, poseNormalized: true, expressionNormalized: true,
   detectionConfidence: 0.99, geometry: { ...geometry }, ...patch
 });
+const policy = {
+  enabled: true,
+  consentConfirmed: true,
+  externalTransferApproved: true,
+  providerLicenseApproved: true,
+  allowedProviderIds: ["approved-test-geometry-provider"],
+  allowedModelIds: ["mock-normalized-landmark-model-v1"]
+};
 const evidence = () => ({
   assessmentId: "offline-face-geometry-fixture",
   providerId: "approved-test-geometry-provider",
@@ -29,7 +37,7 @@ const evidence = () => ({
   }))
 });
 const validate = (patch = {}, inputPatch = {}) => validateFaceGeometryContinuity({
-  videoSha256: hash(9), sampledFrames: frames, evidence: evidence(),
+  videoSha256: hash(9), sampledFrames: frames, evidence: evidence(), policy,
   ...inputPatch, ...patch
 });
 
@@ -107,3 +115,30 @@ test("rejects sampled frame indexes that move backwards in timeline order", () =
 });
 
 console.log("PASS: geometry continuity is not identity verification and never unlocks generation.");
+
+
+test("requires explicit consent, transfer and provider license approval", () => {
+  for (const patch of [
+    { enabled: false },
+    { consentConfirmed: false },
+    { externalTransferApproved: false },
+    { providerLicenseApproved: false }
+  ]) {
+    const result = validate({}, { policy: { ...policy, ...patch } });
+    assert.equal(result.accepted, false);
+    assert.equal(result.identityVerified, false);
+    assert.equal(result.generationAuthorized, false);
+  }
+});
+
+test("rejects provider or model evidence outside explicit allowlists", () => {
+  const unknownProvider = evidence();
+  unknownProvider.providerId = "unapproved-provider";
+  assert.equal(validate({ evidence: unknownProvider }).code, "FACE_GEOMETRY_EVIDENCE_INVALID");
+
+  const unknownModel = evidence();
+  unknownModel.model = "unapproved-model";
+  assert.equal(validate({ evidence: unknownModel }).code, "FACE_GEOMETRY_EVIDENCE_INVALID");
+});
+
+console.log("PASS: face geometry evidence requires consent, transfer/license approval and allowlisted provider/model.");
