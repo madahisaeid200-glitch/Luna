@@ -1112,6 +1112,14 @@ el('autoProduce').onclick=async()=>{
    const endpoint=(el('aiEndpoint').value||localStorage.getItem('lunaAiEndpoint')||'').trim();
    if(!endpoint)throw new Error('آدرس Worker تنظیم نشده است؛ ابتدا اتصال را ذخیره کن.');
    localStorage.setItem('lunaAiEndpoint',endpoint);
+   // Preflight the server-owned QA gate before any costly AI/image/voice work.
+   // The current server gate is intentionally REVIEW, so auto-production must stop here.
+   master.textContent='بررسی مجوز امن تولید…';
+   const preflight=await fetchLunaJsonWithTimeout(endpoint,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({mode:'episode_qa',episodeId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():'luna-'+Date.now())})},20000);
+   if(!preflight.response.ok||preflight.data?.generationAuthorized!==true){
+     const blockers=Array.isArray(preflight.data?.blockers)?preflight.data.blockers.join('، '):'کنترل کیفیت معتبر سمت سرور آماده نیست';
+     throw new Error('تولید خودکار پیش از مصرف منابع متوقف شد. دروازهٔ امن سرور هنوز REVIEW است و مجوز تولید صادر نکرده است. موانع: '+blockers);
+   }
    if(!lastDraft||!lastDraftIsAi){
      lastDraft='';lastProductionPack='';lastDirectorPlan=null;
      master.textContent='مرحله ۱/۸ · سناریو…';
