@@ -9,12 +9,14 @@ export function buildServerEpisodeQaGate({ episodeId, readiness = {} } = {}) {
   const validEpisodeId = typeof episodeId === "string" &&
     episodeId.trim().length > 0 && episodeId.length <= 128;
   const checks = {
-    privateAssetStorage: readiness.privateAssetsConfigured === true,
+    privateAssetBindingPresent: readiness.privateAssetBindingPresent === true,
+    privateAssetRoundTripVerified: readiness.privateAssetRoundTripVerified === true,
     trustedVisionProvider: readiness.trustedVisionProviderConfigured === true,
     trustedVideoDecoder: readiness.trustedVideoDecoderConfigured === true
   };
   const blockers = [];
-  if (!checks.privateAssetStorage) blockers.push("PRIVATE_ASSET_STORAGE_NOT_CONFIGURED");
+  if (!checks.privateAssetBindingPresent) blockers.push("PRIVATE_ASSET_BINDING_NOT_CONFIGURED");
+  if (!checks.privateAssetRoundTripVerified) blockers.push("PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED");
   if (!checks.trustedVisionProvider) blockers.push("TRUSTED_VISION_PROVIDER_NOT_CONFIGURED");
   if (!checks.trustedVideoDecoder) blockers.push("TRUSTED_VIDEO_DECODER_NOT_CONFIGURED");
 
