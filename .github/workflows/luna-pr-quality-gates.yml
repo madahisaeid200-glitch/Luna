@@ -233,9 +233,9 @@ jobs:
 
           assert.match(html, /const sceneQaResult=validateLunaImageQa\(sceneQa\.analysis,true\)/,
             'Every generated story scene must pass two-person visual QA');
-          const autoStart = html.indexOf("el('autoProduce').onclick=async()=>");
-          assert.ok(autoStart >= 0, 'Missing automatic production handler');
-          const autoHandler = html.slice(autoStart);
+          const restoredAutoStart = html.indexOf("el('autoProduce').onclick=async()=>");
+          assert.ok(restoredAutoStart >= 0, 'Missing automatic production handler');
+          const autoHandler = html.slice(restoredAutoStart);
           assert.match(autoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
             'One-click production must automatically re-run visual QA for a restored image');
           assert.match(autoHandler, /analyzeButton\.click\(\)/,
