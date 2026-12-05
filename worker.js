@@ -401,6 +401,7 @@ export default {
             assetId: verified.assetId,
             sha256: verified.sha256,
             storageKey: verified.storageKey,
+            checks: verified.checks,
             status: "APPROVED",
             identityVerified: false,
             biometricRecognitionPerformed: false,
