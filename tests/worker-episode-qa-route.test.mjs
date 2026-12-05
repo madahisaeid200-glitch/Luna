@@ -78,12 +78,14 @@ test("authenticated episode_qa Worker route ignores forged client evidence and s
   assert.equal(result.clientEvidenceIgnored, true);
   assert.equal(result.episodeId, "episode-integration-001");
   assert.deepEqual(result.readiness, {
-    privateAssetStorage: false,
+    privateAssetBindingPresent: false,
+    privateAssetRoundTripVerified: false,
     trustedVisionProvider: false,
     trustedVideoDecoder: false
   });
   assert.deepEqual(result.blockers, [
-    "PRIVATE_ASSET_STORAGE_NOT_CONFIGURED",
+    "PRIVATE_ASSET_BINDING_NOT_CONFIGURED",
+    "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED",
     "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED",
     "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
   ]);
@@ -112,11 +114,13 @@ test("Worker derives R2 readiness from its binding and ignores client readiness 
   assert.equal(response.status, 200);
   assert.equal(result.status, "REVIEW");
   assert.deepEqual(result.readiness, {
-    privateAssetStorage: true,
+    privateAssetBindingPresent: true,
+    privateAssetRoundTripVerified: false,
     trustedVisionProvider: false,
     trustedVideoDecoder: false
   });
   assert.deepEqual(result.blockers, [
+    "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED",
     "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED",
     "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
   ]);
@@ -139,7 +143,7 @@ test("video generation is blocked before external upload while server QA remains
   assert.equal(result.accepted, false);
   assert.equal(result.generationAuthorized, false);
   assert.equal(result.generationStarted, false);
-  assert.equal(result.code, "PRIVATE_ASSET_STORAGE_NOT_CONFIGURED");
+  assert.equal(result.code, "PRIVATE_ASSET_BINDING_NOT_CONFIGURED");
 });
 
 test("episode_qa route rejects missing or invalid owner credentials before routing", async () => {
