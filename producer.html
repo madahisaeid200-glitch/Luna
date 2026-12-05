@@ -1286,12 +1286,12 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
       if(!ping.ok)throw new Error(ping.error||'پاسخ POST تأیید نشد.');
       if(ping.aiBinding!==true)throw new Error('اتصال Worker برقرار است، اما Binding با نام دقیق AI در محیط Production فعال نیست.');
       const assetReadiness=ping.assetsConfigured===true
-        ? 'ذخیره‌ساز خصوصی R2 متصل است.'
+        ? 'Binding ذخیره‌ساز خصوصی R2 شناسایی شد؛ آزمون واقعی نوشتن و بازیابی فایل هنوز انجام نشده است.'
         : ping.assetsConfigured===false
           ? 'هشدار: R2 متصل نیست؛ ذخیره و بازیابی مرجع شخصیت‌ها فعلاً در دسترس نیست.'
           : 'وضعیت R2 از نسخه فعلی Worker گزارش نمی‌شود.';
       status.textContent='اتصال Worker و مسیر POST موفق بود؛ AI Binding فعال است. '+assetReadiness+' هنوز تولید مدل آزمایش نشده است.';
-      status.style.color=ping.assetsConfigured===true?'#16834a':'#b7791f';
+      status.style.color='#b7791f'; // Binding presence is not a successful R2 write/read round-trip.
     }catch(error){
       status.textContent='آزمایش اتصال ناموفق: '+(error.message||String(error));
       status.style.color='#b42318';
