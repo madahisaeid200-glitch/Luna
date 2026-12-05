@@ -124,7 +124,7 @@ test("Worker derives R2 readiness from its binding and ignores client readiness 
     "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED",
     "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
   ]);
-  assert.equal(result.code, "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED");
+  assert.equal(result.code, "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED");
   assert.equal(result.generationAuthorized, false);
   assert.equal(result.generationStarted, false);
 });
