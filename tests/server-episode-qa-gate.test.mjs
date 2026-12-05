@@ -6,16 +6,19 @@ test("server QA gate reports exact infrastructure blockers and remains REVIEW", 
   const report = buildServerEpisodeQaGate({
     episodeId: "episode-001",
     readiness: {
-      privateAssetsConfigured: false,
+      privateAssetBindingPresent: false,
+      privateAssetRoundTripVerified: false,
       trustedVisionProviderConfigured: false,
       trustedVideoDecoderConfigured: false
     }
   });
   assert.equal(report.status, "REVIEW");
   assert.equal(report.accepted, false);
-  assert.equal(report.code, "PRIVATE_ASSET_STORAGE_NOT_CONFIGURED");
+  assert.equal(report.code, "PRIVATE_ASSET_BINDING_NOT_CONFIGURED",
+    "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED");
   assert.deepEqual(report.blockers, [
-    "PRIVATE_ASSET_STORAGE_NOT_CONFIGURED",
+    "PRIVATE_ASSET_BINDING_NOT_CONFIGURED",
+    "PRIVATE_ASSET_ROUND_TRIP_NOT_VERIFIED",
     "TRUSTED_VISION_PROVIDER_NOT_CONFIGURED",
     "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
   ]);
@@ -29,7 +32,8 @@ test("configured private storage does not imply trusted visual or video QA", () 
   const report = buildServerEpisodeQaGate({
     episodeId: "episode-001",
     readiness: {
-      privateAssetsConfigured: true,
+      privateAssetBindingPresent: true,
+      privateAssetRoundTripVerified: true,
       trustedVisionProviderConfigured: false,
       trustedVideoDecoderConfigured: false
     }
@@ -53,7 +57,8 @@ test("client-forged PASS assessments and authorization flags cannot unlock QA", 
     generationAuthorized: true,
     generationStarted: true,
     readiness: {
-      privateAssetsConfigured: true,
+      privateAssetBindingPresent: true,
+      privateAssetRoundTripVerified: true,
       trustedVisionProviderConfigured: true,
       trustedVideoDecoderConfigured: true
     }
