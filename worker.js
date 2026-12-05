@@ -225,7 +225,7 @@ export default {
     };
 
     if (request.method === "GET") {
-      return json({ ok: true, service: "LUNA AI Worker", accessConfigured: Boolean(env.LUNA_ACCESS_TOKEN), aiBinding: Boolean(env.AI), message: "Authenticated POST requests are available when the owner secret is configured. Runtime diagnostics expose booleans only; secret values are never exposed." }, 200);
+      return json({ ok: true, service: "LUNA AI Worker", accessConfigured: Boolean(env.LUNA_ACCESS_TOKEN), aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), message: "Authenticated POST requests are available when the owner secret is configured. Runtime diagnostics expose binding presence only; secret values are never exposed." }, 200);
     }
     if (request.method !== "POST") return json({ error: "Use GET for health check or POST to generate a script." }, 405);
 
@@ -239,7 +239,7 @@ export default {
     }
     const body = parsedBody.value;
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
-    if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
+    if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST, AI binding and private asset binding presence are available." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
     if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId }));
 
