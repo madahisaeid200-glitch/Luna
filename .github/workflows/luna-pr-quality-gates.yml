@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: ["main"]
   push:
-    branches: ["fix/episode-voice-sync-and-visual-qa"]
+    branches: ["fix/episode-voice-sync-and-visual-qa", "feat/luna-episode-qa-contract"]
 
 permissions:
   contents: read
@@ -17,6 +17,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test scene visual QA adapter contract (offline fixtures; provider disabled)
+        run: node --test tests/vision-qa-adapter.test.mjs
+      - name: Test advisory image-analysis envelope (offline; no provider or generation)
+        run: node --test tests/vision-advisory-envelope.test.mjs
+      - name: Test video temporal QA contract (offline fixtures; no decoder or provider)
+        run: node --test tests/video-temporal-qa-contract.test.mjs
+      - name: Test face geometry continuity contract (offline fixtures; no face recognition)
+        run: node --test tests/face-geometry-continuity-contract.test.mjs
+      - name: Test character appearance continuity contract (offline fixtures; no identity verification)
+        run: node --test tests/character-appearance-continuity-contract.test.mjs
+      - name: Test unified episode QA report (offline fixtures; no media analysis or generation)
+        run: node --test tests/episode-qa-report.test.mjs
+      - name: Test scene defect prioritization (offline fixtures; no media analysis or regeneration)
+        run: node --test tests/scene-defect-prioritizer.test.mjs
+      - name: Test fail-closed server episode QA boundary (no provider or generation)
+        run: node --test tests/server-episode-qa-gate.test.mjs
+      - name: Test authenticated Worker episode QA route (no provider or generation)
+        run: node --test tests/worker-episode-qa-route.test.mjs
+      - name: Test bounded Worker JSON request parsing (offline; no provider or generation)
+        run: node --test tests/read-json-body.test.mjs
+      - name: Test server asset manifest and R2 adapter (offline fixtures; no real storage)
+        run: node --test tests/server-asset-manifest.test.mjs tests/server-asset-store.test.mjs
+      - name: Test owner-reviewed character anchor approval (offline; no biometric recognition)
+        run: node --test tests/character-anchor-approval.test.mjs
+      - name: Test read-only R2 orphan inventory audit (offline; no deletion)
+        run: node --test tests/asset-orphan-audit.test.mjs
+      - name: Test authenticated Worker asset routes (in-memory R2; no external provider)
+        run: node --test tests/worker-asset-routes.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
@@ -99,6 +127,38 @@ jobs:
           assert.ok(directorAndPackFallbacks >= 2 && screenplayFallback,
             'Keyless Murakumo fallback must be wired into screenplay, director, and production-pack routes');
 
+          assert.match(html, /id="characterAnchorReview"/,
+            'Producer must expose the owner-reviewed character anchor workflow');
+          assert.match(html, /mode:'asset_put'/,
+            'Character anchor UI must upload reference images through the private asset route');
+          assert.match(html, /mode:'asset_get'/,
+            'Character anchor UI must read back the exact stored reference image before review');
+          assert.match(html, /mode:'character_anchor_approve'/,
+            'Character anchor UI must submit explicit owner approval only after review');
+          assert.match(html, /mode:'character_anchor_get'/,
+            'Character anchor UI must support verified approval retrieval');
+          for (const key of ['faceAppearanceReviewed','hairAndStyleReviewed','neckAndBodyContinuityReviewed',
+            'bodyProportionsReviewed','handsAndAnatomyReviewed','lightingAndImageQualityReviewed',
+            'characterDistinctnessReviewed']) {
+            assert.ok(html.includes(key), 'Character anchor UI is missing review item: ' + key);
+          }
+          assert.ok(html.includes('lunaWorkerFetch(endpoint(),'),
+            'Character anchor requests must use the authenticated Worker helper');
+          assert.match(html, /generationAuthorized=false/,
+            'Character anchor UI must explicitly preserve the no-generation authorization boundary');
+          const autoStart = html.indexOf("el('autoProduce').onclick=async()=>");
+          const autoEnd = html.indexOf("const panel=el('autoErrorPanel')", autoStart);
+          assert.ok(autoStart >= 0 && autoEnd > autoStart, 'Missing auto-production handler');
+          const autoHandler = html.slice(autoStart, autoEnd);
+          const qaPreflight = autoHandler.indexOf("mode:'episode_qa'");
+          const firstGeneration = autoHandler.indexOf("runButton('generate'");
+          assert.ok(qaPreflight >= 0 && firstGeneration > qaPreflight,
+            'Auto-production must call the server QA gate before any AI generation');
+          assert.match(autoHandler, /generationAuthorized!==true/,
+            'Auto-production must fail closed unless the server explicitly authorizes generation');
+          assert.match(autoHandler, /preflight\.data\?\.blockers/,
+            'Auto-production must report server QA blockers before spending resources');
+
           const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
           assert.ok(scripts.length >= 5, 'Expected the producer inline scripts to be present');
@@ -116,6 +176,37 @@ jobs:
           const extractDialogueForVoice = extractFunction('extractDialogueForVoice', '\\(script\\)');
           const validateLunaImageQa = extractFunction('validateLunaImageQa', '\\(analysis,requireTwo=false\\)');
           const validateLunaIdentityContinuity = extractFunction('validateLunaIdentityContinuity', '\\(analysis\\)');
+          const canUseLunaVisionAssessmentForQa = extractFunction('canUseLunaVisionAssessmentForQa', '\\(assessment\\)');
+          const advisoryVision = {
+            assessmentType: 'ADVISORY_IMAGE_REVIEW',
+            providerTrust: 'UNVERIFIED',
+            evidenceProvenance: 'THIRD_PARTY_MODEL_TEXT_ONLY',
+            humanReviewRequired: true,
+            identityVerified: false,
+            generationAuthorized: false,
+            generationStarted: false
+          };
+          assert.equal(canUseLunaVisionAssessmentForQa(advisoryVision), false,
+            'Third-party advisory prose must never become a scene QA approval');
+          assert.equal(canUseLunaVisionAssessmentForQa({
+            assessmentType: 'TRUSTED_SCENE_QA',
+            providerTrust: 'VERIFIED',
+            evidenceProvenance: 'SERVER_VERIFIED_MEDIA',
+            humanReviewRequired: false,
+            identityVerified: true,
+            generationAuthorized: false,
+            generationStarted: false
+          }), true, 'Only the explicit trusted server assessment contract may reach QA validation');
+          assert.match(html, /const advisory=data\.assessmentType===['"]ADVISORY_IMAGE_REVIEW['"]/,
+            'Producer must identify advisory image-analysis envelopes explicitly');
+          assert.match(html, /const trusted=canUseLunaVisionAssessmentForQa\(data\)/,
+            'Producer must use the strict server-trust contract for any QA-capable assessment');
+          assert.match(html, /if\(!advisory&&!trusted\)/,
+            'Producer must reject unwrapped or unexpected image-analysis responses');
+          assert.match(html, /data\.generationAuthorized===false/,
+            'Advisory response must explicitly state that generation is not authorized');
+          assert.match(html, /گزارش مشورتی دریافت شد/,
+            'Auto-production must recognize advisory-only completion and stop without waiting for timeout');
 
           const dialogue = extractDialogueForVoice(
             'TITLE: Test\nLUNA: Why is the card wrong?\nLEO: I typed the surname incorrectly.\nNARRATOR: Unwanted voice\nLUNA: You did what?'
@@ -151,6 +242,8 @@ jobs:
           assert.equal(validateLunaIdentityContinuity(validIdentityQa.replace('LUNA FACE MATCH: YES', 'LUNA FACE MATCH: UNCLEAR')).pass, false);
           assert.match(html, /analyzeLunaImageData\(dataUrl,generatedImageData\)/,
             'Every later scene must be compared against the first approved scene image');
+          assert.match(html, /canUseLunaVisionAssessmentForQa\(sceneQa\.assessment\)/,
+            'Later scenes must reject advisory-only assessments before parsing QA prose');
           assert.match(html, /validateLunaIdentityContinuity\(sceneQa\.analysis\)/,
             'Later scenes must fail when either lead face does not match the reference');
           assert.match(html, /Return these required fields in English, one per line: CAST CHECK:/,
@@ -170,31 +263,37 @@ jobs:
           const restore = html.slice(restoreStart, restoreEnd);
           assert.match(restore, /firstSceneQaPassed=false/);
           assert.match(restore, /el\('makePreviewVideo'\)\.disabled=true/);
-          assert.match(html, /const qa=validateLunaImageQa\(analysis,true\)/,
-            'First scene QA must require both LUNA and LEO');
+          assert.match(html, /const qa=trusted\?validateLunaImageQa\(analysis,true\)/,
+            'First scene QA may parse model prose only after a trusted server assessment');
+          assert.match(html, /const editedResult=trusted\?validateLunaImageQa\(editedQa\.analysis,true\)/,
+            'Edited-image QA may parse model prose only after a trusted server assessment');
+          assert.match(html, /firstSceneQaPassed=false/,
+            'Advisory image analysis must never mark the first scene as approved');
+          assert.match(html, /firstSceneQaPassed=qa\.pass/,
+            'First-scene approval must follow the trusted QA result, never advisory prose');
 
           assert.match(html, /const sceneQaResult=validateLunaImageQa\(sceneQa\.analysis,true\)/,
             'Every generated story scene must pass two-person visual QA');
-          const autoStart = html.indexOf("el('autoProduce').onclick=async()=>");
-          assert.ok(autoStart >= 0, 'Missing automatic production handler');
-          const autoHandler = html.slice(autoStart);
-          assert.match(autoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
+          const restoredAutoStart = html.indexOf("el('autoProduce').onclick=async()=>");
+          assert.ok(restoredAutoStart >= 0, 'Missing automatic production handler');
+          const restoredAutoHandler = html.slice(restoredAutoStart);
+          assert.match(restoredAutoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
             'One-click production must automatically re-run visual QA for a restored image');
-          assert.match(autoHandler, /analyzeButton\.click\(\)/,
+          assert.match(restoredAutoHandler, /analyzeButton\.click\(\)/,
             'Restored image QA must not require a manual user click');
-          assert.match(autoHandler, /کنترل کیفیت تصویر بازیابی‌شده/,
+          assert.match(restoredAutoHandler, /کنترل کیفیت تصویر بازیابی‌شده/,
             'Restored image QA must have a bounded wait stage');
           for (const stage of ['generateMoreScenes','generateVoice','generateWanClips','assembleWanClips']) {
-            assert.ok(autoHandler.includes("runAutoStage('" + stage + "'"),
+            assert.ok(restoredAutoHandler.includes("runAutoStage('" + stage + "'"),
               'Automatic production must run the complete stage: ' + stage);
           }
           assert.match(html, /const LUNA_RENDER_SHOT_COUNT=6/,
             'The renderer must use six independently generated shots');
-          assert.match(autoHandler, /generatedWanClipUrls\.length===LUNA_RENDER_SHOT_COUNT/,
+          assert.match(restoredAutoHandler, /generatedWanClipUrls\.length===LUNA_RENDER_SHOT_COUNT/,
             'Automatic production must wait for all six Wan clips');
           assert.match(html, /generatedSceneImages\.length>=LUNA_RENDER_SHOT_COUNT/,
             'Automatic production must wait for six QA-approved scene images');
-          assert.match(autoHandler, /assembledWanVideoUrl/,
+          assert.match(restoredAutoHandler, /assembledWanVideoUrl/,
             'Automatic production must wait for the final stitched film');
           assert.match(html, /generatedSceneImages\.slice\(0,LUNA_RENDER_SHOT_COUNT\)\.sort\(\(a,b\)=>Number\(a\.shot\)-Number\(b\.shot\)\)/,
             'Wan generation must use all approved scene images in shot-number order');
@@ -202,15 +301,15 @@ jobs:
             'Wan motion prompts must follow the same numeric shot order as approved images');
           assert.match(html, /(?:همین|این) شش کلیپ به ترتیب تکرار می‌شوند/,
             'The final video UI must disclose when the six short clips are repeated to cover longer dialogue');
-          assert.match(autoHandler, /if\(!lastDraft&&!quotaBlocked\)/,
+          assert.match(restoredAutoHandler, /if\(!lastDraft&&!quotaBlocked\)/,
             'A valid Worker-provided local-template screenplay must not be rejected just because it is not AI-generated');
-          assert.match(autoHandler, /if\(!lastDraft\)\{[\s\S]*lastDraft=draft\(/,
+          assert.match(restoredAutoHandler, /if\(!lastDraft\)\{[\s\S]*lastDraft=draft\(/,
             'Browser-side fallback screenplay may only be synthesized when no valid Worker screenplay exists');
-          assert.match(autoHandler, /\]\.join\('\\n\\n'\);/,
+          assert.match(restoredAutoHandler, /\]\.join\('\\n\\n'\);/,
             'Local fallback production pack must use real newline separators so the shot parser can read it');
           assert.match(html, /\.split\('\\n'\)/,
             'Production-pack parser must split on real newline characters');
-          assert.match(autoHandler, /Worker یک سناریوی جایگزین محلی برگرداند/,
+          assert.match(restoredAutoHandler, /Worker یک سناریوی جایگزین محلی برگرداند/,
             'Local-template fallback must be clearly labelled as non-AI output');
           assert.ok(html.includes("mode:'director',script:lastDraft,duration:el('duration').value,allowDeterministicFallback:true"),
             'Director planning must receive the selected episode duration and allow its labelled deterministic fallback');
@@ -218,7 +317,7 @@ jobs:
             'The accepted director shot plan must become the production pack consumed by image/video stages');
           assert.ok(html.includes('function directorPlanToProductionPack(plan)'),
             'Director shots must be adapted into numbered image and motion prompts for the existing renderer');
-          assert.ok(autoHandler.includes('if(!lastDirectorPlan)') && autoHandler.includes('makeDirectorPlan') && autoHandler.includes('ساخت نقشه کارگردانی سینمایی'),
+          assert.ok(restoredAutoHandler.includes('if(!lastDirectorPlan)') && restoredAutoHandler.includes('makeDirectorPlan') && restoredAutoHandler.includes('ساخت نقشه کارگردانی سینمایی'),
             'One-click production must create and apply a director plan before generating scene media');
           const directorAdapterStart = html.indexOf('function directorPlanToProductionPack(plan)');
           const directorAdapterEnd = html.indexOf('function extractFirstImagePrompt(pack)', directorAdapterStart);
@@ -232,9 +331,9 @@ jobs:
             'The renderer must use six independently generated shots to improve unique motion duration');
           assert.ok(html.includes('for(let i=0;i<LUNA_RENDER_SHOT_COUNT;i++)'),
             'Wan must render every approved scene in the six-shot sequence');
-          assert.ok(autoHandler.includes('generatedWanClipUrls.length===LUNA_RENDER_SHOT_COUNT'),
+          assert.ok(restoredAutoHandler.includes('generatedWanClipUrls.length===LUNA_RENDER_SHOT_COUNT'),
             'Automatic production must wait for all six real Wan clips before assembly');
-          assert.ok(autoHandler.includes('generatedSceneImages.length>=LUNA_RENDER_SHOT_COUNT&&generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed)'),
+          assert.ok(restoredAutoHandler.includes('generatedSceneImages.length>=LUNA_RENDER_SHOT_COUNT&&generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed)'),
             'Automatic production must wait for six QA-approved images');
           assert.ok(html.includes("'6. SCENE 6 — The misunderstanding dissolves"),
             'The no-AI local fallback pack must provide six independent shots for the six-shot renderer');
@@ -242,10 +341,10 @@ jobs:
             'Director plans with fewer than six shots must not enter the six-shot renderer');
           assert.ok(html.includes("plan.shots.length<6)return ''"),
             'Director production-pack conversion must independently reject fewer than six shots');
-          const fallbackStart = autoHandler.indexOf("'LUNA LOCAL PRODUCTION PACK'");
-          const fallbackEnd = autoHandler.indexOf("].join('\\n\\n')", fallbackStart);
+          const fallbackStart = restoredAutoHandler.indexOf("'LUNA LOCAL PRODUCTION PACK'");
+          const fallbackEnd = restoredAutoHandler.indexOf("].join('\\n\\n')", fallbackStart);
           assert.ok(fallbackStart >= 0 && fallbackEnd > fallbackStart, 'Missing complete local fallback pack');
-          const localPack = autoHandler.slice(fallbackStart, fallbackEnd);
+          const localPack = restoredAutoHandler.slice(fallbackStart, fallbackEnd);
           for (const phrase of [
             '2. SCENE 2 — LUNA notices the reservation card',
             '3. SCENE 3 — LEO enters carrying the wrapped surprise',
@@ -260,7 +359,7 @@ jobs:
             'Each Wan clip must consume its matching shot-specific motion prompt');
           assert.match(html, /Shot direction: '\+shotPrompt/,
             'Wan prompts must include the matching shot-specific motion direction');
-          assert.ok(autoHandler.includes("if(el('duration').value==='long')"),
+          assert.ok(restoredAutoHandler.includes("if(el('duration').value==='long')"),
             'Automatic production must block 3–5 minute episodes until the renderer supports all planned shots');
           const clearMediaStart = html.indexOf('function clearCurrentEpisodeMedia()');
           const clearMediaEnd = html.indexOf('const lunaDiagnostics', clearMediaStart);
@@ -338,11 +437,11 @@ jobs:
 
 
   preview-worker-auth-smoke:
-    name: Preview Worker health and auth (no AI quota)
+    name: Baseline Preview Worker health and auth (no AI quota)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Verify Preview health and reject a dummy token
+      - name: Verify configured baseline Preview health and reject a dummy token
         env:
           PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
           ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
@@ -365,7 +464,7 @@ jobs:
               'Preview health must expose accessConfigured as a boolean only');
             assert.equal(typeof health.aiBinding, 'boolean',
               'Preview health must expose aiBinding as a boolean only');
-            console.log('PREVIEW_GET:', JSON.stringify({
+            console.log('BASELINE_PREVIEW_GET:', JSON.stringify({
               httpStatus: healthResponse.status,
               ok: health.ok,
               accessConfigured: health.accessConfigured,
@@ -390,7 +489,7 @@ jobs:
               'Dummy token must yield 401 when configured, or 503 when the secret is absent');
             assert.equal(post.ok, undefined,
               'An invalid token must not reach the authenticated ping handler');
-            console.log('PREVIEW_AUTH:', JSON.stringify({
+            console.log('BASELINE_PREVIEW_AUTH:', JSON.stringify({
               httpStatus: postResponse.status,
               expectedStatus,
               rejectedDummyToken: true,
@@ -398,7 +497,7 @@ jobs:
               aiGenerationInvoked: false
             }));
           })().catch(error => {
-            console.error('PREVIEW_AUTH_SMOKE_FAILED:', error.message);
+            console.error('BASELINE_PREVIEW_AUTH_SMOKE_FAILED:', error.message);
             process.exitCode = 1;
           });
           NODE
