@@ -547,7 +547,7 @@ jobs:
                       && changedFiles.length > 0
                       && changedFiles.every(file =>
                         typeof file.filename === 'string'
-                        && (/^\.github\/workflows\//.test(file.filename) || /^tests\//.test(file.filename))
+                        && (/^\.github\/workflows\//.test(file.filename) || /^tests\//.test(file.filename) || /^docs\//.test(file.filename))
                       );
                   }
                   if (!runtimeEquivalent) continue;
