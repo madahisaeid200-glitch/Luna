@@ -178,17 +178,10 @@ generation.
 
 ## Latest validation snapshot (2026-12-06)
 
-- Latest reviewed PR head: `783c2301d43d419cb9440a9384630d1e37ecb973`.
-- The PR-triggered workflow's static/QA suite passed, including the advisory
-  vision envelope regression test. The production Worker health/auth check and
-  Cloudflare secret-name audit also passed.
-- The PR workflow's exact Preview smoke failed closed because no deployed
-  Cloudflare Preview could be proven for this exact PR head. It deliberately
-  refused to fall back to an older or unrelated Preview. The separate push
-  workflow on this commit passed; that result does not replace the PR Preview
-  check.
-- The Preview failure is a deployment-discovery/availability issue, not a
-  passing Preview smoke. Do not mark the full PR workflow green until an exact
-  Preview is published and its health/auth checks pass.
-- The PR remains Draft and unmerged. No Production deployment, R2 provisioning,
-  paid image/video generation, or external reference-image transfer was done.
+- Latest PR head: `bd5726079cc290323af68cc3748435451cdaec25`.
+- Pull request workflow run [47644985795](https://github.com/madahisaeid200-glitch/Luna/actions/runs/47644985795) completed with all four jobs successful.
+- Static/QA tests passed, including the advisory-only vision response contract, authenticated Worker asset routes using in-memory R2, owner-reviewed character-anchor validation, and rejection of persisted anchor approvals when the underlying stored asset digest changes.
+- Production Worker health/auth and Cloudflare secret-name audit passed. Secret values were not read or logged.
+- Exact PR Preview smoke passed. Cloudflare Preview runtime commit `394bbfea0e55f1386d4422fee8d8f2eb7b4241e7` was accepted for PR head `bd5726079cc290323af68cc3748435451cdaec25` only after GitHub's compare API verified the deployed commit is an ancestor and all intervening changes are confined to workflow/test files. Preview GET returned HTTP 200 with `ok=true`, `accessConfigured=false`, `aiBinding=true`, and `assetsConfigured=false`. A dummy-token POST returned the expected HTTP 503 because no independent Preview access secret is configured. No AI generation was invoked.
+- The Preview R2 binding remains intentionally absent until a dedicated private Preview bucket is provisioned and its exact name is owner-confirmed. No real R2 storage write/read has been performed.
+- PR remains Draft and unmerged. No production deployment, real R2 write, biometric recognition, external reference-image analysis, or paid AI quota use was performed.
