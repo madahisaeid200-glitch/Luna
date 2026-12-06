@@ -564,6 +564,26 @@ function validateLunaAppearanceContinuity(analysis){
   return {pass:reasons.length===0,reason:reasons.join('؛ ')||'ثبات ظاهر هر دو شخصیت نسبت به تصاویر مرجع بررسی شد'};
  };
  
+ function validateLunaImageQa(analysis,requireTwo=false){
+   const value=String(analysis||'');
+   const peopleMatch=value.match(/^\s*VISIBLE PEOPLE\s*:\s*(\d+)\s*$/im);
+   const artNo=/^\s*FACES IN ARTWORK\s*:\s*NO\s*$/im.test(value);
+   const castPass=/^\s*CAST CHECK\s*:\s*PASS\s*$/im.test(value);
+   const realismMatch=value.match(/^\s*PHOTOREALISM\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
+   const anatomyMatch=value.match(/^\s*HANDS\/ANATOMY\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
+   const people=peopleMatch?Number(peopleMatch[1]):NaN;
+   const realism=realismMatch?Number(realismMatch[1]):NaN;
+   const anatomy=anatomyMatch?Number(anatomyMatch[1]):NaN;
+   const reasons=[];
+   if(!castPass)reasons.push('CAST CHECK تأیید نشده');
+   if(!Number.isInteger(people)||people<1||people>2)reasons.push('تعداد افراد قابل قبول نیست');
+   if(requireTwo&&people!==2)reasons.push('در نمای اول باید هر دو شخصیت دیده شوند');
+   if(!artNo)reasons.push('نبود چهره در تابلو/عکس/پس‌زمینه تأیید نشده');
+   if(!Number.isFinite(realism)||realism<7)reasons.push('امتیاز واقع‌گرایی کمتر از ۷ یا نامشخص است');
+   if(!Number.isFinite(anatomy)||anatomy<6)reasons.push('امتیاز آناتومی کمتر از ۶ یا نامشخص است');
+   return {pass:reasons.length===0,people,realism,anatomy,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
+ }
+ 
   el('generateMoreScenes').onclick=async()=>{
     if(!firstSceneQaPassed){el('visualStatus').textContent='ابتدا کنترل کیفیت تصویر اول را اجرا و تأیید کن.';return;}
     if(!generatedImageData){el('visualStatus').textContent='ابتدا تصویر صحنه اول را بساز.';return;}
