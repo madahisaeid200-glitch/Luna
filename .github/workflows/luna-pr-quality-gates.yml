@@ -495,8 +495,39 @@ jobs:
                 if (payload.worker_name !== 'orange-firefly-6434' || !Array.isArray(payload.rows)) continue;
 
                 for (const row of payload.rows) {
-                  if (String(row.commit_hash || '').toLowerCase() !== expectedSha) continue;
+                  const deployedSha = String(row.commit_hash || '').toLowerCase();
+                  if (!/^[a-f0-9]{40}$/.test(deployedSha)) continue;
                   if (String(row.status || '').toLowerCase() !== 'deployed') continue;
+
+                  // Reuse an older Preview only when GitHub proves every intervening
+                  // commit changed workflow/tests files exclusively, never Worker runtime inputs.
+                  let runtimeEquivalent = deployedSha === expectedSha;
+                  if (!runtimeEquivalent) {
+                    const compareEndpoint = 'https://api.github.com/repos/' + repository
+                      + '/compare/' + deployedSha + '...' + expectedSha;
+                    const compareResponse = await fetch(compareEndpoint, {
+                      headers: {
+                        Authorization: 'Bearer ' + token,
+                        Accept: 'application/vnd.github+json',
+                        'X-GitHub-Api-Version': '2022-11-28'
+                      },
+                      signal: AbortSignal.timeout(15000)
+                    });
+                    assert.equal(compareResponse.status, 200,
+                      'GitHub must verify the deployed Preview commit against the PR head');
+                    const comparison = await compareResponse.json();
+                    const changedFiles = Array.isArray(comparison.files) ? comparison.files : [];
+                    runtimeEquivalent = comparison.status === 'ahead'
+                      && comparison.behind_by === 0
+                      && comparison.merge_base_commit?.sha?.toLowerCase() === deployedSha
+                      && changedFiles.length > 0
+                      && changedFiles.every(file =>
+                        typeof file.filename === 'string'
+                        && (/^\.github\/workflows\//.test(file.filename) || /^tests\//.test(file.filename))
+                      );
+                  }
+                  if (!runtimeEquivalent) continue;
+
                   const urls = Array.isArray(row.deployment_urls) ? row.deployment_urls : [];
                   const valid = urls.filter(value => {
                     try {
@@ -506,7 +537,11 @@ jobs:
                         && !parsed.username && !parsed.password && !parsed.port;
                     } catch { return false; }
                   });
-                  if (valid.length === 1) return valid[0].endsWith('/') ? valid[0] : valid[0] + '/';
+                  if (valid.length === 1) {
+                    console.log('Preview runtime commit:', deployedSha,
+                      'PR head:', expectedSha, 'runtimeEquivalent:', true);
+                    return valid[0].endsWith('/') ? valid[0] : valid[0] + '/';
+                  }
                 }
               }
               console.log('Exact-head Preview not published; retry ' + attempt + '/18.');
