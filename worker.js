@@ -1,6 +1,51 @@
+import { buildServerEpisodeQaGate } from "./diagnostics/server-episode-qa-gate.mjs";
+import { readJsonBodyBounded } from "./diagnostics/read-json-body.mjs";
+import { buildAdvisoryVisionAnalysis } from "./diagnostics/vision-advisory-envelope.mjs";
+import {
+  getVerifiedImageAsset,
+  putVerifiedImageAsset
+} from "./diagnostics/server-asset-store.mjs";
+import {
+  buildCharacterAnchorApproval,
+  verifyCharacterAnchorApproval
+} from "./diagnostics/character-anchor-approval.mjs";
+
 const ALLOWED_ORIGIN = "https://madahisaeid200-glitch.github.io";
 const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+const MAX_ASSET_BYTES = 8 * 1024 * 1024;
+const MAX_ASSET_BASE64_CHARS = 11_184_812;
+
+function decodeImageDataUrl(value) {
+  const match = typeof value === "string"
+    ? value.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/)
+    : null;
+  if (!match) return { ok: false, code: "ASSET_IMAGE_DATA_URL_INVALID" };
+  const [, mimeType, encoded] = match;
+  if (encoded.length > MAX_ASSET_BASE64_CHARS || encoded.length % 4 !== 0 ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+    return { ok: false, code: "ASSET_IMAGE_BASE64_INVALID" };
+  }
+  let binary;
+  try { binary = atob(encoded); } catch {
+    return { ok: false, code: "ASSET_IMAGE_BASE64_INVALID" };
+  }
+  if (!binary.length || binary.length > MAX_ASSET_BYTES) {
+    return { ok: false, code: "ASSET_IMAGE_SIZE_INVALID" };
+  }
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return { ok: true, mimeType, bytes };
+}
+
+function encodeBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
 
 export default {
   async fetch(request, env) {
@@ -181,14 +226,195 @@ export default {
     };
 
     if (request.method === "GET") {
-      return json({ ok: true, service: "LUNA AI Worker", accessConfigured: Boolean(env.LUNA_ACCESS_TOKEN), aiBinding: Boolean(env.AI), message: "Authenticated POST requests are available when the owner secret is configured. Runtime diagnostics expose booleans only; secret values are never exposed." }, 200);
+      return json({ ok: true, service: "LUNA AI Worker", accessConfigured: Boolean(env.LUNA_ACCESS_TOKEN), aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), message: "Authenticated POST requests are available when the owner secret is configured. Runtime diagnostics expose binding presence only; secret values are never exposed." }, 200);
     }
     if (request.method !== "POST") return json({ error: "Use GET for health check or POST to generate a script." }, 405);
 
-    let body;
-    try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
+    const parsedBody = await readJsonBodyBounded(request, 13_000_000);
+    if (!parsedBody.ok) {
+      const messages = {
+        REQUEST_BODY_TOO_LARGE: "Request body exceeds the Worker safety limit.",
+        INVALID_JSON: "Invalid JSON body. Send a JSON object with Content-Type: application/json."
+      };
+      return json({ error: messages[parsedBody.code] || "Request body could not be read.", code: parsedBody.code }, parsedBody.status);
+    }
+    const body = parsedBody.value;
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
-    if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
+    if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST responded. AI and private asset binding presence are diagnostic only; R2 write/read has not been verified." });
+    // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
+    if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId, readiness: { privateAssetBindingPresent: Boolean(env.LUNA_ASSETS), privateAssetRoundTripVerified: false, trustedVisionProviderConfigured: false, trustedVideoDecoderConfigured: false } }));
+
+    // Private R2 asset routes. They remain unavailable until LUNA_ASSETS is bound.
+    // Asset IDs, timestamps, hashes and storage keys are generated/derived server-side.
+    if (mode === "asset_put") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      const decoded = decodeImageDataUrl(body.image);
+      if (!decoded.ok) {
+        const status = decoded.code === "ASSET_IMAGE_SIZE_INVALID" ? 413 : 400;
+        return json({ ok: false, code: decoded.code, error: "A valid PNG, JPEG or WebP image under 8 MiB is required." }, status);
+      }
+      try {
+        const manifest = await putVerifiedImageAsset({
+          bucket: env.LUNA_ASSETS,
+          assetId: crypto.randomUUID().replace(/-/g, ""),
+          episodeId: body.episodeId,
+          mimeType: decoded.mimeType,
+          bytes: decoded.bytes,
+          createdAt: new Date().toISOString()
+        });
+        return json({ ok: true, manifest });
+      } catch (error) {
+        const code = String(error?.message || error);
+        const status = code === "ASSET_BYTES_ALREADY_EXISTS" || code === "ASSET_MANIFEST_ALREADY_EXISTS" ? 409 :
+          code.startsWith("ASSET_MANIFEST_") ? 400 : 502;
+        return json({
+          ok: false,
+          code: status === 502 ? "ASSET_STORE_WRITE_FAILED" : code,
+          error: status === 502 ? "The private asset could not be stored safely." : "The asset request was rejected."
+        }, status);
+      }
+    }
+    if (mode === "asset_get") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      try {
+        const result = await getVerifiedImageAsset({
+          bucket: env.LUNA_ASSETS,
+          storageKey: body.storageKey
+        });
+        if (!result.valid) {
+          const status = result.code === "ASSET_MANIFEST_NOT_FOUND" || result.code === "ASSET_BYTES_NOT_FOUND" ? 404 :
+            result.code === "ASSET_STORAGE_KEY_INVALID" ? 400 : 409;
+          return json({ ok: false, code: result.code, error: "The requested asset is unavailable or failed integrity verification." }, status);
+        }
+        return json({
+          ok: true,
+          manifest: result.manifest,
+          dataUrl: "data:" + result.contentType + ";base64," + encodeBase64(result.bytes)
+        });
+      } catch {
+        return json({
+          ok: false,
+          code: "ASSET_STORE_READ_FAILED",
+          error: "The private asset could not be retrieved safely."
+        }, 502);
+      }
+    }
+    // Owner-reviewed character anchors are persisted as immutable R2 records.
+    // Approval is bound to a freshly verified asset; it never authorizes generation.
+    if (mode === "character_anchor_approve") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      if (!["LUNA", "LEO"].includes(body.character) || body.decision !== "APPROVE" ||
+          typeof body.storageKey !== "string" ||
+          !/^episodes\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\/[a-f0-9]{64}$/.test(body.storageKey)) {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_REQUEST_INVALID", error: "A character, verified asset key and explicit APPROVE decision are required." }, 400);
+      }
+      try {
+        const asset = await getVerifiedImageAsset({ bucket: env.LUNA_ASSETS, storageKey: body.storageKey });
+        if (!asset.valid) {
+          const status = asset.code === "ASSET_MANIFEST_NOT_FOUND" || asset.code === "ASSET_BYTES_NOT_FOUND" ? 404 : 409;
+          return json({ ok: false, code: asset.code, error: "The reference image is unavailable or failed integrity verification." }, status);
+        }
+        const approval = buildCharacterAnchorApproval({
+          asset: { valid: true, manifest: asset.manifest },
+          character: body.character,
+          decision: body.decision,
+          approvalId: crypto.randomUUID().replace(/-/g, ""),
+          approvedAt: new Date().toISOString(),
+          checks: body.checks
+        });
+        if (!approval.accepted) {
+          return json({ ok: false, code: approval.code, error: "The owner review checklist is incomplete or invalid." }, 400);
+        }
+        const approvalKey = "character-anchors/" + approval.character + "/" + approval.approvalId + ".approval.json";
+        const stored = await env.LUNA_ASSETS.put(approvalKey, JSON.stringify(approval), {
+          onlyIf: { etagDoesNotMatch: "*" },
+          httpMetadata: { contentType: "application/json; charset=utf-8", cacheControl: "no-store" }
+        });
+        if (!stored) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_CONFLICT", error: "The approval record already exists and was not overwritten." }, 409);
+        }
+        return json({
+          ok: true,
+          approval: {
+            approvalId: approval.approvalId,
+            character: approval.character,
+            assetId: approval.assetId,
+            episodeId: approval.episodeId,
+            sha256: approval.sha256,
+            approvedAt: approval.approvedAt,
+            status: approval.status,
+            identityVerified: false,
+            biometricRecognitionPerformed: false,
+            humanReviewRequired: true,
+            generationAuthorized: false,
+            generationStarted: false
+          }
+        });
+      } catch {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_STORE_FAILED", error: "The approval could not be stored safely." }, 502);
+      }
+    }
+    if (mode === "character_anchor_get") {
+      if (!env.LUNA_ASSETS) {
+        return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
+      }
+      if (!["LUNA", "LEO"].includes(body.character) ||
+          typeof body.approvalId !== "string" ||
+          !/^[a-f0-9]{32}$/.test(body.approvalId)) {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_LOOKUP_INVALID", error: "A valid character and approval ID are required." }, 400);
+      }
+      try {
+        const approvalKey = "character-anchors/" + body.character + "/" + body.approvalId + ".approval.json";
+        const object = await env.LUNA_ASSETS.get(approvalKey);
+        if (!object) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_NOT_FOUND", error: "The approval record was not found." }, 404);
+        }
+        if (!Number.isSafeInteger(object.size) || object.size < 1 || object.size > 16 * 1024) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_SIZE_INVALID", error: "The approval record failed size validation." }, 409);
+        }
+        const raw = await object.text();
+        if (new TextEncoder().encode(raw).byteLength !== object.size) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_SIZE_MISMATCH", error: "The approval record failed integrity validation." }, 409);
+        }
+        let approval;
+        try { approval = JSON.parse(raw); } catch {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_JSON_INVALID", error: "The approval record is malformed." }, 409);
+        }
+        if (approval?.character !== body.character || approval?.approvalId !== body.approvalId) {
+          return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID", error: "The approval record failed validation." }, 409);
+        }
+        const asset = await getVerifiedImageAsset({ bucket: env.LUNA_ASSETS, storageKey: approval.storageKey });
+        const verified = verifyCharacterAnchorApproval(approval, asset);
+        if (!verified.valid) {
+          return json({ ok: false, code: verified.code, error: "The approval is not bound to a currently verified reference image." }, 409);
+        }
+        return json({
+          ok: true,
+          approval: {
+            approvalId: verified.approvalId,
+            character: verified.character,
+            assetId: verified.assetId,
+            sha256: verified.sha256,
+            storageKey: verified.storageKey,
+            checks: verified.checks,
+            status: "APPROVED",
+            identityVerified: false,
+            biometricRecognitionPerformed: false,
+            humanReviewRequired: true,
+            generationAuthorized: false,
+            generationStarted: false
+          }
+        });
+      } catch {
+        return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_READ_FAILED", error: "The approval could not be verified safely." }, 502);
+      }
+    }
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
       return json({ ok: true, receivedImageChars: body.image.length, mimeType: body.image.slice(5, body.image.indexOf(";")), message: "The full compressed image reached the Worker and was parsed successfully." });
@@ -204,6 +430,19 @@ export default {
         return json({ ok: ready, engine: "Wan2.2-14B-Fast-I2V", spaceStatus: "reachable", endpointAvailable: ready, endpoints, freeGpuQuota: "Hugging Face ZeroGPU quota applies per user; no GPU generation was started." }, ready ? 200 : 503);
       } catch (error) {
         return json({ ok: false, engine: "Wan2.2-14B-Fast-I2V", error: String(error?.message || error).slice(0, 500) }, 502);
+      }
+    }
+
+    // Generation is blocked until trusted, server-owned episode QA can authorize it.
+    // The current gate always returns REVIEW, so no unverified reference can reach Wan.
+    if (mode === "video") {
+      const generationGate = buildServerEpisodeQaGate({ episodeId: body.episodeId });
+      if (generationGate.generationAuthorized !== true) {
+        return json({
+          ...generationGate,
+          error: "Video generation is locked until trusted server-side episode QA and asset provenance are configured.",
+          mode: "video"
+        }, 409);
       }
     }
 
@@ -840,6 +1079,14 @@ ${script.trim()}`;
 
     // Analyze generated images inside LUNA so users do not need to upload every image to chat.
     if (mode === "analyze_image") {
+      // Vision analysis sends image bytes to a third-party provider and may fall
+      // back to Workers AI. Require an explicit owner-session consent signal.
+      if (body.externalImageTransferApproved !== true) {
+        return json({
+          error: "Image analysis requires explicit approval to transfer the image to the configured vision provider; a Cloudflare fallback may also use Workers AI quota.",
+          code: "EXTERNAL_IMAGE_TRANSFER_NOT_APPROVED"
+        }, 403);
+      }
       if (typeof body.image !== "string" || !body.image.startsWith("data:image/") || body.image.length > 7_000_000) {
         return json({ error: "Image data is missing, unsupported, or too large (maximum about 5 MB)." }, 400);
       }
@@ -867,9 +1114,9 @@ ${script.trim()}`;
               content: [
                 { type: "text", text: analysisPrompt },
                 ...(referenceImage ? [
-                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the identity baseline." },
+                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the visual appearance reference for these fictional characters." },
                   { type: "image_url", image_url: { url: referenceImage } },
-                  { type: "text", text: "CANDIDATE IMAGE (second): compare the same two lead faces against the reference." }
+                  { type: "text", text: "CANDIDATE IMAGE (second): compare the visible appearance of LUNA and LEO independently against their corresponding visual references; this is not identity or biometric verification." }
                 ] : []),
                 { type: "image_url", image_url: { url: body.image } }
               ]
@@ -884,13 +1131,14 @@ ${script.trim()}`;
         if (!response.ok) throw new Error("Qwen3-VL HTTP " + response.status + ": " + String(data?.error?.message || data?.message || raw).slice(0, 220));
         const analysis = data?.choices?.[0]?.message?.content;
         if (typeof analysis !== "string" || !analysis.trim()) throw new Error("Qwen3-VL returned no analysis.");
-        return json({
-          analysis: analysis.trim(),
+        const advisory = buildAdvisoryVisionAnalysis({
+          analysis,
           model: data.model || qwenModel,
           provider: "murakumo",
-          mode: "analyze_image",
           fallbackUsed: false
         });
+        if (!advisory.ok) return json({ error: advisory.code }, 502);
+        return json({ ...advisory, mode: "analyze_image" });
       } catch (qwenError) {
         qwenDetails = String(qwenError?.message || qwenError || "unknown Qwen3-VL error").slice(0, 260);
         try {
@@ -902,9 +1150,9 @@ ${script.trim()}`;
               content: [
                 { type: "text", text: analysisPrompt },
                 ...(referenceImage ? [
-                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the identity baseline." },
+                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the visual appearance reference for these fictional characters." },
                   { type: "image_url", image_url: { url: referenceImage } },
-                  { type: "text", text: "CANDIDATE IMAGE (second): compare the same two lead faces against the reference." }
+                  { type: "text", text: "CANDIDATE IMAGE (second): compare the visible appearance of LUNA and LEO independently against their corresponding visual references; this is not identity or biometric verification." }
                 ] : []),
                 { type: "image_url", image_url: { url: body.image } }
               ]
@@ -914,14 +1162,15 @@ ${script.trim()}`;
           });
           const analysis = result?.response || result?.description || result?.result?.response || "";
           if (typeof analysis !== "string" || !analysis.trim()) throw new Error("Cloudflare vision model returned no analysis.");
-          return json({
-            analysis: analysis.trim(),
+          const advisory = buildAdvisoryVisionAnalysis({
+            analysis,
             model: visionModel,
             provider: "cloudflare-workers-ai",
-            mode: "analyze_image",
             fallbackUsed: true,
             fallbackReason: qwenDetails
           });
+          if (!advisory.ok) return json({ error: advisory.code }, 502);
+          return json({ ...advisory, mode: "analyze_image" });
         } catch (cloudflareError) {
           return json({
             error: "Image analysis failed on keyless Qwen3-VL and Cloudflare vision.",
@@ -934,6 +1183,16 @@ ${script.trim()}`;
     // Mobile-safe reference-image edit: use a normal JSON response rather than a
     // ReadableStream. Some Android/Chrome network paths stall before exposing stream headers.
     if (mode === "image_edit") {
+      // Explicit owner-controlled cost firewall. Never let a browser request alone
+      // enable image-model calls or consume Workers AI quota.
+      if (env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+        return json({
+          ok: false,
+          code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+          error: "Image generation is disabled until the owner explicitly enables the controlled test window.",
+          generationStarted: false
+        }, 409);
+      }
       if (!env.AI) return json({
         error: "Reference-image editing is unavailable on this Preview because its Cloudflare Workers AI binding is intentionally disabled.",
         code: "REFERENCE_EDIT_REQUIRES_WORKERS_AI",
@@ -1012,6 +1271,15 @@ ${script.trim()}`;
     // Generate one real scene image. Cloudflare FLUX is primary; Murakumo Hokusai
     // is a no-key portrait fallback so the daily Cloudflare neuron cap is not a hard stop.
     if (mode === "image") {
+      // Explicit owner-controlled cost firewall; applies before Cloudflare AI or fallbacks.
+      if (env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+        return json({
+          ok: false,
+          code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+          error: "Image generation is disabled until the owner explicitly enables the controlled test window.",
+          generationStarted: false
+        }, 409);
+      }
       if (typeof script !== "string" || !script.trim()) return json({ error: "Create the video production pack first." }, 400);
       const prompt = script.trim().slice(0, 2000);
       const generationStartedAt = Date.now();

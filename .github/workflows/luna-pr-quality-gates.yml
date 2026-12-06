@@ -4,10 +4,11 @@ on:
   pull_request:
     branches: ["main"]
   push:
-    branches: ["fix/episode-voice-sync-and-visual-qa"]
+    branches: ["fix/episode-voice-sync-and-visual-qa", "feat/luna-episode-qa-contract"]
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
   static-and-qa-tests:
@@ -17,6 +18,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Guard exact Cloudflare PR Preview discovery (offline regression)
+        run: node --test tests/cloudflare-preview-smoke-workflow.test.cjs
+      - name: Test scene visual QA adapter contract (offline fixtures; provider disabled)
+        run: node --test tests/vision-qa-adapter.test.mjs
+      - name: Test advisory image-analysis envelope (offline; no provider or generation)
+        run: node --test tests/vision-advisory-envelope.test.mjs
+      - name: Test video temporal QA contract (offline fixtures; no decoder or provider)
+        run: node --test tests/video-temporal-qa-contract.test.mjs
+      - name: Test face geometry continuity contract (offline fixtures; no face recognition)
+        run: node --test tests/face-geometry-continuity-contract.test.mjs
+      - name: Test character appearance continuity contract (offline fixtures; no identity verification)
+        run: node --test tests/character-appearance-continuity-contract.test.mjs
+      - name: Test unified episode QA report (offline fixtures; no media analysis or generation)
+        run: node --test tests/episode-qa-report.test.mjs
+      - name: Test scene defect prioritization (offline fixtures; no media analysis or regeneration)
+        run: node --test tests/scene-defect-prioritizer.test.mjs
+      - name: Test fail-closed server episode QA boundary (no provider or generation)
+        run: node --test tests/server-episode-qa-gate.test.mjs
+      - name: Test authenticated Worker episode QA route (no provider or generation)
+        run: node --test tests/worker-episode-qa-route.test.mjs
+      - name: Test bounded Worker JSON request parsing (offline; no provider or generation)
+        run: node --test tests/read-json-body.test.mjs
+      - name: Test server asset manifest and R2 adapter (offline fixtures; no real storage)
+        run: node --test tests/server-asset-manifest.test.mjs tests/server-asset-store.test.mjs
+      - name: Test owner-reviewed character anchor approval (offline; no biometric recognition)
+        run: node --test tests/character-anchor-approval.test.mjs
+      - name: Test read-only R2 orphan inventory audit (offline; no deletion)
+        run: node --test tests/asset-orphan-audit.test.mjs
+      - name: Test authenticated Worker asset routes (in-memory R2; no external provider)
+        run: node --test tests/worker-asset-routes.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
@@ -99,6 +130,38 @@ jobs:
           assert.ok(directorAndPackFallbacks >= 2 && screenplayFallback,
             'Keyless Murakumo fallback must be wired into screenplay, director, and production-pack routes');
 
+          assert.match(html, /id="characterAnchorReview"/,
+            'Producer must expose the owner-reviewed character anchor workflow');
+          assert.match(html, /mode:'asset_put'/,
+            'Character anchor UI must upload reference images through the private asset route');
+          assert.match(html, /mode:'asset_get'/,
+            'Character anchor UI must read back the exact stored reference image before review');
+          assert.match(html, /mode:'character_anchor_approve'/,
+            'Character anchor UI must submit explicit owner approval only after review');
+          assert.match(html, /mode:'character_anchor_get'/,
+            'Character anchor UI must support verified approval retrieval');
+          for (const key of ['faceAppearanceReviewed','hairAndStyleReviewed','neckAndBodyContinuityReviewed',
+            'bodyProportionsReviewed','handsAndAnatomyReviewed','lightingAndImageQualityReviewed',
+            'characterDistinctnessReviewed']) {
+            assert.ok(html.includes(key), 'Character anchor UI is missing review item: ' + key);
+          }
+          assert.ok(html.includes('lunaWorkerFetch(endpoint(),'),
+            'Character anchor requests must use the authenticated Worker helper');
+          assert.match(html, /generationAuthorized=false/,
+            'Character anchor UI must explicitly preserve the no-generation authorization boundary');
+          const autoStart = html.indexOf("el('autoProduce').onclick=async()=>");
+          const autoEnd = html.indexOf("const panel=el('autoErrorPanel')", autoStart);
+          assert.ok(autoStart >= 0 && autoEnd > autoStart, 'Missing auto-production handler');
+          const autoHandler = html.slice(autoStart, autoEnd);
+          const qaPreflight = autoHandler.indexOf("mode:'episode_qa'");
+          const firstGeneration = autoHandler.indexOf("runButton('generate'");
+          assert.ok(qaPreflight >= 0 && firstGeneration > qaPreflight,
+            'Auto-production must call the server QA gate before any AI generation');
+          assert.match(autoHandler, /generationAuthorized!==true/,
+            'Auto-production must fail closed unless the server explicitly authorizes generation');
+          assert.match(autoHandler, /preflight\.data\?\.blockers/,
+            'Auto-production must report server QA blockers before spending resources');
+
           const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1]).filter(source => source.trim());
           assert.ok(scripts.length >= 5, 'Expected the producer inline scripts to be present');
@@ -108,14 +171,46 @@ jobs:
           });
 
           function extractFunction(name, signature) {
-            const match = html.match(new RegExp('function ' + name + signature + '\\s*\\{[\\s\\S]*?\\n\\}'));
+            const match = html.match(new RegExp('function ' + name + signature + '\\s*\\{[\\s\\S]*?\\n\\s*\\}'));
             assert.ok(match, 'Missing function: ' + name);
             return new Function(match[0] + '; return ' + name + ';')();
           }
 
           const extractDialogueForVoice = extractFunction('extractDialogueForVoice', '\\(script\\)');
           const validateLunaImageQa = extractFunction('validateLunaImageQa', '\\(analysis,requireTwo=false\\)');
-          const validateLunaIdentityContinuity = extractFunction('validateLunaIdentityContinuity', '\\(analysis\\)');
+          const validateLunaAppearanceContinuity = extractFunction('validateLunaAppearanceContinuity', '\\(analysis\\)');
+          const canUseLunaVisionAssessmentForQa = extractFunction('canUseLunaVisionAssessmentForQa', '\\(assessment\\)');
+          const advisoryVision = {
+            assessmentType: 'ADVISORY_IMAGE_REVIEW',
+            providerTrust: 'UNVERIFIED',
+            evidenceProvenance: 'THIRD_PARTY_MODEL_TEXT_ONLY',
+            humanReviewRequired: true,
+            identityVerified: false,
+            generationAuthorized: false,
+            generationStarted: false
+          };
+          assert.equal(canUseLunaVisionAssessmentForQa(advisoryVision), false,
+            'Third-party advisory prose must never become a scene QA approval');
+          assert.equal(canUseLunaVisionAssessmentForQa({
+            assessmentType: 'TRUSTED_SCENE_QA',
+            providerTrust: 'VERIFIED',
+            evidenceProvenance: 'SERVER_VERIFIED_MEDIA',
+            humanReviewRequired: false,
+            identityVerified: false,
+            characterAppearanceContinuityVerified: true,
+            generationAuthorized: false,
+            generationStarted: false
+          }), true, 'Only the explicit trusted server assessment contract may reach QA validation');
+          assert.match(html, /const advisory=data\.assessmentType===['"]ADVISORY_IMAGE_REVIEW['"]/,
+            'Producer must identify advisory image-analysis envelopes explicitly');
+          assert.match(html, /const trusted=canUseLunaVisionAssessmentForQa\(data\)/,
+            'Producer must use the strict server-trust contract for any QA-capable assessment');
+          assert.match(html, /if\(!advisory&&!trusted\)/,
+            'Producer must reject unwrapped or unexpected image-analysis responses');
+          assert.match(html, /data\.generationAuthorized===false/,
+            'Advisory response must explicitly state that generation is not authorized');
+          assert.match(html, /گزارش مشورتی دریافت شد/,
+            'Auto-production must recognize advisory-only completion and stop without waiting for timeout');
 
           const dialogue = extractDialogueForVoice(
             'TITLE: Test\nLUNA: Why is the card wrong?\nLEO: I typed the surname incorrectly.\nNARRATOR: Unwanted voice\nLUNA: You did what?'
@@ -141,22 +236,24 @@ jobs:
           const onePersonQa = validTwoPersonQa.replace('VISIBLE PEOPLE: 2', 'VISIBLE PEOPLE: 1');
           assert.equal(validateLunaImageQa(onePersonQa, false).pass, true);
           assert.equal(validateLunaImageQa(onePersonQa, true).pass, false);
-          const validIdentityQa = [
-            'IDENTITY CONSISTENCY: PASS',
-            'LUNA FACE MATCH: YES',
-            'LEO FACE MATCH: YES'
+          const validAppearanceQa = [
+            'CHARACTER APPEARANCE CONTINUITY: PASS',
+            'LUNA APPEARANCE MATCH: YES',
+            'LEO APPEARANCE MATCH: YES'
           ].join('\n');
-          assert.equal(validateLunaIdentityContinuity(validIdentityQa).pass, true);
-          assert.equal(validateLunaIdentityContinuity(validIdentityQa.replace('LEO FACE MATCH: YES', 'LEO FACE MATCH: NO')).pass, false);
-          assert.equal(validateLunaIdentityContinuity(validIdentityQa.replace('LUNA FACE MATCH: YES', 'LUNA FACE MATCH: UNCLEAR')).pass, false);
+          assert.equal(validateLunaAppearanceContinuity(validAppearanceQa).pass, true);
+          assert.equal(validateLunaAppearanceContinuity(validAppearanceQa.replace('LEO APPEARANCE MATCH: YES', 'LEO APPEARANCE MATCH: NO')).pass, false);
+          assert.equal(validateLunaAppearanceContinuity(validAppearanceQa.replace('LUNA APPEARANCE MATCH: YES', 'LUNA APPEARANCE MATCH: UNCLEAR')).pass, false);
           assert.match(html, /analyzeLunaImageData\(dataUrl,generatedImageData\)/,
             'Every later scene must be compared against the first approved scene image');
-          assert.match(html, /validateLunaIdentityContinuity\(sceneQa\.analysis\)/,
-            'Later scenes must fail when either lead face does not match the reference');
+          assert.match(html, /canUseLunaVisionAssessmentForQa\(sceneQa\.assessment\)/,
+            'Later scenes must reject advisory-only assessments before parsing QA prose');
+          assert.match(html, /validateLunaAppearanceContinuity\(sceneQa\.analysis\)/,
+            'Later scenes must fail when either lead appearance does not match the reference');
           assert.match(html, /Return these required fields in English, one per line: CAST CHECK:/,
-            'Base visual QA prompt must allow the additional identity continuity fields');
-          assert.match(html, /IDENTITY CONSISTENCY: PASS or FAIL; LUNA FACE MATCH: YES or NO; LEO FACE MATCH: YES or NO/,
-            'Reference-image QA must explicitly request all three identity fields');
+            'Base visual QA prompt must allow the additional appearance continuity fields');
+          assert.match(html, /CHARACTER APPEARANCE CONTINUITY: PASS or FAIL; LUNA APPEARANCE MATCH: YES or NO; LEO APPEARANCE MATCH: YES or NO/,
+            'Reference-image QA must explicitly request both characters appearance continuity fields');
 
           assert.doesNotMatch(html, /el\('makePreviewVideo'\)\.disabled\s*=\s*false/,
             'Wan video must never be enabled before a passing visual QA result');
@@ -170,31 +267,37 @@ jobs:
           const restore = html.slice(restoreStart, restoreEnd);
           assert.match(restore, /firstSceneQaPassed=false/);
           assert.match(restore, /el\('makePreviewVideo'\)\.disabled=true/);
-          assert.match(html, /const qa=validateLunaImageQa\(analysis,true\)/,
-            'First scene QA must require both LUNA and LEO');
+          assert.match(html, /const qa=trusted\?validateLunaImageQa\(analysis,true\)/,
+            'First scene QA may parse model prose only after a trusted server assessment');
+          assert.match(html, /const editedResult=trusted\?validateLunaImageQa\(editedQa\.analysis,true\)/,
+            'Edited-image QA may parse model prose only after a trusted server assessment');
+          assert.match(html, /firstSceneQaPassed=false/,
+            'Advisory image analysis must never mark the first scene as approved');
+          assert.match(html, /firstSceneQaPassed=qa\.pass/,
+            'First-scene approval must follow the trusted QA result, never advisory prose');
 
           assert.match(html, /const sceneQaResult=validateLunaImageQa\(sceneQa\.analysis,true\)/,
             'Every generated story scene must pass two-person visual QA');
-          const autoStart = html.indexOf("el('autoProduce').onclick=async()=>");
-          assert.ok(autoStart >= 0, 'Missing automatic production handler');
-          const autoHandler = html.slice(autoStart);
-          assert.match(autoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
+          const restoredAutoStart = html.indexOf("el('autoProduce').onclick=async()=>");
+          assert.ok(restoredAutoStart >= 0, 'Missing automatic production handler');
+          const restoredAutoHandler = html.slice(restoredAutoStart);
+          assert.match(restoredAutoHandler, /if\(!firstSceneQaPassed&&generatedImageData\)/,
             'One-click production must automatically re-run visual QA for a restored image');
-          assert.match(autoHandler, /analyzeButton\.click\(\)/,
+          assert.match(restoredAutoHandler, /analyzeButton\.click\(\)/,
             'Restored image QA must not require a manual user click');
-          assert.match(autoHandler, /کنترل کیفیت تصویر بازیابی‌شده/,
+          assert.match(restoredAutoHandler, /کنترل کیفیت تصویر بازیابی‌شده/,
             'Restored image QA must have a bounded wait stage');
           for (const stage of ['generateMoreScenes','generateVoice','generateWanClips','assembleWanClips']) {
-            assert.ok(autoHandler.includes("runAutoStage('" + stage + "'"),
+            assert.ok(restoredAutoHandler.includes("runAutoStage('" + stage + "'"),
               'Automatic production must run the complete stage: ' + stage);
           }
           assert.match(html, /const LUNA_RENDER_SHOT_COUNT=6/,
             'The renderer must use six independently generated shots');
-          assert.match(autoHandler, /generatedWanClipUrls\.length===LUNA_RENDER_SHOT_COUNT/,
+          assert.match(restoredAutoHandler, /generatedWanClipUrls\.length===LUNA_RENDER_SHOT_COUNT/,
             'Automatic production must wait for all six Wan clips');
           assert.match(html, /generatedSceneImages\.length>=LUNA_RENDER_SHOT_COUNT/,
             'Automatic production must wait for six QA-approved scene images');
-          assert.match(autoHandler, /assembledWanVideoUrl/,
+          assert.match(restoredAutoHandler, /assembledWanVideoUrl/,
             'Automatic production must wait for the final stitched film');
           assert.match(html, /generatedSceneImages\.slice\(0,LUNA_RENDER_SHOT_COUNT\)\.sort\(\(a,b\)=>Number\(a\.shot\)-Number\(b\.shot\)\)/,
             'Wan generation must use all approved scene images in shot-number order');
@@ -202,15 +305,15 @@ jobs:
             'Wan motion prompts must follow the same numeric shot order as approved images');
           assert.match(html, /(?:همین|این) شش کلیپ به ترتیب تکرار می‌شوند/,
             'The final video UI must disclose when the six short clips are repeated to cover longer dialogue');
-          assert.match(autoHandler, /if\(!lastDraft&&!quotaBlocked\)/,
+          assert.match(restoredAutoHandler, /if\(!lastDraft&&!quotaBlocked\)/,
             'A valid Worker-provided local-template screenplay must not be rejected just because it is not AI-generated');
-          assert.match(autoHandler, /if\(!lastDraft\)\{[\s\S]*lastDraft=draft\(/,
+          assert.match(restoredAutoHandler, /if\(!lastDraft\)\{[\s\S]*lastDraft=draft\(/,
             'Browser-side fallback screenplay may only be synthesized when no valid Worker screenplay exists');
-          assert.match(autoHandler, /\]\.join\('\\n\\n'\);/,
+          assert.match(restoredAutoHandler, /\]\.join\('\\n\\n'\);/,
             'Local fallback production pack must use real newline separators so the shot parser can read it');
           assert.match(html, /\.split\('\\n'\)/,
             'Production-pack parser must split on real newline characters');
-          assert.match(autoHandler, /Worker یک سناریوی جایگزین محلی برگرداند/,
+          assert.match(restoredAutoHandler, /Worker یک سناریوی جایگزین محلی برگرداند/,
             'Local-template fallback must be clearly labelled as non-AI output');
           assert.ok(html.includes("mode:'director',script:lastDraft,duration:el('duration').value,allowDeterministicFallback:true"),
             'Director planning must receive the selected episode duration and allow its labelled deterministic fallback');
@@ -218,7 +321,7 @@ jobs:
             'The accepted director shot plan must become the production pack consumed by image/video stages');
           assert.ok(html.includes('function directorPlanToProductionPack(plan)'),
             'Director shots must be adapted into numbered image and motion prompts for the existing renderer');
-          assert.ok(autoHandler.includes('if(!lastDirectorPlan)') && autoHandler.includes('makeDirectorPlan') && autoHandler.includes('ساخت نقشه کارگردانی سینمایی'),
+          assert.ok(restoredAutoHandler.includes('if(!lastDirectorPlan)') && restoredAutoHandler.includes('makeDirectorPlan') && restoredAutoHandler.includes('ساخت نقشه کارگردانی سینمایی'),
             'One-click production must create and apply a director plan before generating scene media');
           const directorAdapterStart = html.indexOf('function directorPlanToProductionPack(plan)');
           const directorAdapterEnd = html.indexOf('function extractFirstImagePrompt(pack)', directorAdapterStart);
@@ -232,9 +335,9 @@ jobs:
             'The renderer must use six independently generated shots to improve unique motion duration');
           assert.ok(html.includes('for(let i=0;i<LUNA_RENDER_SHOT_COUNT;i++)'),
             'Wan must render every approved scene in the six-shot sequence');
-          assert.ok(autoHandler.includes('generatedWanClipUrls.length===LUNA_RENDER_SHOT_COUNT'),
+          assert.ok(restoredAutoHandler.includes('generatedWanClipUrls.length===LUNA_RENDER_SHOT_COUNT'),
             'Automatic production must wait for all six real Wan clips before assembly');
-          assert.ok(autoHandler.includes('generatedSceneImages.length>=LUNA_RENDER_SHOT_COUNT&&generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed)'),
+          assert.ok(restoredAutoHandler.includes('generatedSceneImages.length>=LUNA_RENDER_SHOT_COUNT&&generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed)'),
             'Automatic production must wait for six QA-approved images');
           assert.ok(html.includes("'6. SCENE 6 — The misunderstanding dissolves"),
             'The no-AI local fallback pack must provide six independent shots for the six-shot renderer');
@@ -242,10 +345,10 @@ jobs:
             'Director plans with fewer than six shots must not enter the six-shot renderer');
           assert.ok(html.includes("plan.shots.length<6)return ''"),
             'Director production-pack conversion must independently reject fewer than six shots');
-          const fallbackStart = autoHandler.indexOf("'LUNA LOCAL PRODUCTION PACK'");
-          const fallbackEnd = autoHandler.indexOf("].join('\\n\\n')", fallbackStart);
+          const fallbackStart = restoredAutoHandler.indexOf("'LUNA LOCAL PRODUCTION PACK'");
+          const fallbackEnd = restoredAutoHandler.indexOf("].join('\\n\\n')", fallbackStart);
           assert.ok(fallbackStart >= 0 && fallbackEnd > fallbackStart, 'Missing complete local fallback pack');
-          const localPack = autoHandler.slice(fallbackStart, fallbackEnd);
+          const localPack = restoredAutoHandler.slice(fallbackStart, fallbackEnd);
           for (const phrase of [
             '2. SCENE 2 — LUNA notices the reservation card',
             '3. SCENE 3 — LEO enters carrying the wrapped surprise',
@@ -260,7 +363,7 @@ jobs:
             'Each Wan clip must consume its matching shot-specific motion prompt');
           assert.match(html, /Shot direction: '\+shotPrompt/,
             'Wan prompts must include the matching shot-specific motion direction');
-          assert.ok(autoHandler.includes("if(el('duration').value==='long')"),
+          assert.ok(restoredAutoHandler.includes("if(el('duration').value==='long')"),
             'Automatic production must block 3–5 minute episodes until the renderer supports all planned shots');
           const clearMediaStart = html.indexOf('function clearCurrentEpisodeMedia()');
           const clearMediaEnd = html.indexOf('const lunaDiagnostics', clearMediaStart);
@@ -338,42 +441,162 @@ jobs:
 
 
   preview-worker-auth-smoke:
-    name: Preview Worker health and auth (no AI quota)
+    name: Exact PR Preview Worker health and auth (no AI quota)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
     steps:
-      - name: Verify Preview health and reject a dummy token
-        env:
-          PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
-          ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
+      - name: Resolve Cloudflare Preview URL for this exact PR head and verify health/auth
         run: |
           node <<'NODE'
           const assert = require('node:assert/strict');
+          const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+          async function resolvePreviewUrl() {
+            const repository = process.env.GITHUB_REPOSITORY;
+            const token = process.env.GH_TOKEN;
+            const prNumber = process.env.PR_NUMBER;
+            const expectedSha = String(process.env.EXPECTED_HEAD_SHA || '').toLowerCase();
+            assert.ok(repository && token && prNumber && /^[a-f0-9]{40}$/.test(expectedSha),
+              'Repository, read token, PR number, and exact PR head SHA are required');
+
+            for (let attempt = 1; attempt <= 18; attempt++) {
+              const comments = [];
+              for (let page = 1; page <= 5; page++) {
+                const endpoint = 'https://api.github.com/repos/' + repository
+                  + '/issues/' + encodeURIComponent(prNumber) + '/comments?per_page=100&page=' + page;
+                const response = await fetch(endpoint, {
+                  headers: {
+                    Authorization: 'Bearer ' + token,
+                    Accept: 'application/vnd.github+json',
+                    'X-GitHub-Api-Version': '2022-11-28'
+                  },
+                  signal: AbortSignal.timeout(15000)
+                });
+                assert.equal(response.status, 200, 'GitHub PR comments API must be readable');
+                const batch = await response.json();
+                assert.ok(Array.isArray(batch), 'GitHub comments response must be an array');
+                comments.push(...batch);
+                if (batch.length < 100) break;
+              }
+
+              console.log('Cloudflare PR comment scan:', {
+                comments: comments.length,
+                cloudflareBotComments: comments.filter(comment =>
+                  comment.user?.login === 'cloudflare-workers-and-pages[bot]').length
+              });
+              for (const comment of comments.slice().reverse()) {
+                if (comment.user?.login !== 'cloudflare-workers-and-pages[bot]') continue;
+                const markerPart = String(comment.body || '').split('[cloudflare-bot-data]: #')[1] || '';
+                const encoded = markerPart.match(/^([A-Za-z0-9+/=]+)/)?.[1];
+                if (!encoded) {
+                  console.log('Cloudflare bot comment has no deployment marker.');
+                  continue;
+                }
+                let payload;
+                try { payload = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')); }
+                catch (error) {
+                  console.log('Cloudflare deployment marker parse failed:', error.message);
+                  continue;
+                }
+                console.log('Cloudflare deployment marker:', {
+                  workerName: payload.worker_name,
+                  rowCount: Array.isArray(payload.rows) ? payload.rows.length : null
+                });
+                if (payload.worker_name !== 'orange-firefly-6434' || !Array.isArray(payload.rows)) continue;
+
+                for (const row of payload.rows) {
+                  const deployedSha = String(row.commit_hash || '').toLowerCase();
+                  const deploymentUrls = Array.isArray(row.deployment_urls) ? row.deployment_urls : [];
+                  console.log('Cloudflare deployment row:', {
+                    commitMatchesExpected: deployedSha === expectedSha,
+                    commitFormatValid: /^[a-f0-9]{40}$/.test(deployedSha),
+                    status: row.status,
+                    deploymentState: row.deployment_state,
+                    deploymentUrlCount: deploymentUrls.length
+                  });
+                  if (!/^[a-f0-9]{40}$/.test(deployedSha)) continue;
+                  if (String(row.status || '').toLowerCase() !== 'deployed') continue;
+
+                  // Reuse an older Preview only when GitHub proves every intervening
+                  // commit changed workflow/tests files exclusively, never Worker runtime inputs.
+                  let runtimeEquivalent = deployedSha === expectedSha;
+                  if (!runtimeEquivalent) {
+                    const compareEndpoint = 'https://api.github.com/repos/' + repository
+                      + '/compare/' + deployedSha + '...' + expectedSha;
+                    const compareResponse = await fetch(compareEndpoint, {
+                      headers: {
+                        Authorization: 'Bearer ' + token,
+                        Accept: 'application/vnd.github+json',
+                        'X-GitHub-Api-Version': '2022-11-28'
+                      },
+                      signal: AbortSignal.timeout(15000)
+                    });
+                    assert.equal(compareResponse.status, 200,
+                      'GitHub must verify the deployed Preview commit against the PR head');
+                    const comparison = await compareResponse.json();
+                    const changedFiles = Array.isArray(comparison.files) ? comparison.files : [];
+                    runtimeEquivalent = comparison.status === 'ahead'
+                      && comparison.behind_by === 0
+                      && comparison.merge_base_commit?.sha?.toLowerCase() === deployedSha
+                      && changedFiles.length > 0
+                      && changedFiles.every(file =>
+                        typeof file.filename === 'string'
+                        && (/^\.github\/workflows\//.test(file.filename) || /^tests\//.test(file.filename) || /^docs\//.test(file.filename))
+                      );
+                  }
+                  if (!runtimeEquivalent) continue;
+
+                  const urls = Array.isArray(row.deployment_urls) ? row.deployment_urls : [];
+                  const valid = urls.filter(value => {
+                    try {
+                      const parsed = new URL(value);
+                      return parsed.protocol === 'https:'
+                        && parsed.hostname.endsWith('-orange-firefly-6434.madahisaeid200.workers.dev')
+                        && !parsed.username && !parsed.password && !parsed.port;
+                    } catch { return false; }
+                  });
+                  if (valid.length === 1) {
+                    console.log('Preview runtime commit:', deployedSha,
+                      'PR head:', expectedSha, 'runtimeEquivalent:', true);
+                    return valid[0].endsWith('/') ? valid[0] : valid[0] + '/';
+                  }
+                }
+              }
+              console.log('Exact-head Preview not published; retry ' + attempt + '/18.');
+              if (attempt < 18) await sleep(5000);
+            }
+            throw new Error('No deployed Cloudflare Preview exists for exact PR head '
+              + expectedSha + '; refusing stale or unrelated Worker fallback.');
+          }
 
           (async () => {
-            const url = process.env.PREVIEW_WORKER_URL;
+            const url = await resolvePreviewUrl();
             const origin = process.env.ALLOWED_ORIGIN;
-
+            console.log('EXACT_PR_PREVIEW_URL_RESOLVED:', new URL(url).hostname);
             const healthResponse = await fetch(url, {
               headers: { Origin: origin },
               signal: AbortSignal.timeout(20000)
             });
             const health = await healthResponse.json();
-            assert.equal(healthResponse.status, 200, 'Preview GET health must return HTTP 200');
-            assert.equal(health.ok, true, 'Preview health payload must report ok=true');
-            assert.equal(typeof health.accessConfigured, 'boolean',
-              'Preview health must expose accessConfigured as a boolean only');
-            assert.equal(typeof health.aiBinding, 'boolean',
-              'Preview health must expose aiBinding as a boolean only');
-            console.log('PREVIEW_GET:', JSON.stringify({
-              httpStatus: healthResponse.status,
-              ok: health.ok,
-              accessConfigured: health.accessConfigured,
-              aiBinding: health.aiBinding
+            assert.equal(healthResponse.status, 200, 'Exact PR Preview GET must return HTTP 200');
+            assert.equal(health.ok, true, 'Exact PR Preview health must report ok=true');
+            assert.equal(typeof health.accessConfigured, 'boolean');
+            assert.equal(typeof health.aiBinding, 'boolean');
+            assert.equal(typeof health.assetsConfigured, 'boolean',
+              'Exact PR Preview must report private R2 binding presence without exposing bucket details');
+            console.log('EXACT_PR_PREVIEW_GET:', JSON.stringify({
+              httpStatus: healthResponse.status, ok: health.ok,
+              accessConfigured: health.accessConfigured, aiBinding: health.aiBinding,
+              assetsConfigured: health.assetsConfigured
             }));
 
-            // This intentionally invalid token must never authorize a request.
-            // The ping mode is checked only after authentication and cannot call an AI provider.
+            // Invalid-token ping is rejected before the authenticated handler and cannot call AI.
             const postResponse = await fetch(url, {
               method: 'POST',
               headers: {
@@ -387,22 +610,18 @@ jobs:
             const post = await postResponse.json();
             const expectedStatus = health.accessConfigured ? 401 : 503;
             assert.equal(postResponse.status, expectedStatus,
-              'Dummy token must yield 401 when configured, or 503 when the secret is absent');
-            assert.equal(post.ok, undefined,
-              'An invalid token must not reach the authenticated ping handler');
-            console.log('PREVIEW_AUTH:', JSON.stringify({
-              httpStatus: postResponse.status,
-              expectedStatus,
-              rejectedDummyToken: true,
-              secretConfigured: health.accessConfigured,
+              'Dummy token must be rejected with 401 when configured or 503 when Preview secret is absent');
+            assert.equal(post.ok, undefined, 'Invalid token must not reach authenticated ping handler');
+            console.log('EXACT_PR_PREVIEW_AUTH:', JSON.stringify({
+              httpStatus: postResponse.status, expectedStatus,
+              rejectedDummyToken: true, secretConfigured: health.accessConfigured,
               aiGenerationInvoked: false
             }));
           })().catch(error => {
-            console.error('PREVIEW_AUTH_SMOKE_FAILED:', error.message);
+            console.error('EXACT_PR_PREVIEW_SMOKE_FAILED:', error.message);
             process.exitCode = 1;
           });
           NODE
-
 
   production-worker-auth-smoke:
     name: Production Worker health and auth (read-only)
@@ -483,8 +702,10 @@ jobs:
             assert.ok(token && accountId,
               'Cloudflare API token/account ID GitHub Actions secrets are required for read-only audit');
 
+            // Cloudflare exposes secret binding names through the dedicated /secrets endpoint.
+            // Never inspect, retain, or log returned secret material.
             const endpoint = 'https://api.cloudflare.com/client/v4/accounts/'
-              + encodeURIComponent(accountId) + '/workers/scripts/orange-firefly-6434/script-settings';
+              + encodeURIComponent(accountId) + '/workers/scripts/orange-firefly-6434/secrets';
             const response = await fetch(endpoint, {
               headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
               signal: AbortSignal.timeout(20000)
@@ -493,18 +714,17 @@ jobs:
             assert.equal(response.status, 200, 'Cloudflare Worker settings API must return HTTP 200');
             assert.equal(data.success, true, 'Cloudflare API must confirm successful settings lookup');
 
-            const bindings = Array.isArray(data.result?.bindings) ? data.result.bindings : [];
-            const names = bindings.map(binding => ({
-              name: String(binding.name || ''),
-              type: String(binding.type || '')
-            })).filter(binding => binding.name);
-            const secretNames = names.filter(binding => /secret/i.test(binding.type)).map(binding => binding.name);
+            const secretNames = Array.isArray(data.result)
+              ? data.result.map(secret => String(secret?.name || '')).filter(Boolean)
+              : [];
             const hasLunaSecret = secretNames.includes('LUNA_ACCESS_TOKEN');
+            assert.ok(hasLunaSecret,
+              'Production Worker must have the LUNA_ACCESS_TOKEN secret binding configured');
 
             console.log('CLOUDFLARE_BINDING_AUDIT:', JSON.stringify({
               worker: 'orange-firefly-6434',
               httpStatus: response.status,
-              bindingNamesAndTypes: names,
+              secretBindingNames: secretNames,
               lunaAccessTokenBindingPresent: hasLunaSecret,
               secretValuesReadOrLogged: false
             }));
