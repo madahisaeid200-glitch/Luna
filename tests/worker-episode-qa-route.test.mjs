@@ -29,6 +29,46 @@ test("image analysis refuses external image transfer without explicit owner cons
   assert.match(result.error, /explicit approval/);
 });
 
+test("successful vision-provider response remains advisory and cannot authorize generation", async () => {
+  const originalFetch = globalThis.fetch;
+  let providerCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    providerCalls++;
+    assert.match(String(url), /api\.murakumo\.cloud/);
+    const payload = JSON.parse(init.body);
+    assert.equal(payload.messages[0].content.some(part =>
+      part.type === "text" && /not identity or biometric verification/.test(part.text)
+    ), true);
+    return new Response(JSON.stringify({
+      model: "qwen3-vl-2b-instruct",
+      choices: [{ message: { content: "CAST CHECK: PASS\\nVISIBLE PEOPLE: 2\\nPHOTOREALISM: 9" } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const response = await worker.fetch(post({
+      mode: "analyze_image",
+      image: "data:image/png;base64,iVBORw0KGgo=",
+      prompt: "Assess visible fictional-character appearance only.",
+      externalImageTransferApproved: true
+    }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
+    const result = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(providerCalls, 1);
+    assert.equal(result.assessmentType, "ADVISORY_IMAGE_REVIEW");
+    assert.equal(result.providerTrust, "UNVERIFIED");
+    assert.equal(result.evidenceProvenance, "THIRD_PARTY_MODEL_TEXT_ONLY");
+    assert.equal(result.humanReviewRequired, true);
+    assert.equal(result.identityVerified, false);
+    assert.equal(result.generationAuthorized, false);
+    assert.equal(result.generationStarted, false);
+    assert.equal(result.characterAppearanceContinuityVerified, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("bounded JSON parser rejects streamed overflow and accepts valid Worker payloads", async () => {
   const validRequest = new Request("https://luna-worker.test/", {
     method: "POST",
