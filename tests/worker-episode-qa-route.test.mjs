@@ -256,3 +256,36 @@ test("reference image editing is blocked by default before Workers AI quota can 
   assert.equal(result.generationStarted, false);
   assert.equal(aiCalls, 0);
 });
+
+test("browser payload cannot enable the image-generation cost firewall", async () => {
+  for (const mode of ["image", "image_edit"]) {
+    for (const serverFlag of [undefined, "TRUE", "1", "false"]) {
+      let aiCalls = 0;
+      const body = {
+        mode,
+        LUNA_IMAGE_GENERATION_ENABLED: "true",
+        generationAuthorized: true,
+        ...(mode === "image"
+          ? { script: "Photorealistic LUNA and LEO in a luxury hotel suite" }
+          : {
+              image: "data:image/png;base64,iVBORw0KGgo=",
+              prompt: "Preserve LUNA and LEO appearance",
+              width: 512,
+              height: 768
+            })
+      };
+      const env = {
+        LUNA_ACCESS_TOKEN: "test-owner-token",
+        AI: { async run() { aiCalls++; throw new Error("AI must not be called"); } },
+        ...(serverFlag === undefined ? {} : { LUNA_IMAGE_GENERATION_ENABLED: serverFlag })
+      };
+      const response = await worker.fetch(post(body), env);
+      const result = await response.json();
+
+      assert.equal(response.status, 409, `${mode} must remain blocked for server flag ${String(serverFlag)}`);
+      assert.equal(result.code, "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL");
+      assert.equal(result.generationStarted, false);
+      assert.equal(aiCalls, 0);
+    }
+  }
+});
