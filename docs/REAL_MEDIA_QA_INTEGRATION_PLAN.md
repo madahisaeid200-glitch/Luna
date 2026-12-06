@@ -98,3 +98,22 @@ This pipeline is not facial recognition, biometric identity verification,
 proof that a generated person is a real person, or an automatic publication
 approval system. It is a quality-control and provenance workflow with
 human review.
+
+
+## Image-generation cost firewall
+
+The Worker image-generation routes `image` and `image_edit` are disabled
+unless the owner-controlled Worker variable
+`LUNA_IMAGE_GENERATION_ENABLED=true` is explicitly configured. The check runs
+before Cloudflare Workers AI or any fallback image provider is called.
+Browser request fields cannot enable this switch. The default, when the
+variable is absent or any value other than the exact string `true`, is HTTP
+409 with `IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL` and
+`generationStarted=false`.
+
+Do not enable this variable as part of routine deployment or Preview setup.
+Before a controlled image test, the owner must explicitly approve the test
+window, provider route, expected quota/cost boundary, number of attempts, and
+whether reference images may be transferred externally. Disable the variable
+again immediately after the approved test. Video generation remains separately
+blocked by the server-side episode QA gate.
