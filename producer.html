@@ -554,9 +554,9 @@ function canUseLunaVisionAssessmentForQa(assessment){
 
 function validateLunaAppearanceContinuity(analysis){
   const value=String(analysis||'');
-  const appearancePass=/^\\s*CHARACTER APPEARANCE CONTINUITY\\s*:\\s*PASS\\s*$/im.test(value);
-  const lunaMatch=/^\\s*LUNA APPEARANCE MATCH\\s*:\\s*YES\\s*$/im.test(value);
-  const leoMatch=/^\\s*LEO APPEARANCE MATCH\\s*:\\s*YES\\s*$/im.test(value);
+  const appearancePass=/^\s*CHARACTER APPEARANCE CONTINUITY\s*:\s*PASS\s*$/im.test(value);
+  const lunaMatch=/^\s*LUNA APPEARANCE MATCH\s*:\s*YES\s*$/im.test(value);
+  const leoMatch=/^\s*LEO APPEARANCE MATCH\s*:\s*YES\s*$/im.test(value);
   const reasons=[];
   if(!appearancePass)reasons.push('ثبات ظاهر شخصیت‌ها تأیید نشد');
   if(!lunaMatch)reasons.push('شباهت ظاهری لونا با مرجع تأیید نشد');
