@@ -138,11 +138,13 @@ must not be treated as a working trusted-QA pipeline:
   scene-quality checks, and deliberately does not claim character appearance
   continuity. The mismatch is the envelope/schema, not an `identityVerified`
   value conflict; `identityVerified=false` must remain false.
-- The browser's optional reference-image prompt still asks the advisory model
-  for “IDENTITY CONSISTENCY” and “LUNA/LEO FACE MATCH”. This language must be
-  replaced with independent fictional-character appearance-continuity checks
-  against separately approved LUNA and LEO anchors. It must never be described
-  as identity or biometric verification.
+- The Worker reference-image prompt was corrected on 2026-12-06 to ask
+  for independent visual-appearance comparisons against the fictional
+  characters' references and explicitly state that the task is not identity or
+  biometric verification. A regression test now verifies that a successful
+  third-party vision response remains advisory (`ADVISORY_IMAGE_REVIEW`),
+  unverified, and unable to authorize generation. This advisory path is still
+  not a trusted scene-QA provider and cannot approve a scene.
 - The Worker `episode_qa` route currently hard-codes trusted vision and video
   readiness to false. Therefore the mismatch above cannot unlock generation
   today; it is a future integration defect, not evidence that a trusted path is
@@ -172,3 +174,21 @@ must not be treated as a working trusted-QA pipeline:
 This is a documentation finding only. It does not activate a provider, change
 the Worker, enable R2, alter cost controls, or authorize image/video
 generation.
+
+
+## Latest validation snapshot (2026-12-06)
+
+- Latest reviewed PR head: `783c2301d43d419cb9440a9384630d1e37ecb973`.
+- The PR-triggered workflow's static/QA suite passed, including the advisory
+  vision envelope regression test. The production Worker health/auth check and
+  Cloudflare secret-name audit also passed.
+- The PR workflow's exact Preview smoke failed closed because no deployed
+  Cloudflare Preview could be proven for this exact PR head. It deliberately
+  refused to fall back to an older or unrelated Preview. The separate push
+  workflow on this commit passed; that result does not replace the PR Preview
+  check.
+- The Preview failure is a deployment-discovery/availability issue, not a
+  passing Preview smoke. Do not mark the full PR workflow green until an exact
+  Preview is published and its health/auth checks pass.
+- The PR remains Draft and unmerged. No Production deployment, R2 provisioning,
+  paid image/video generation, or external reference-image transfer was done.
