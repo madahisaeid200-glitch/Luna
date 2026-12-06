@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-test('Preview smoke resolves only the exact Cloudflare PR deployment', () => {
+test('Preview smoke resolves only an exact or runtime-equivalent Cloudflare PR deployment', () => {
   const workflow = fs.readFileSync('.github/workflows/luna-pr-quality-gates.yml', 'utf8');
   const job = workflow.split('  preview-worker-auth-smoke:')[1]?.split('\n  production-worker-auth-smoke:')[0] || '';
 
@@ -17,7 +17,15 @@ test('Preview smoke resolves only the exact Cloudflare PR deployment', () => {
   assert.match(job, /cloudflare-bot-data/,
     'Discovery must parse the structured Cloudflare deployment payload');
   assert.match(job, /commit_hash/,
-    'Deployment commit must be matched exactly');
+    'Deployment commit must be read from Cloudflare metadata');
+  assert.match(job, /compare\//,
+    'An older Preview must be compared against the exact PR head');
+  assert.match(job, /merge_base_commit/,
+    'The deployed Preview commit must be an ancestor of the PR head');
+  assert.match(job, /\.github\\/workflows\\//,
+    'Only workflow-only changes may be accepted as runtime-equivalent');
+  assert.match(job, /\^tests\\//,
+    'Only test-only changes may be accepted as runtime-equivalent');
   assert.match(job, /orange-firefly-6434/,
     'Only the intended LUNA Worker may be selected');
   assert.match(job, /\.workers\.dev/,
