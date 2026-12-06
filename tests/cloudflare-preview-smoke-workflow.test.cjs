@@ -25,7 +25,9 @@ test('Preview smoke resolves only an exact or runtime-equivalent Cloudflare PR d
   assert.ok(job.includes('workflows'),
     'Only workflow-only changes may be accepted as runtime-equivalent');
   assert.ok(job.includes('tests'),
-    'Only test-only changes may be accepted as runtime-equivalent');
+    'Test-only changes may be accepted as runtime-equivalent');
+  assert.ok(job.includes('|| /^docs\\//.test(file.filename)'),
+    'Documentation-only changes may be accepted without treating Worker runtime code as deployed');
   assert.match(job, /orange-firefly-6434/,
     'Only the intended LUNA Worker may be selected');
   assert.match(job, /\.workers\.dev/,
