@@ -585,6 +585,43 @@ function validateLunaAppearanceContinuity(analysis){
    return {pass:reasons.length===0,people,realism,anatomy,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
  }
  
+
+el('analyzeSceneImage').onclick=async()=>{
+  if(!generatedImageData){el('imageAnalysisStatus').textContent='ابتدا یک تصویر بساز یا از کتابخانه خصوصی بازیابی کن.';return;}
+  const button=el('analyzeSceneImage');
+  button.disabled=true;
+  el('imageAnalysisStatus').textContent='در حال ارزیابی تصویر و بررسی مجوز معتبر کنترل کیفیت…';
+  try{
+    const {analysis,model,provider,assessment}=await analyzeLunaImageData(generatedImageData);
+    const trusted=canUseLunaVisionAssessmentForQa(assessment);
+    const qa=trusted?validateLunaImageQa(analysis,true):{pass:false,reason:'گزارش بینایی فقط مشورتی یا فاقد تأیید معتبر سمت سرور است؛ تولید ادامه قسمت مجاز نیست.'};
+    if(generatedSceneImages[0]){
+      generatedSceneImages[0].qaPassed=qa.pass;
+      generatedSceneImages[0].qaReport=analysis;
+      generatedSceneImages[0].qaAssessment=assessment;
+    }
+    firstSceneQaPassed=qa.pass;
+    el('imageAnalysisReport').textContent='نوع ارزیابی: '+(assessment.assessmentType||'نامشخص')+'\nارائه‌دهنده: '+provider+'\nمدل: '+model+'\nاعتماد: '+(assessment.providerTrust||'نامشخص')+'\nمنشأ شواهد: '+(assessment.evidenceProvenance||'نامشخص')+'\n\n'+analysis;
+    el('imageAnalysisStatus').textContent=qa.pass?'ارزیابی معتبر سرور و کنترل کیفیت تصویر اول موفق بود؛ ساخت صحنه‌های بعدی مجاز است.':'تصویر برای ادامه تولید تأیید نشد: '+qa.reason;
+    el('generateMoreScenes').disabled=!qa.pass;
+    el('makePreviewVideo').disabled=!qa.pass;
+    el('generateWanClips').disabled=true;
+    el('makeVoicedVideo').disabled=true;
+    el('visualStatus').textContent=qa.pass?'کنترل کیفیت صحنه اول با ارزیابی معتبر سرور موفق بود ('+model+').':'کنترل کیفیت معتبر صادر نشد؛ تولید ویدئو قفل باقی ماند. '+qa.reason;
+    logLunaDiagnostic('image-qa-'+(qa.pass?'pass':'fail'),qa.reason,{model,provider,assessmentType:assessment.assessmentType,providerTrust:assessment.providerTrust,people:qa.people,realism:qa.realism,anatomy:qa.anatomy});
+  }catch(e){
+    firstSceneQaPassed=false;
+    if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
+    el('imageAnalysisReport').textContent='';
+    el('imageAnalysisStatus').textContent='کنترل کیفیت انجام نشد: '+(e.message||'خطای نامشخص');
+    el('generateMoreScenes').disabled=true;
+    el('makePreviewVideo').disabled=true;
+    el('generateWanClips').disabled=true;
+    el('makeVoicedVideo').disabled=true;
+    logLunaDiagnostic('image-analysis-error',e.message||e);
+  }finally{button.disabled=false;}
+};
+
   el('generateMoreScenes').onclick=async()=>{
     if(!firstSceneQaPassed){el('visualStatus').textContent='ابتدا کنترل کیفیت تصویر اول را اجرا و تأیید کن.';return;}
     if(!generatedImageData){el('visualStatus').textContent='ابتدا تصویر صحنه اول را بساز.';return;}
