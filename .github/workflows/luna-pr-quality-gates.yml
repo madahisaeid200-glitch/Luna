@@ -196,7 +196,8 @@ jobs:
             providerTrust: 'VERIFIED',
             evidenceProvenance: 'SERVER_VERIFIED_MEDIA',
             humanReviewRequired: false,
-            identityVerified: true,
+            identityVerified: false,
+            characterAppearanceContinuityVerified: true,
             generationAuthorized: false,
             generationStarted: false
           }), true, 'Only the explicit trusted server assessment contract may reach QA validation');
