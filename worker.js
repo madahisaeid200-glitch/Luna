@@ -1114,9 +1114,9 @@ ${script.trim()}`;
               content: [
                 { type: "text", text: analysisPrompt },
                 ...(referenceImage ? [
-                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the identity baseline." },
+                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the visual appearance reference for these fictional characters." },
                   { type: "image_url", image_url: { url: referenceImage } },
-                  { type: "text", text: "CANDIDATE IMAGE (second): compare the same two lead faces against the reference." }
+                  { type: "text", text: "CANDIDATE IMAGE (second): compare the visible appearance of LUNA and LEO independently against their corresponding visual references; this is not identity or biometric verification." }
                 ] : []),
                 { type: "image_url", image_url: { url: body.image } }
               ]
@@ -1150,9 +1150,9 @@ ${script.trim()}`;
               content: [
                 { type: "text", text: analysisPrompt },
                 ...(referenceImage ? [
-                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the identity baseline." },
+                  { type: "text", text: "REFERENCE IMAGE (first): use it only as the visual appearance reference for these fictional characters." },
                   { type: "image_url", image_url: { url: referenceImage } },
-                  { type: "text", text: "CANDIDATE IMAGE (second): compare the same two lead faces against the reference." }
+                  { type: "text", text: "CANDIDATE IMAGE (second): compare the visible appearance of LUNA and LEO independently against their corresponding visual references; this is not identity or biometric verification." }
                 ] : []),
                 { type: "image_url", image_url: { url: body.image } }
               ]
