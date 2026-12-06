@@ -14,23 +14,25 @@ resources.
 
 ## Required configuration shape
 
-After the owner creates and confirms both bucket names, the Wrangler file
-should have this shape. These are illustrative placeholders only; do not
-commit them as literal bucket names.
+The Preview binding can be added as soon as the owner confirms the exact
+private Preview bucket name. The Production binding is a separate later
+change, and must wait until the owner confirms a distinct Production bucket
+and explicitly approves the Production configuration change. Illustrative
+shape only; never commit placeholders as literal bucket names.
 
 ```toml
-# Production resource
-[[r2_buckets]]
-binding = "LUNA_ASSETS"
-bucket_name = "OWNER_CONFIRMED_PRODUCTION_BUCKET"
-
-# Isolated branch / PR Preview resource
+# Add first, after Preview bucket name is confirmed:
 [[previews.r2_buckets]]
 binding = "LUNA_ASSETS"
 bucket_name = "OWNER_CONFIRMED_PREVIEW_BUCKET"
+
+# Add only in a later, separately approved Production change:
+[[r2_buckets]]
+binding = "LUNA_ASSETS"
+bucket_name = "OWNER_CONFIRMED_PRODUCTION_BUCKET"
 ```
 
-The two bucket names must be distinct. Both buckets remain private:
+The Preview and Production bucket names must be distinct. Both buckets remain private:
 - no public bucket access;
 - no public `r2.dev` URL;
 - no public custom domain or object listing;
@@ -55,24 +57,25 @@ Access where available, and keep the Worker owner-token check enabled.
 
 ## Safe validation sequence
 
-1. Owner confirms the exact private Preview bucket name.
-2. Owner confirms the exact private Production bucket name separately.
-3. Review the Wrangler diff and verify the two bucket names differ.
-4. Configure an independent Preview owner token as a Cloudflare Secret.
-5. Deploy/update only the branch Preview; do not deploy Production.
-6. Confirm Preview health reports `assetsConfigured: true` without exposing
+1. Owner creates and confirms only the private Preview bucket first.
+2. Add only `[[previews.r2_buckets]]` with that exact name; do not add a
+   top-level Production R2 binding yet.
+3. Configure an independent Preview owner token as a Cloudflare Secret.
+4. Deploy/update only the branch Preview; do not deploy Production.
+5. Confirm Preview health reports `assetsConfigured: true` without exposing
    any secret or bucket contents.
-7. Upload a tiny synthetic PNG through authenticated `asset_put`.
-8. Read back the returned key through authenticated `asset_get` and verify
+6. Upload a tiny synthetic PNG through authenticated `asset_put`.
+7. Read back the returned key through authenticated `asset_get` and verify
    exact bytes, SHA-256, byte length, and MIME signature.
-9. Confirm the synthetic objects exist only in the Preview bucket.
-10. Run malformed-key, tampered-object, and missing-object negative tests.
-11. Keep episode QA at `REVIEW`; R2 availability alone never authorizes
+8. Confirm the synthetic objects exist only in the Preview bucket.
+9. Run malformed-key, tampered-object, and missing-object negative tests.
+10. Keep episode QA at `REVIEW`; R2 availability alone never authorizes
     image/video generation.
+11. Only after Preview validation, request the Production bucket name and
+    explicit approval for a separate top-level Production binding/deployment.
 
-Production R2 binding and Production deployment require a separate explicit
-owner approval after Preview validation. Do not merge this Draft PR or
-dispatch a Production deployment as part of the Preview smoke test.
+Do not merge this Draft PR or dispatch a Production deployment as part of
+the Preview smoke test.
 
 ## Current state
 
