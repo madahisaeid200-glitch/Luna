@@ -218,3 +218,41 @@ test("episode_qa route rejects non-approved origins", async () => {
   assert.equal(response.status, 403);
   assert.match((await response.json()).error, /Origin not allowed/);
 });
+
+
+test("scene image generation is blocked by default before Cloudflare AI or fallback providers", async () => {
+  let aiCalls = 0;
+  const response = await worker.fetch(post({
+    mode: "image",
+    script: "Photorealistic LUNA and LEO in a luxury hotel suite"
+  }), {
+    LUNA_ACCESS_TOKEN: "test-owner-token",
+    AI: { async run() { aiCalls++; throw new Error("AI must not be called"); } }
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.equal(result.code, "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL");
+  assert.equal(result.generationStarted, false);
+  assert.equal(aiCalls, 0);
+});
+
+test("reference image editing is blocked by default before Workers AI quota can be used", async () => {
+  let aiCalls = 0;
+  const response = await worker.fetch(post({
+    mode: "image_edit",
+    image: "data:image/png;base64,iVBORw0KGgo=",
+    prompt: "Preserve LUNA and LEO appearance",
+    width: 512,
+    height: 768
+  }), {
+    LUNA_ACCESS_TOKEN: "test-owner-token",
+    AI: { async run() { aiCalls++; throw new Error("AI must not be called"); } }
+  });
+
+  const result = await response.json();
+  assert.equal(response.status, 409);
+  assert.equal(result.code, "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL");
+  assert.equal(result.generationStarted, false);
+  assert.equal(aiCalls, 0);
+});
