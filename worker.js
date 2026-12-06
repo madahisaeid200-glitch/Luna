@@ -1183,6 +1183,16 @@ ${script.trim()}`;
     // Mobile-safe reference-image edit: use a normal JSON response rather than a
     // ReadableStream. Some Android/Chrome network paths stall before exposing stream headers.
     if (mode === "image_edit") {
+      // Explicit owner-controlled cost firewall. Never let a browser request alone
+      // enable image-model calls or consume Workers AI quota.
+      if (env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+        return json({
+          ok: false,
+          code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+          error: "Image generation is disabled until the owner explicitly enables the controlled test window.",
+          generationStarted: false
+        }, 409);
+      }
       if (!env.AI) return json({
         error: "Reference-image editing is unavailable on this Preview because its Cloudflare Workers AI binding is intentionally disabled.",
         code: "REFERENCE_EDIT_REQUIRES_WORKERS_AI",
@@ -1261,6 +1271,15 @@ ${script.trim()}`;
     // Generate one real scene image. Cloudflare FLUX is primary; Murakumo Hokusai
     // is a no-key portrait fallback so the daily Cloudflare neuron cap is not a hard stop.
     if (mode === "image") {
+      // Explicit owner-controlled cost firewall; applies before Cloudflare AI or fallbacks.
+      if (env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+        return json({
+          ok: false,
+          code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+          error: "Image generation is disabled until the owner explicitly enables the controlled test window.",
+          generationStarted: false
+        }, 409);
+      }
       if (typeof script !== "string" || !script.trim()) return json({ error: "Create the video production pack first." }, 400);
       const prompt = script.trim().slice(0, 2000);
       const generationStartedAt = Date.now();
