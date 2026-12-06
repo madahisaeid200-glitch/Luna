@@ -342,6 +342,38 @@ test("persisted character anchor records are rejected after tampering", async ()
 });
 
 
+test("approved character anchor is invalidated when the stored reference bytes change", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-integrity-01", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(upload.status, 200);
+  const manifest = (await upload.json()).manifest;
+
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LUNA",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: ownerReviewChecks
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(approved.status, 200);
+  const approval = (await approved.json()).approval;
+
+  // Preserve the PNG signature and byte length while altering one content byte.
+  const alteredBytes = png.slice();
+  alteredBytes[11] ^= 0x01;
+  await bucket.put(manifest.storageKey, alteredBytes);
+
+  const restored = await worker.fetch(post({
+    mode: "character_anchor_get",
+    character: "LUNA",
+    approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  assert.equal(restored.status, 409);
+  assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
+});
+
 test("LEO anchor remains character-scoped and does not unlock video generation", async () => {
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
