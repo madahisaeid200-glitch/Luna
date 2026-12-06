@@ -678,8 +678,10 @@ jobs:
             assert.ok(token && accountId,
               'Cloudflare API token/account ID GitHub Actions secrets are required for read-only audit');
 
+            // Cloudflare exposes secret binding names through the dedicated /secrets endpoint.
+            // Never inspect, retain, or log returned secret material.
             const endpoint = 'https://api.cloudflare.com/client/v4/accounts/'
-              + encodeURIComponent(accountId) + '/workers/scripts/orange-firefly-6434/script-settings';
+              + encodeURIComponent(accountId) + '/workers/scripts/orange-firefly-6434/secrets';
             const response = await fetch(endpoint, {
               headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
               signal: AbortSignal.timeout(20000)
@@ -688,18 +690,17 @@ jobs:
             assert.equal(response.status, 200, 'Cloudflare Worker settings API must return HTTP 200');
             assert.equal(data.success, true, 'Cloudflare API must confirm successful settings lookup');
 
-            const bindings = Array.isArray(data.result?.bindings) ? data.result.bindings : [];
-            const names = bindings.map(binding => ({
-              name: String(binding.name || ''),
-              type: String(binding.type || '')
-            })).filter(binding => binding.name);
-            const secretNames = names.filter(binding => /secret/i.test(binding.type)).map(binding => binding.name);
+            const secretNames = Array.isArray(data.result)
+              ? data.result.map(secret => String(secret?.name || '')).filter(Boolean)
+              : [];
             const hasLunaSecret = secretNames.includes('LUNA_ACCESS_TOKEN');
+            assert.ok(hasLunaSecret,
+              'Production Worker must have the LUNA_ACCESS_TOKEN secret binding configured');
 
             console.log('CLOUDFLARE_BINDING_AUDIT:', JSON.stringify({
               worker: 'orange-firefly-6434',
               httpStatus: response.status,
-              bindingNamesAndTypes: names,
+              secretBindingNames: secretNames,
               lunaAccessTokenBindingPresent: hasLunaSecret,
               secretValuesReadOrLogged: false
             }));
