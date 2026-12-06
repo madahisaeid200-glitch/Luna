@@ -171,7 +171,7 @@ jobs:
           });
 
           function extractFunction(name, signature) {
-            const match = html.match(new RegExp('function ' + name + signature + '\\s*\\{[\\s\\S]*?\\n\\}'));
+            const match = html.match(new RegExp('function ' + name + signature + '\\s*\\{[\\s\\S]*?\\n\\s*\\}'));
             assert.ok(match, 'Missing function: ' + name);
             return new Function(match[0] + '; return ' + name + ';')();
           }
