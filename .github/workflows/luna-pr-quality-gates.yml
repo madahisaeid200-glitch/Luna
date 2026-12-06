@@ -178,7 +178,7 @@ jobs:
 
           const extractDialogueForVoice = extractFunction('extractDialogueForVoice', '\\(script\\)');
           const validateLunaImageQa = extractFunction('validateLunaImageQa', '\\(analysis,requireTwo=false\\)');
-          const validateLunaIdentityContinuity = extractFunction('validateLunaIdentityContinuity', '\\(analysis\\)');
+          const validateLunaAppearanceContinuity = extractFunction('validateLunaAppearanceContinuity', '\\(analysis\\)');
           const canUseLunaVisionAssessmentForQa = extractFunction('canUseLunaVisionAssessmentForQa', '\\(assessment\\)');
           const advisoryVision = {
             assessmentType: 'ADVISORY_IMAGE_REVIEW',
@@ -235,20 +235,20 @@ jobs:
           const onePersonQa = validTwoPersonQa.replace('VISIBLE PEOPLE: 2', 'VISIBLE PEOPLE: 1');
           assert.equal(validateLunaImageQa(onePersonQa, false).pass, true);
           assert.equal(validateLunaImageQa(onePersonQa, true).pass, false);
-          const validIdentityQa = [
-            'IDENTITY CONSISTENCY: PASS',
-            'LUNA FACE MATCH: YES',
-            'LEO FACE MATCH: YES'
+          const validAppearanceQa = [
+            'CHARACTER APPEARANCE CONTINUITY: PASS',
+            'LUNA APPEARANCE MATCH: YES',
+            'LEO APPEARANCE MATCH: YES'
           ].join('\n');
-          assert.equal(validateLunaIdentityContinuity(validIdentityQa).pass, true);
-          assert.equal(validateLunaIdentityContinuity(validIdentityQa.replace('LEO FACE MATCH: YES', 'LEO FACE MATCH: NO')).pass, false);
-          assert.equal(validateLunaIdentityContinuity(validIdentityQa.replace('LUNA FACE MATCH: YES', 'LUNA FACE MATCH: UNCLEAR')).pass, false);
+          assert.equal(validateLunaAppearanceContinuity(validAppearanceQa).pass, true);
+          assert.equal(validateLunaAppearanceContinuity(validAppearanceQa.replace('LEO APPEARANCE MATCH: YES', 'LEO APPEARANCE MATCH: NO')).pass, false);
+          assert.equal(validateLunaAppearanceContinuity(validAppearanceQa.replace('LUNA APPEARANCE MATCH: YES', 'LUNA APPEARANCE MATCH: UNCLEAR')).pass, false);
           assert.match(html, /analyzeLunaImageData\(dataUrl,generatedImageData\)/,
             'Every later scene must be compared against the first approved scene image');
           assert.match(html, /canUseLunaVisionAssessmentForQa\(sceneQa\.assessment\)/,
             'Later scenes must reject advisory-only assessments before parsing QA prose');
-          assert.match(html, /validateLunaIdentityContinuity\(sceneQa\.analysis\)/,
-            'Later scenes must fail when either lead face does not match the reference');
+          assert.match(html, /validateLunaAppearanceContinuity\(sceneQa\.analysis\)/,
+            'Later scenes must fail when either lead appearance does not match the reference');
           assert.match(html, /Return these required fields in English, one per line: CAST CHECK:/,
             'Base visual QA prompt must allow the additional identity continuity fields');
           assert.match(html, /IDENTITY CONSISTENCY: PASS or FAIL; LUNA FACE MATCH: YES or NO; LEO FACE MATCH: YES or NO/,
