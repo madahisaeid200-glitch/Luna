@@ -517,7 +517,7 @@ function reportLunaDiagnostic(message){logLunaDiagnostic('user-report',message,{
   const compact=await prepareLunaImageForAnalysis(dataUrl,384,0.30);
   const reference=referenceDataUrl?await prepareLunaImageForAnalysis(referenceDataUrl,384,0.30):'';
   const basePrompt='STRICT VISUAL QA. Inspect only clearly visible details. Return these required fields in English, one per line: CAST CHECK: PASS or FAIL; VISIBLE PEOPLE: integer count of physical people; FACES IN ARTWORK: YES or NO; PHOTOREALISM: score 1-10; HANDS/ANATOMY: score 1-10; VISIBLE DEFECTS: up to 3 concrete observations. The intended cast is exactly two adults: LUNA, an adult woman, and LEO, an adult man. Never count a painting, photograph, poster, screen, mirror, statue, sculpture or mannequin as a physical person. Any face or human figure in artwork is prohibited and means CAST CHECK: FAIL. A clearly visible third physical person means FAIL. Do not guess or infer unseen people. If uncertain, write UNCLEAR and fail.';
-  const continuityPrompt=reference?' Compare the REFERENCE IMAGE and CANDIDATE IMAGE directly. The reference is the first image and the candidate is the second. Judge identity, not pose or lighting: same LUNA face and same LEO face, including facial structure, eyes, nose, mouth, age appearance, skin tone and hairline. Do not pass merely because hair/clothing/style match. Return three additional exact fields: IDENTITY CONSISTENCY: PASS or FAIL; LUNA FACE MATCH: YES or NO; LEO FACE MATCH: YES or NO. If either face is obscured, too small, turned away, or uncertain, answer NO/FAIL. Also note wardrobe mismatch as a visible defect.':'';
+  const continuityPrompt=reference?' Compare the REFERENCE IMAGE and CANDIDATE IMAGE directly. The reference is the first image and the candidate is the second. Assess only visible fictional-character appearance continuity, not personal identity or biometric identity. Compare LUNA and LEO independently against their corresponding visual references, allowing natural changes in pose, expression and lighting. Do not infer who a real person is. Do not pass merely because clothing or general style matches. Return three additional exact fields: CHARACTER APPEARANCE CONTINUITY: PASS or FAIL; LUNA APPEARANCE MATCH: YES or NO; LEO APPEARANCE MATCH: YES or NO. If either character is obscured, too small, turned away, or uncertain, answer NO/FAIL. Also note wardrobe mismatch as a visible defect.':'';
   if(sessionStorage.getItem('lunaExternalVisionConsent')!=='yes'){
    const approved=window.confirm('برای تحلیل تصویر، نسخه فشرده تصویر و در صورت وجود تصویر مرجع به سرویس بینایی بیرونی ارسال می‌شود؛ این سرویس ممکن است تصاویر را ثبت کند. اگر سرویس رایگان در دسترس نباشد، مدل جایگزین Cloudflare Workers AI اجرا می‌شود و ممکن است از سهمیه رایگان حساب استفاده کند. این موافقت فقط برای همین نشست مرورگر معتبر است. آیا موافقی؟');
    if(!approved)throw new Error('تحلیل تصویر لغو شد؛ بدون تأیید صریح، هیچ تصویری ارسال نمی‌شود.');
@@ -552,98 +552,16 @@ function canUseLunaVisionAssessmentForQa(assessment){
     assessment.generationStarted===false;
 }
 
-function validateLunaIdentityContinuity(analysis){
+function validateLunaAppearanceContinuity(analysis){
   const value=String(analysis||'');
-  const identityPass=/^\s*IDENTITY CONSISTENCY\s*:\s*PASS\s*$/im.test(value);
-  const lunaMatch=/^\s*LUNA FACE MATCH\s*:\s*YES\s*$/im.test(value);
-  const leoMatch=/^\s*LEO FACE MATCH\s*:\s*YES\s*$/im.test(value);
+  const appearancePass=/^\\s*CHARACTER APPEARANCE CONTINUITY\\s*:\\s*PASS\\s*$/im.test(value);
+  const lunaMatch=/^\\s*LUNA APPEARANCE MATCH\\s*:\\s*YES\\s*$/im.test(value);
+  const leoMatch=/^\\s*LEO APPEARANCE MATCH\\s*:\\s*YES\\s*$/im.test(value);
   const reasons=[];
-  if(!identityPass)reasons.push('ثبات هویت کلی تأیید نشد');
-  if(!lunaMatch)reasons.push('تطابق چهره لونا تأیید نشد');
-  if(!leoMatch)reasons.push('تطابق چهره لئو تأیید نشد');
-  return {pass:reasons.length===0,reason:reasons.join('؛ ')||'تطابق دو چهره با تصویر مرجع تأیید شد'};
-}
-function validateLunaImageQa(analysis,requireTwo=false){
-  const value=String(analysis||'');
-  const peopleMatch=value.match(/^\s*VISIBLE PEOPLE\s*:\s*(\d+)\s*$/im);
-  const artNo=/^\s*FACES IN ARTWORK\s*:\s*NO\s*$/im.test(value);
-  const castPass=/^\s*CAST CHECK\s*:\s*PASS\s*$/im.test(value);
-  const realismMatch=value.match(/^\s*PHOTOREALISM\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
-  const anatomyMatch=value.match(/^\s*HANDS\/ANATOMY\s*:\s*(\d+(?:\.\d+)?)\s*$/im);
-  const people=peopleMatch?Number(peopleMatch[1]):NaN;
-  const realism=realismMatch?Number(realismMatch[1]):NaN;
-  const anatomy=anatomyMatch?Number(anatomyMatch[1]):NaN;
-  const reasons=[];
-  if(!castPass)reasons.push('CAST CHECK تأیید نشده');
-  if(!Number.isInteger(people)||people<1||people>2)reasons.push('تعداد افراد قابل قبول نیست');
-  if(requireTwo&&people!==2)reasons.push('در نمای اول باید هر دو شخصیت دیده شوند');
-  if(!artNo)reasons.push('نبود چهره در تابلو/عکس/پس‌زمینه تأیید نشده');
-  if(!Number.isFinite(realism)||realism<7)reasons.push('امتیاز واقع‌گرایی کمتر از ۷ یا نامشخص است');
-  if(!Number.isFinite(anatomy)||anatomy<6)reasons.push('امتیاز آناتومی کمتر از ۶ یا نامشخص است');
-  return {pass:reasons.length===0,people,realism,anatomy,reason:reasons.join('؛ ')||'کنترل کیفیت قبول شد'};
-}
-el('analyzeSceneImage').onclick=async()=>{
-  if(!generatedImageData){el('imageAnalysisStatus').textContent='ابتدا یک تصویر بساز.';return;}
-  const button=el('analyzeSceneImage');button.disabled=true;
-  el('imageAnalysisStatus').textContent='در حال کنترل کیفیت تصویر و ثبات شخصیت‌ها…';
-  try{
-    const {analysis,model,provider,assessment}=await analyzeLunaImageData(generatedImageData);
-    const trusted=canUseLunaVisionAssessmentForQa(assessment);
-    const qa=trusted?validateLunaImageQa(analysis,true):{pass:false,reason:'این خروجی فقط تحلیل مشورتیِ مدل است؛ هویت و کیفیت تأیید نشده و ادامه تولید قفل می‌ماند.'};
-    if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=qa.pass;generatedSceneImages[0].qaReport=analysis;}
-    firstSceneQaPassed=qa.pass;
-    el('imageAnalysisReport').textContent='نوع ارزیابی: '+assessment.assessmentType+'\\nارائه‌دهنده: '+provider+'\\nمدل: '+model+'\\nاعتماد ارائه‌دهنده: '+assessment.providerTrust+'\\nمنشأ شواهد: '+assessment.evidenceProvenance+'\\nتأیید هویت: '+assessment.identityVerified+'\\nمجوز تولید: '+assessment.generationAuthorized+'\\n\\n'+analysis;
-    el('imageAnalysisStatus').textContent=qa.pass?'ارزیابی معتبر سرور موفق شد؛ کنترل‌های صحنه اول عبور کردند.':'گزارش مشورتی دریافت شد؛ این گزارش تأیید کیفیت یا هویت نیست. ادامه تولید ویدئو و صحنه‌ها قفل است.';
-    el('generateMoreScenes').disabled=!qa.pass;
-    el('makePreviewVideo').disabled=!qa.pass;
-    el('generateWanClips').disabled=true;el('makeVoicedVideo').disabled=true;
-    el('visualStatus').textContent=qa.pass?'ارزیابی معتبر سرور برای صحنه اول موفق بود ('+provider+' / '+model+').':'تحلیل تصویر ('+provider+' / '+model+') فقط برای کمک به بازبینی انسانی است؛ تأیید خودکار صادر نشد.';
-    logLunaDiagnostic(qa.pass?'image-qa-pass':'image-qa-advisory',qa.reason,{model,provider,assessmentType:assessment.assessmentType,providerTrust:assessment.providerTrust,evidenceProvenance:assessment.evidenceProvenance});
-  }catch(e){
-    firstSceneQaPassed=false;
-    if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
-    el('imageAnalysisStatus').textContent='کنترل کیفیت انجام نشد: '+(e.message||'خطای نامشخص');
-    el('generateMoreScenes').disabled=true;el('makePreviewVideo').disabled=true;
-    logLunaDiagnostic('image-analysis-error',e.message||e);
-  }finally{button.disabled=false;}
-};
-
-el('generateSceneImage').onclick=async()=>{
-   if(!lastProductionPack){alert('اول بستهٔ تولید ویدئو را بساز.');return;}
-   let sceneDescription=el('imagePrompt').value.trim()||extractFirstImagePrompt(lastProductionPack);
-   if(!sceneDescription){alert('توضیح تصویر در بسته پیدا نشد.');return;}
-   // Keep the same visual character bible on every generation; reserve prompt space for scene-specific action.
-   const profile=saveCharacterProfile(false)||readCharacterProfile();
-   // Allocate the FLUX prompt budget deliberately: identity first, then naturalism and scene detail.
-   const castLock='CAST LOCK: EXACTLY TWO ADULT PEOPLE ONLY: '+profile.lunaName+' and '+profile.leoName+'. No other human or human-like figure anywhere, including background, doorway, mirror, reflection, glass, television, screen, photograph, painting, framed artwork, poster, sculpture, statue, mannequin or decorative object. WALLS MUST HAVE ONLY ABSTRACT GEOMETRIC ART OR EMPTY WALLS: absolutely no portraits, faces, people, silhouettes, busts or human figures in any artwork. No visible faces except the two leads. Keep the rest of the suite empty and uncluttered.';
-   const characterBible='IDENTITY LOCK: '+profile.lunaName+': '+profile.lunaLook.slice(0,145)+'. '+profile.leoName+': '+profile.leoLook.slice(0,145)+'. Same two faces, age, hair, eye colour and body proportions.';
-   const sceneDirection='SCENE: '+sceneDescription.slice(0,230)+'. Preserve the specified location, action, props and chronology; add nothing.';
-   const naturalism='Photorealistic candid live-action frame, real skin pores and fine lines, natural expressions and eye focus, realistic available light, consistent shadows, true-to-life colour and fine camera grain. No beauty retouching or plastic skin.';
-   const styling='Quiet luxury wardrobe: LUNA in a scene-appropriate premium dress with visible fabric weave, seams and natural folds; LEO in tailored masculine luxury clothing with realistic fabric and a subtle watch. Natural jewelry, no logos. Keep the existing suite coherent; do not add decorative people or new story props.';
-   const framing='Vertical 9:16 cinematic composition. Keep both LUNA and LEO visible and recognizably sharp. Natural anatomy and relaxed hands with five fingers; crop hands if needed rather than inventing malformed anatomy.';
-   const negatives='NEGATIVE: any third person, staff, guest, background human, silhouette, portrait, person in painting/photo, reflection, mirror-person, screen-person, CGI, illustration, waxy skin, fake bokeh, extra limbs or fingers, malformed hands, text, watermark, logo, collage, split screen.';
-   const prompt=[castLock,characterBible,sceneDirection,naturalism,styling,framing,negatives].join(' ');
-   const button=el('generateSceneImage');button.disabled=true;button.textContent='در حال ساخت تصویر…';el('visualStatus').textContent='در حال ساخت تصویر با مدل هوش مصنوعی…';
-   try{
-     const endpoint=localStorage.getItem('lunaAiEndpoint')||workerEndpoint,controller=new AbortController(),timer=setTimeout(()=>controller.abort(),150000);let response;
-     try{response=await lunaWorkerFetch(endpoint,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({mode:'image',script:prompt,characterProfile:saveCharacterProfile(false)||readCharacterProfile()}),signal:controller.signal});}finally{clearTimeout(timer);}
-     const data=await response.json();if(!response.ok)throw new Error((data.error||'Image generation failed')+(data.details?' — '+data.details:''));
-     if(!data.image)throw new Error('پاسخ مدل تصویر نداشت.');generatedImageData='data:'+(data.mimeType||'image/jpeg')+';base64,'+data.image;generatedSceneImages=[{dataUrl:generatedImageData,shot:1,qaPassed:false}];firstSceneQaPassed=false;generatedWanClipUrls.forEach(url=>URL.revokeObjectURL(url));generatedWanClipUrls=[];if(assembledWanVideoUrl){URL.revokeObjectURL(assembledWanVideoUrl);assembledWanVideoUrl='';}el('assembleWanClips').disabled=true;el('wanClipResults').style.display='none';el('wanClipList').replaceChildren();const oldAssembled=el('assembledWanPreview');oldAssembled.pause();oldAssembled.removeAttribute('src');oldAssembled.load();oldAssembled.style.display='none';const oldPreview=el('generatedVideoPreview');oldPreview.pause();oldPreview.removeAttribute('src');oldPreview.load();oldPreview.style.display='none';el('downloadAssembledWan').removeAttribute('href');el('downloadAssembledWan').style.display='none';el('viewGeneratedVideo').style.display='none';el('sceneImagesStatus').textContent='تصاویر مستقل داستان: ۱ از ۶';el('generateMoreScenes').disabled=true;el('generateWanClips').disabled=true;el('makePreviewVideo').disabled=true;el('makeVoicedVideo').disabled=true;
-     el('sceneImage').src=generatedImageData;el('sceneImageWrap').style.display='block';el('makePreviewVideo').disabled=true;el('editSceneImage').disabled=false;el('testImageUpload').disabled=false;el('downloadSceneImage').disabled=false;el('analyzeSceneImage').disabled=false;el('downloadVideoLink').style.display='none';
-     const stored=await saveLunaImage(generatedImageData,{model:data.model||'FLUX',prompt:prompt,title:el('epTitle').value,profile:readCharacterProfile()});
-     // Keep the first image test isolated: do not spend another model request on automatic vision QA.
-     // Quality analysis remains available as an explicit, separate user action.
-     firstSceneQaPassed=false;
-     if(generatedSceneImages[0])generatedSceneImages[0].qaPassed=false;
-     el('generateMoreScenes').disabled=true;
-     el('makePreviewVideo').disabled=true;
-     el('analyzeSceneImage').disabled=false;
-     el('imageAnalysisReport').textContent='تصویر ساخته شد؛ هنوز ارزیابی کیفیت اجرا نشده است.';
-     el('imageAnalysisStatus').textContent='برای جلوگیری از مصرف درخواست هوش مصنوعی اضافه، ارزیابی خودکار اجرا نشد. اگر خواستی، «ارزیابی خودکار کیفیت تصویر» را جداگانه اجرا کن.';
-     el('visualStatus').textContent='تصویر ساخته شد ('+(data.model||'FLUX')+').' +(data.fallbackUsed?' مسیر جایگزین استفاده شد.':'')+(stored?' در کتابخانه خصوصی همین مرورگر ذخیره شد.':' ذخیره دائمی مرورگر ناموفق بود؛ تصویر را دانلود کن.')+' ارزیابی خودکار اجرا نشد.';
-     logLunaDiagnostic('image-generation-success','Image generated',{model:data.model||'FLUX',provider:data.provider||'unknown',fallbackUsed:!!data.fallbackUsed,promptLength:prompt.length,stored});
-   }catch(error){const msg=error.name==='AbortError'?'زمان درخواست تمام شد (۱۵۰ ثانیه).':(error.message||'خطای نامشخص');el('visualStatus').textContent='ساخت تصویر ناموفق بود: '+msg;logLunaDiagnostic('image-generation-error',msg,{prompt:prompt.slice(0,1200),endpoint:(localStorage.getItem('lunaAiEndpoint')||workerEndpoint).replace(/\?.*$/,'')});}
-   finally{button.disabled=false;button.textContent='۱. ساخت تصویر واقعی صحنه';}
+  if(!appearancePass)reasons.push('ثبات ظاهر شخصیت‌ها تأیید نشد');
+  if(!lunaMatch)reasons.push('شباهت ظاهری لونا با مرجع تأیید نشد');
+  if(!leoMatch)reasons.push('شباهت ظاهری لئو با مرجع تأیید نشد');
+  return {pass:reasons.length===0,reason:reasons.join('؛ ')||'ثبات ظاهر هر دو شخصیت نسبت به تصاویر مرجع بررسی شد'};
  };
  
   el('generateMoreScenes').onclick=async()=>{
@@ -689,12 +607,12 @@ el('generateSceneImage').onclick=async()=>{
         el('visualStatus').textContent='در حال کنترل کیفیت تصویر صحنه '+shot.id+'…';
         const sceneQa=await analyzeLunaImageData(dataUrl,generatedImageData);
         if(!canUseLunaVisionAssessmentForQa(sceneQa.assessment)){
-          throw new Error('صحنه '+shot.id+' فقط گزارش مشورتیِ تأییدنشده دارد؛ کنترل کیفیت معتبر و تطبیق هویت از سمت سرور فعال نیست.');
+          throw new Error('صحنه '+shot.id+' فقط گزارش مشورتیِ تأییدنشده دارد؛ کنترل کیفیت معتبر و ثبات ظاهر شخصیت‌ها از سمت سرور فعال نیست.');
         }
         const sceneQaResult=validateLunaImageQa(sceneQa.analysis,true);
-        const identityQaResult=validateLunaIdentityContinuity(sceneQa.analysis);
-        if(!sceneQaResult.pass||!identityQaResult.pass)throw new Error('صحنه '+shot.id+' در کنترل کیفیت رد شد: '+[sceneQaResult.reason,identityQaResult.reason].filter(Boolean).join('؛ '));
-        generatedSceneImages.push({dataUrl,shot:shot.id,prompt,qaPassed:true,identityPassed:true,qaReport:sceneQa.analysis});
+        const appearanceQaResult=validateLunaAppearanceContinuity(sceneQa.analysis);
+        if(!sceneQaResult.pass||!appearanceQaResult.pass)throw new Error('صحنه '+shot.id+' در کنترل کیفیت رد شد: '+[sceneQaResult.reason,appearanceQaResult.reason].filter(Boolean).join('؛ '));
+        generatedSceneImages.push({dataUrl,shot:shot.id,prompt,qaPassed:true,appearanceContinuityPassed:true,qaReport:sceneQa.analysis});
         await saveLunaImage(dataUrl,{model:data.model||'FLUX',mode:'story-scene',shot:shot.id,prompt,title:el('epTitle').value,profile});
         el('sceneImagesStatus').textContent='تصاویر مستقل داستان: '+generatedSceneImages.length+' از '+Math.min(LUNA_RENDER_SHOT_COUNT,parsed.shots.length);
         el('visualStatus').textContent='تصویر صحنه '+shot.id+' ساخته شد و تطابق چهره هر دو شخصیت با مرجع بررسی و تأیید شد ('+(data.model||'FLUX')+').'+(referenceEditUsed?' ویرایش مرجع موفق بود.':' مسیر تولید متنی استفاده شد؛ تأیید چهره مستقل انجام شد.');
