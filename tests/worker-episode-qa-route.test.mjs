@@ -49,6 +49,7 @@ test("successful vision-provider response remains advisory and cannot authorize 
     const response = await worker.fetch(post({
       mode: "analyze_image",
       image: "data:image/png;base64,iVBORw0KGgo=",
+      referenceImage: "data:image/png;base64,iVBORw0KGgo=",
       prompt: "Assess visible fictional-character appearance only.",
       externalImageTransferApproved: true
     }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
