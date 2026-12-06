@@ -32,13 +32,12 @@ test("image analysis refuses external image transfer without explicit owner cons
 test("successful vision-provider response remains advisory and cannot authorize generation", async () => {
   const originalFetch = globalThis.fetch;
   let providerCalls = 0;
+  let providerUrl = "";
+  let providerPayload;
   globalThis.fetch = async (url, init) => {
     providerCalls++;
-    assert.match(String(url), /api\.murakumo\.cloud/);
-    const payload = JSON.parse(init.body);
-    assert.equal(payload.messages[0].content.some(part =>
-      part.type === "text" && /not identity or biometric verification/.test(part.text)
-    ), true);
+    providerUrl = String(url);
+    providerPayload = JSON.parse(init.body);
     return new Response(JSON.stringify({
       model: "qwen3-vl-2b-instruct",
       choices: [{ message: { content: "CAST CHECK: PASS\\nVISIBLE PEOPLE: 2\\nPHOTOREALISM: 9" } }]
@@ -55,8 +54,12 @@ test("successful vision-provider response remains advisory and cannot authorize 
     }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
     const result = await response.json();
 
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200, JSON.stringify(result));
     assert.equal(providerCalls, 1);
+    assert.match(providerUrl, /api\.murakumo\.cloud/);
+    assert.equal(providerPayload.messages[0].content.some(part =>
+      part.type === "text" && /not identity or biometric verification/.test(part.text)
+    ), true);
     assert.equal(result.assessmentType, "ADVISORY_IMAGE_REVIEW");
     assert.equal(result.providerTrust, "UNVERIFIED");
     assert.equal(result.evidenceProvenance, "THIRD_PARTY_MODEL_TEXT_ONLY");
