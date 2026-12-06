@@ -562,7 +562,7 @@ function validateLunaAppearanceContinuity(analysis){
   if(!lunaMatch)reasons.push('شباهت ظاهری لونا با مرجع تأیید نشد');
   if(!leoMatch)reasons.push('شباهت ظاهری لئو با مرجع تأیید نشد');
   return {pass:reasons.length===0,reason:reasons.join('؛ ')||'ثبات ظاهر هر دو شخصیت نسبت به تصاویر مرجع بررسی شد'};
- };
+}
  
  function validateLunaImageQa(analysis,requireTwo=false){
    const value=String(analysis||'');
