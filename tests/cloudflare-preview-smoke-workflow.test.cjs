@@ -37,4 +37,8 @@ test('Preview smoke resolves only an exact or runtime-equivalent Cloudflare PR d
   assert.match(job, /401/);
   assert.match(job, /503/);
   assert.match(job, /aiGenerationInvoked: false/);
+  assert.match(job, /typeof health\.assetsConfigured, 'boolean'/,
+    'Preview health must report private R2 binding presence without requiring storage to be provisioned');
+  assert.match(job, /assetsConfigured: health\.assetsConfigured/,
+    'Preview smoke output must expose only the R2 binding-presence diagnostic');
 });
