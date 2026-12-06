@@ -485,18 +485,41 @@ jobs:
                 if (batch.length < 100) break;
               }
 
+              console.log('Cloudflare PR comment scan:', {
+                comments: comments.length,
+                cloudflareBotComments: comments.filter(comment =>
+                  comment.user?.login === 'cloudflare-workers-and-pages[bot]').length
+              });
               for (const comment of comments.slice().reverse()) {
                 if (comment.user?.login !== 'cloudflare-workers-and-pages[bot]') continue;
                 const markerPart = String(comment.body || '').split('[cloudflare-bot-data]: #')[1] || '';
                 const encoded = markerPart.match(/^([A-Za-z0-9+/=]+)/)?.[1];
-                if (!encoded) continue;
+                if (!encoded) {
+                  console.log('Cloudflare bot comment has no deployment marker.');
+                  continue;
+                }
                 let payload;
                 try { payload = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')); }
-                catch { continue; }
+                catch (error) {
+                  console.log('Cloudflare deployment marker parse failed:', error.message);
+                  continue;
+                }
+                console.log('Cloudflare deployment marker:', {
+                  workerName: payload.worker_name,
+                  rowCount: Array.isArray(payload.rows) ? payload.rows.length : null
+                });
                 if (payload.worker_name !== 'orange-firefly-6434' || !Array.isArray(payload.rows)) continue;
 
                 for (const row of payload.rows) {
                   const deployedSha = String(row.commit_hash || '').toLowerCase();
+                  const deploymentUrls = Array.isArray(row.deployment_urls) ? row.deployment_urls : [];
+                  console.log('Cloudflare deployment row:', {
+                    commitMatchesExpected: deployedSha === expectedSha,
+                    commitFormatValid: /^[a-f0-9]{40}$/.test(deployedSha),
+                    status: row.status,
+                    deploymentState: row.deployment_state,
+                    deploymentUrlCount: deploymentUrls.length
+                  });
                   if (!/^[a-f0-9]{40}$/.test(deployedSha)) continue;
                   if (String(row.status || '').toLowerCase() !== 'deployed') continue;
 
