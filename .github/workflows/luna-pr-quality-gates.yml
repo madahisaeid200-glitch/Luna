@@ -564,9 +564,12 @@ jobs:
             assert.equal(health.ok, true, 'Exact PR Preview health must report ok=true');
             assert.equal(typeof health.accessConfigured, 'boolean');
             assert.equal(typeof health.aiBinding, 'boolean');
+            assert.equal(typeof health.assetsConfigured, 'boolean',
+              'Exact PR Preview must report private R2 binding presence without exposing bucket details');
             console.log('EXACT_PR_PREVIEW_GET:', JSON.stringify({
               httpStatus: healthResponse.status, ok: health.ok,
-              accessConfigured: health.accessConfigured, aiBinding: health.aiBinding
+              accessConfigured: health.accessConfigured, aiBinding: health.aiBinding,
+              assetsConfigured: health.assetsConfigured
             }));
 
             // Invalid-token ping is rejected before the authenticated handler and cannot call AI.
