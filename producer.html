@@ -547,7 +547,8 @@ function canUseLunaVisionAssessmentForQa(assessment){
     assessment.providerTrust==='VERIFIED' &&
     assessment.evidenceProvenance==='SERVER_VERIFIED_MEDIA' &&
     assessment.humanReviewRequired===false &&
-    assessment.identityVerified===true &&
+    assessment.identityVerified===false &&
+    assessment.characterAppearanceContinuityVerified===true &&
     assessment.generationAuthorized===false &&
     assessment.generationStarted===false;
 }
