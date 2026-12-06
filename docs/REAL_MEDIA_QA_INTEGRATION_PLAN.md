@@ -117,3 +117,55 @@ window, provider route, expected quota/cost boundary, number of attempts, and
 whether reference images may be transferred externally. Disable the variable
 again immediately after the approved test. Video generation remains separately
 blocked by the server-side episode QA gate.
+
+
+## Current Producer/Worker adapter contract gap (2026-12-06)
+
+The current browser and server modules are not yet wired to one another, and
+must not be treated as a working trusted-QA pipeline:
+
+- `diagnostics/vision-qa-adapter.mjs` returns a digest-bound
+  `SCENE_VISUAL_QA_ACCEPTED` result with `accepted`, `providerId`,
+  `assessmentId`, `model`, `sceneSha256`, and bounded visual checks.
+  It deliberately returns `identityVerified=false` and does not authorize
+  generation.
+- The current Producer helper `canUseLunaVisionAssessmentForQa` instead
+  expects a different envelope (`assessmentType=TRUSTED_SCENE_QA`,
+  `providerTrust=VERIFIED`, `evidenceProvenance=SERVER_VERIFIED_MEDIA`,
+  `humanReviewRequired=false`, and `identityVerified=true`). The current
+  adapter does not emit that envelope, and its identity flag intentionally
+  contradicts the browser's `identityVerified=true` requirement.
+- The browser's optional reference-image prompt still asks the advisory model
+  for “IDENTITY CONSISTENCY” and “LUNA/LEO FACE MATCH”. This language must be
+  replaced with independent fictional-character appearance-continuity checks
+  against separately approved LUNA and LEO anchors. It must never be described
+  as identity or biometric verification.
+- The Worker `episode_qa` route currently hard-codes trusted vision and video
+  readiness to false. Therefore the mismatch above cannot unlock generation
+  today; it is a future integration defect, not evidence that a trusted path is
+  active.
+
+### Required resolution before wiring the adapter
+
+1. Define one versioned server-owned response schema shared by the adapter,
+   Worker route, tests, and Producer. Bind every result to the exact stored
+   asset digest and, for video, the exact ordered frame manifest and video
+   digest.
+2. Keep `identityVerified=false` permanently for this visual-QA workflow.
+   Use a separate field such as `characterAppearanceContinuity` for
+   model-reported appearance similarity to the two approved fictional
+   character anchors. Do not make `identityVerified=true` a prerequisite.
+3. Separate technical scene-quality evidence, appearance-continuity evidence,
+   and owner review. A provider PASS must not silently satisfy human review or
+   episode release policy. Require explicit owner review before any release
+   decision.
+4. Add contract tests proving the real adapter output is accepted only through
+   the server-owned schema, that the browser cannot forge its fields, and that
+   missing owner review, mismatched anchors, stale digests, or untrusted
+   providers remain REVIEW.
+5. Only after these tests pass should the Worker integration be implemented.
+   Until then, keep `episode_qa` at REVIEW and video generation blocked.
+
+This is a documentation finding only. It does not activate a provider, change
+the Worker, enable R2, alter cost controls, or authorize image/video
+generation.
