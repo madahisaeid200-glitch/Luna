@@ -132,9 +132,12 @@ must not be treated as a working trusted-QA pipeline:
 - The current Producer helper `canUseLunaVisionAssessmentForQa` instead
   expects a different envelope (`assessmentType=TRUSTED_SCENE_QA`,
   `providerTrust=VERIFIED`, `evidenceProvenance=SERVER_VERIFIED_MEDIA`,
-  `humanReviewRequired=false`, and `identityVerified=true`). The current
-  adapter does not emit that envelope, and its identity flag intentionally
-  contradicts the browser's `identityVerified=true` requirement.
+  `humanReviewRequired=false`, `identityVerified=false`, and
+  `characterAppearanceContinuityVerified=true`). The current adapter does not
+  emit that envelope: it returns `SCENE_VISUAL_QA_ACCEPTED` with digest-bound
+  scene-quality checks, and deliberately does not claim character appearance
+  continuity. The mismatch is the envelope/schema, not an `identityVerified`
+  value conflict; `identityVerified=false` must remain false.
 - The browser's optional reference-image prompt still asks the advisory model
   for “IDENTITY CONSISTENCY” and “LUNA/LEO FACE MATCH”. This language must be
   replaced with independent fictional-character appearance-continuity checks
