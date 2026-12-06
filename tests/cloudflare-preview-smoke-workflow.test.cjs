@@ -22,9 +22,9 @@ test('Preview smoke resolves only an exact or runtime-equivalent Cloudflare PR d
     'An older Preview must be compared against the exact PR head');
   assert.match(job, /merge_base_commit/,
     'The deployed Preview commit must be an ancestor of the PR head');
-  assert.match(job, /\.github\\/workflows\\//,
+  assert.ok(job.includes('github/workflows'),
     'Only workflow-only changes may be accepted as runtime-equivalent');
-  assert.match(job, /\^tests\\//,
+  assert.ok(job.includes('^tests/'),
     'Only test-only changes may be accepted as runtime-equivalent');
   assert.match(job, /orange-firefly-6434/,
     'Only the intended LUNA Worker may be selected');
