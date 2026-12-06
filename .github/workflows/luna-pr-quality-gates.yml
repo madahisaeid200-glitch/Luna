@@ -251,9 +251,9 @@ jobs:
           assert.match(html, /validateLunaAppearanceContinuity\(sceneQa\.analysis\)/,
             'Later scenes must fail when either lead appearance does not match the reference');
           assert.match(html, /Return these required fields in English, one per line: CAST CHECK:/,
-            'Base visual QA prompt must allow the additional identity continuity fields');
-          assert.match(html, /IDENTITY CONSISTENCY: PASS or FAIL; LUNA FACE MATCH: YES or NO; LEO FACE MATCH: YES or NO/,
-            'Reference-image QA must explicitly request all three identity fields');
+            'Base visual QA prompt must allow the additional appearance continuity fields');
+          assert.match(html, /CHARACTER APPEARANCE CONTINUITY: PASS or FAIL; LUNA APPEARANCE MATCH: YES or NO; LEO APPEARANCE MATCH: YES or NO/,
+            'Reference-image QA must explicitly request both characters appearance continuity fields');
 
           assert.doesNotMatch(html, /el\('makePreviewVideo'\)\.disabled\s*=\s*false/,
             'Wan video must never be enabled before a passing visual QA result');
