@@ -504,7 +504,7 @@ function validateLunaIdentityContinuity(analysis){
   if(!identityPass)reasons.push('ثبات هویت کلی تأیید نشد');
   if(!lunaMatch)reasons.push('تطابق چهره لونا تأیید نشد');
   if(!leoMatch)reasons.push('تطابق چهره لئو تأیید نشد');
-  return {pass:reasons.length===0,reason:reasons.join('؛ ')||'تطابق دو چهره با تصویر مرجع تأیید شد'};
+  return {pass:reasons.length===0,reason:reasons.join('؛ ')||'شباهت ظاهری دو چهره در خروجی مدل بررسی شد؛ این نتیجه اثبات هویت نیست'};
 }
 function validateLunaImageQa(analysis,requireTwo=false){
   const value=String(analysis||'');
@@ -535,7 +535,7 @@ el('analyzeSceneImage').onclick=async()=>{
     if(generatedSceneImages[0]){generatedSceneImages[0].qaPassed=qa.pass;generatedSceneImages[0].qaReport=analysis;}
     firstSceneQaPassed=qa.pass;
     el('imageAnalysisReport').textContent=analysis;
-    el('imageAnalysisStatus').textContent=qa.pass?'تصویر صحنه اول تأیید شد؛ می‌توانی صحنه‌های بعدی را بسازی.':'تصویر برای تولید ادامه قسمت رد شد: '+qa.reason;
+    el('imageAnalysisStatus').textContent=qa.pass?'ارزیابی اولیهٔ مرورگر قبول شد؛ این فقط بررسی کمکی است و تأیید هویت یا QA معتبر سروری نیست.':'ارزیابی کمکی مرورگر رد شد؛ برای ادامه باید تصویر دوباره بررسی شود: '+qa.reason;
     el('generateMoreScenes').disabled=!qa.pass;
     el('makePreviewVideo').disabled=!qa.pass;
     el('generateWanClips').disabled=true;el('makeVoicedVideo').disabled=true;
@@ -636,11 +636,11 @@ el('generateSceneImage').onclick=async()=>{
         generatedSceneImages.push({dataUrl,shot:shot.id,prompt,qaPassed:true,identityPassed:true,qaReport:sceneQa.analysis});
         await saveLunaImage(dataUrl,{model:data.model||'FLUX',mode:'story-scene',shot:shot.id,prompt,title:el('epTitle').value,profile});
         el('sceneImagesStatus').textContent='تصاویر مستقل داستان: '+generatedSceneImages.length+' از '+Math.min(LUNA_RENDER_SHOT_COUNT,parsed.shots.length);
-        el('visualStatus').textContent='تصویر صحنه '+shot.id+' ساخته شد و تطابق چهره هر دو شخصیت با مرجع بررسی و تأیید شد ('+(data.model||'FLUX')+').'+(referenceEditUsed?' ویرایش مرجع موفق بود.':' مسیر تولید متنی استفاده شد؛ تأیید چهره مستقل انجام شد.');
+        el('visualStatus').textContent='تصویر صحنه '+shot.id+' ساخته شد؛ مدل شباهت ظاهری دو شخصیت با مرجع را بررسی کرد، اما این اثبات هویت نیست ('+(data.model||'FLUX')+').'+(referenceEditUsed?' ویرایش مرجع موفق بود.':' مسیر تولید متنی استفاده شد؛ تأیید چهره مستقل انجام شد.');
         logLunaDiagnostic('scene-image-success','Generated a distinct story scene image',{shot:shot.id,model:data.model||'FLUX',provider:data.provider||'unknown',fallbackUsed:!!data.fallbackUsed,referenceEditUsed,referenceEditError,imageChars:data.image.length});
       }
       el('makeVoicedVideo').disabled=!(el('voicePreview').src||'').startsWith('data:audio/')||generatedSceneImages.length<LUNA_RENDER_SHOT_COUNT||!generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed);el('generateWanClips').disabled=generatedSceneImages.length<LUNA_RENDER_SHOT_COUNT||!generatedSceneImages.slice(0,LUNA_RENDER_SHOT_COUNT).every(x=>x.qaPassed);
-       el('visualStatus').textContent='هر شش تصویر مستقل داستان آماده‌اند. در صورت موفقیت ویرایش مرجع، هویت شخصیت‌ها بهتر حفظ می‌شود؛ در مسیر جایگزین متنی ثبات چهره تضمین‌شده نیست.';
+       el('visualStatus').textContent='هر شش تصویر مستقل داستان آماده‌اند. ارزیابی مرورگر فقط راهنمایی است؛ ثبات چهره تضمین نشده و ویدئوسازی سروری تا QA معتبر و بازبینی مالک مسدود می‌ماند.';
       button.textContent='شش تصویر مستقل آماده شد';
     }catch(error){
       const msg=error.name==='AbortError'?'تولید تصویر بیش از ۱۱۰ ثانیه طول کشید.':(error.message||'خطای نامشخص');
