@@ -65,20 +65,20 @@ jobs:
               'Generation route ' + mode + ' must remain behind authentication and the shared cost firewall');
           }
           const videoQaGateStart = worker.indexOf('if (mode === "video") return json({');
-          const videoStart = worker.indexOf('if (mode === "video") {');
-          const videoEnd = worker.indexOf('if (mode === "tts")', videoStart);
-          assert.ok(videoQaGateStart > pingRouteStart && videoStart > videoQaGateStart,
-            'Video generation must be rejected before entering its provider handler until trusted server QA exists');
-          const videoQaGate = worker.slice(videoQaGateStart, videoStart);
+          assert.ok(videoQaGateStart > pingRouteStart,
+            'Video generation must be rejected after authentication and before any provider route');
+          const videoQaGateEnd = worker.indexOf('if (mode === "tts")', videoQaGateStart);
+          const videoQaGate = worker.slice(videoQaGateStart, videoQaGateEnd);
           assert.match(videoQaGate, /SERVER_SCENE_QA_NOT_AVAILABLE/,
             'Video must fail closed with a stable server-QA error code');
           assert.match(videoQaGate, /noProviderRequestStarted: true/,
             'Server-QA rejection must confirm no video provider request was started');
           assert.match(videoQaGate, /generationAuthorized: false/,
             'Missing trusted scene QA must never authorize video generation');
-          assert.ok(videoStart >= 0 && videoEnd > videoStart, 'Missing video generation handler');
-          assert.match(worker.slice(videoStart, videoEnd), /generate_video/,
-            'Wan video provider submission must remain inside the guarded video handler');
+          assert.equal((worker.match(/if \(mode === "video"\)/g) || []).length, 1,
+            'No video provider handler may remain while trusted server QA is unavailable');
+          assert.doesNotMatch(worker, /generate_video|gradio_api\/call\/generate_video/,
+            'Unreachable Wan provider submission code must stay removed');
           const imageStart = worker.indexOf('if (mode === "image")');
           const imageEnd = worker.length; // image is the final POST mode handler
           assert.ok(imageStart >= 0 && imageEnd > imageStart, 'Missing image generation handler');
@@ -101,15 +101,16 @@ jobs:
               'Worker must never trust browser-supplied field body.' + untrustedField);
           }
           const videoQaGatePosition = worker.indexOf('if (mode === "video") return json({');
-          const videoProviderPosition = worker.indexOf('if (mode === "video") {');
-          assert.ok(videoQaGatePosition >= 0 && videoProviderPosition > videoQaGatePosition,
-            'Fail-closed server-QA gate must execute before the Wan provider handler');
-          const serverQaGateBlock = worker.slice(videoQaGatePosition, videoProviderPosition);
+          assert.ok(videoQaGatePosition >= 0,
+            'Fail-closed server-QA gate must remain present');
+          const serverQaGateBlock = worker.slice(videoQaGatePosition, worker.indexOf('if (mode === "tts")', videoQaGatePosition));
           const serverQaErrorPosition = serverQaGateBlock.indexOf('SERVER_SCENE_QA_NOT_AVAILABLE');
           const noProviderPosition = serverQaGateBlock.indexOf('noProviderRequestStarted: true');
           const noAuthorizationPosition = serverQaGateBlock.indexOf('generationAuthorized: false');
           assert.ok(serverQaErrorPosition >= 0 && noProviderPosition > serverQaErrorPosition && noAuthorizationPosition > noProviderPosition,
             'Missing trusted scene QA must return a no-provider, no-authorization response');
+          assert.doesNotMatch(worker, /if \(mode === "video"\) \{/,
+            'No active video provider handler may exist before trusted server QA is integrated');
           assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
             'CORS must allow the authenticated Authorization header');
           assert.match(worker, /origin === ALLOWED_ORIGIN/,
