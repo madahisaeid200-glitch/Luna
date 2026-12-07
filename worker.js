@@ -221,6 +221,18 @@ export default {
       }
     }
 
+    // Browser-side qaPassed/identityPassed flags are advisory and can be forged.
+    // Until the Worker has private-asset, provider-backed scene QA plus owner review,
+    // reject every video-generation request here, even during an owner-opened cost window.
+    if (mode === "video") return json({
+      error: "Video generation is blocked until trusted server-side scene QA and owner review are integrated.",
+      code: "SERVER_SCENE_QA_NOT_AVAILABLE",
+      generationEnabled: false,
+      noProviderRequestStarted: true,
+      identityVerified: false,
+      generationAuthorized: false
+    }, 409);
+
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
