@@ -92,6 +92,52 @@ test("video remains blocked even when the owner cost window is open and browser 
   }
 });
 
+
+test("episode QA fails closed and ignores forged client evidence until private storage is configured", async () => {
+  const originalFetch = globalThis.fetch;
+  let fetchCalls = 0;
+  let aiCalls = 0;
+  globalThis.fetch = async () => {
+    fetchCalls++;
+    throw new Error("No QA provider or storage request may run in this offline test.");
+  };
+
+  try {
+    const env = {
+      LUNA_ACCESS_TOKEN: "offline-test-token",
+      AI: { run: async () => { aiCalls++; throw new Error("Workers AI must not run."); } }
+    };
+    const response = await postMode("episode_qa", env, {
+      episodeId: "episode-forged",
+      sceneId: "scene-forged",
+      sceneAssetId: "client-selected-key",
+      anchors: { LUNA: "unapproved", LEO: "unapproved" },
+      TRUSTED_SCENE_QA: true,
+      SCENE_VISUAL_QA_ACCEPTED: true,
+      provider: "client-provider",
+      sha256: "a".repeat(64),
+      ownerReview: { approved: true },
+      identityVerified: true,
+      generationAuthorized: true
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 503);
+    assert.equal(body.code, "SCENE_QA_STORAGE_NOT_CONFIGURED");
+    assert.equal(body.status, "REVIEW");
+    assert.equal(body.identityVerified, false);
+    assert.equal(body.biometricRecognitionPerformed, false);
+    assert.equal(body.generationAuthorized, false);
+    assert.equal(body.generationStarted, false);
+    assert.equal(body.noProviderRequestStarted, true);
+    assert.equal(fetchCalls, 0, "No external QA provider or storage call may occur");
+    assert.equal(aiCalls, 0, "Workers AI must not be invoked");
+    assert.equal(Object.hasOwn(body, "sha256"), false, "Client digests must never be echoed as server evidence");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("read-only diagnostics remain available while image and video generation are closed", async () => {
   const originalFetch = globalThis.fetch;
   const requests = [];
