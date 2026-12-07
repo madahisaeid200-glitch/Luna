@@ -64,7 +64,7 @@ jobs:
           assert.match(worker.slice(videoStart, videoEnd), /generate_video/,
             'Wan video provider submission must remain inside the guarded video handler');
           const imageStart = worker.indexOf('if (mode === "image")');
-          const imageEnd = worker.indexOf('if (mode === "production")', imageStart);
+          const imageEnd = worker.length; // image is the final POST mode handler
           assert.ok(imageStart >= 0 && imageEnd > imageStart, 'Missing image generation handler');
           assert.match(worker.slice(imageStart, imageEnd), /env\.AI\.run|images\/generations/,
             'Image provider calls must remain inside the guarded image handler');
