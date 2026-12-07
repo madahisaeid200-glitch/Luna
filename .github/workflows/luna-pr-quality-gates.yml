@@ -77,8 +77,12 @@ jobs:
             'Missing trusted scene QA must never authorize video generation');
           assert.equal((worker.match(/if \(mode === "video"\)/g) || []).length, 1,
             'No video provider handler may remain while trusted server QA is unavailable');
-          assert.doesNotMatch(worker, /generate_video|gradio_api\/call\/generate_video/,
-            'Unreachable Wan provider submission code must stay removed');
+          assert.doesNotMatch(worker, /fetch\([^;\n]*gradio_api\/call\/|fetch\([^;\n]*\/run\/generate_video/,
+            'Wan video provider submission requests must stay removed');
+          assert.match(worker, /if \(mode === "video_health"\)/,
+            'Read-only Wan endpoint diagnostics may remain available');
+          assert.match(worker, /space \+ "\/gradio_api\/info"/,
+            'Wan health checks must inspect API metadata only, never submit generation');
           const imageStart = worker.indexOf('if (mode === "image")');
           const imageEnd = worker.length; // image is the final POST mode handler
           assert.ok(imageStart >= 0 && imageEnd > imageStart, 'Missing image generation handler');
