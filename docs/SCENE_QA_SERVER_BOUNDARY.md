@@ -6,7 +6,7 @@ This document is deliberately conservative. The pure validator in `diagnostics/s
 
 ## Current verified state
 
-- `worker.js` has no `episode_qa` or scene-QA endpoint.
+- `worker.js` exposes only a fail-closed `episode_qa` stub: it returns HTTP 503 with `SCENE_QA_STORAGE_NOT_CONFIGURED`, `REVIEW`, and all identity/generation authorization flags false. It performs no storage or provider request.
 - The v1 validator is not imported or invoked by the Worker.
 - The Producer still performs visual QA and fictional-character appearance checks in browser code. Those checks are useful as a preview/advisory gate, but browser state and reports are user-controlled and are not trusted authorization.
 - Scene images and local QA state may be stored in browser-local storage. This is not equivalent to private server-side asset storage.
