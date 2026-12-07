@@ -129,6 +129,12 @@ jobs:
             'Producer must never persist the access token in localStorage');
           assert.doesNotMatch(html, /(?<![A-Za-z])fetch\(endpoint/,
             'All direct Worker endpoint requests must use the authenticated fetch helper');
+          assert.doesNotMatch(html, /https?:\/\/(?:image\.pollinations\.ai|api\.murakumo\.cloud|api\.huggingface\.co|[^"'\s]*\.hf\.space|generativelanguage\.googleapis\.com|api\.openai\.com)/i,
+            'Producer must never bypass the authenticated Worker to call image/model providers directly');
+          assert.match(html, /mode:\s*['"]image['"]/,
+            'Producer image generation must request the authenticated Worker image route');
+          assert.match(html, /lunaWorkerFetch\(url,\s*\{\.\.\.options,\s*headers\s*\}\)/,
+            'Producer requests must pass through the authenticated Worker fetch helper');
           const imageEditStart = worker.indexOf('if (mode === "image_edit")');
           const imageEditEnd = worker.indexOf('// Generate one real scene image', imageEditStart);
           assert.ok(imageEditStart >= 0 && imageEditEnd > imageEditStart, 'Missing reference-image edit route');
