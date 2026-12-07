@@ -58,8 +58,18 @@ jobs:
             assert.ok(routeStart > pingRouteStart,
               'Generation route ' + mode + ' must remain behind authentication and the shared cost firewall');
           }
-          const videoStart = worker.indexOf('if (mode === "video")');
+          const videoQaGateStart = worker.indexOf('if (mode === "video") return json({');
+          const videoStart = worker.indexOf('if (mode === "video") {');
           const videoEnd = worker.indexOf('if (mode === "tts")', videoStart);
+          assert.ok(videoQaGateStart > pingRouteStart && videoStart > videoQaGateStart,
+            'Video generation must be rejected before entering its provider handler until trusted server QA exists');
+          const videoQaGate = worker.slice(videoQaGateStart, videoStart);
+          assert.match(videoQaGate, /SERVER_SCENE_QA_NOT_AVAILABLE/,
+            'Video must fail closed with a stable server-QA error code');
+          assert.match(videoQaGate, /noProviderRequestStarted: true/,
+            'Server-QA rejection must confirm no video provider request was started');
+          assert.match(videoQaGate, /generationAuthorized: false/,
+            'Missing trusted scene QA must never authorize video generation');
           assert.ok(videoStart >= 0 && videoEnd > videoStart, 'Missing video generation handler');
           assert.match(worker.slice(videoStart, videoEnd), /generate_video/,
             'Wan video provider submission must remain inside the guarded video handler');
