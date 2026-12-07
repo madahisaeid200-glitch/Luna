@@ -70,3 +70,15 @@ test("rejects reused asset IDs for scene and character anchors", () => {
   request.leoAnchorAssetId = request.lunaAnchorAssetId;
   assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_IDS_NOT_DISTINCT");
 });
+
+test("rejects duplicate asset IDs in the trusted registry as ambiguous", () => {
+  const { request, registry } = fixture();
+  registry.push({ ...registry[0], objectKey: "server/scene/duplicate.png" });
+  assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_REGISTRY_DUPLICATE_ID");
+});
+
+test("rejects different asset IDs that alias the same private object key", () => {
+  const { request, registry } = fixture();
+  registry[2].objectKey = registry[1].objectKey;
+  assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_OBJECT_KEYS_NOT_DISTINCT");
+});
