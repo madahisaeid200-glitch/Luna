@@ -66,7 +66,7 @@ jobs:
           const imageStart = worker.indexOf('if (mode === "image")');
           const imageEnd = worker.indexOf('if (mode === "production")', imageStart);
           assert.ok(imageStart >= 0 && imageEnd > imageStart, 'Missing image generation handler');
-          assert.match(worker.slice(imageStart, imageEnd), /env\\.AI\\.run|images\\/generations/,
+          assert.match(worker.slice(imageStart, imageEnd), /env\.AI\.run|images\/generations/,
             'Image provider calls must remain inside the guarded image handler');
           assert.match(costGuard, /env\.LUNA_IMAGE_GENERATION_ENABLED !== "true"/,
             'Image/video generation must remain disabled unless the owner explicitly enables the Worker variable');
