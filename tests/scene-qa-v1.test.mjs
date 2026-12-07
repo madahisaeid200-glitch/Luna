@@ -69,6 +69,8 @@ test("accepts a complete v1 evidence record but never verifies identity or autho
   assert.equal(result.biometricRecognitionPerformed, false);
   assert.equal(result.generationAuthorized, false);
   assert.equal(result.generationStarted, false);
+  assert.match(result.interpretation, /not biometric identity proof/i);
+  assert.match(result.interpretation, /does not authorize generation or publication/i);
 });
 
 test("rejects unsupported or missing schema versions", () => {
