@@ -29,6 +29,12 @@ jobs:
           const html = fs.readFileSync('producer.html', 'utf8');
           const wrangler = fs.readFileSync('wrangler.toml', 'utf8');
           const worker = fs.readFileSync('worker.js', 'utf8');
+          assert.ok(html.includes('ارزیابی اولیهٔ مرورگر قبول شد؛ این فقط بررسی کمکی است و تأیید هویت یا QA معتبر سروری نیست.'),
+            'Producer must label browser-side first-scene QA as advisory, not trusted server QA or identity verification');
+          assert.ok(html.includes('شباهت ظاهری دو چهره در خروجی مدل بررسی شد؛ این نتیجه اثبات هویت نیست'),
+            'Producer must not describe model-reported face similarity as identity proof');
+          assert.ok(html.includes('ویدئوسازی سروری تا QA معتبر و بازبینی مالک مسدود می‌ماند.'),
+            'Producer must explain that server video remains blocked pending trusted QA and owner review');
           assert.match(wrangler, /^\[previews\]\s*$/m,
             'Cloudflare Worker Preview builds require a previews configuration block');
           const healthStart = worker.indexOf('if (request.method === "GET")');
