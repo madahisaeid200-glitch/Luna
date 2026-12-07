@@ -97,6 +97,18 @@ test("requires separately approved and privately verified LUNA and LEO anchors",
   assert.equal(result.character, "LEO");
 });
 
+test("rejects a shared asset ID or identical bytes reused as both character anchors", () => {
+  const sameId = fixture();
+  sameId.anchors.LEO.assetId = sameId.anchors.LUNA.assetId;
+  sameId.characterAppearance.LEO.anchorAssetId = sameId.anchors.LEO.assetId;
+  assert.equal(validateSceneQaV1(sameId, policy).code, "SCENE_QA_CHARACTER_ANCHORS_NOT_DISTINCT");
+
+  const sameBytes = fixture();
+  sameBytes.anchors.LEO.sha256 = sameBytes.anchors.LUNA.sha256;
+  sameBytes.characterAppearance.LEO.anchorSha256 = sameBytes.anchors.LEO.sha256;
+  assert.equal(validateSceneQaV1(sameBytes, policy).code, "SCENE_QA_CHARACTER_ANCHORS_NOT_DISTINCT");
+});
+
 test("rejects providers and models outside server allowlists", () => {
   const record = fixture();
   record.sceneQuality.providerId = "untrusted-provider";
