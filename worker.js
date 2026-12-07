@@ -189,6 +189,20 @@ export default {
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
 
+    // The future server-side scene QA API is deliberately fail-closed until
+    // private Preview R2 storage, ownership records, and owner-approved anchors exist.
+    // Ignore every client-supplied QA/identity/approval claim; never echo it as proof.
+    if (mode === "episode_qa") return json({
+      error: "Trusted scene QA is unavailable until private asset storage and server-side ownership checks are configured.",
+      code: "SCENE_QA_STORAGE_NOT_CONFIGURED",
+      status: "REVIEW",
+      identityVerified: false,
+      biometricRecognitionPerformed: false,
+      generationAuthorized: false,
+      generationStarted: false,
+      noProviderRequestStarted: true
+    }, 503);
+
     // Image and video generation stay closed unless the owner explicitly opens a
     // controlled test window with a Worker variable. Health checks, script writing,
     // image analysis, and TTS are not generation routes and remain unaffected.
