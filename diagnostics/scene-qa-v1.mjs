@@ -76,6 +76,13 @@ export function validateSceneQaV1(record, {
     }
   }
 
+  // LUNA and LEO must be represented by two distinct owner-approved assets.
+  // A duplicated ID or byte-identical anchor cannot establish two-character continuity.
+  if (anchors.LUNA.assetId === anchors.LEO.assetId ||
+      anchors.LUNA.sha256 === anchors.LEO.sha256) {
+    return fail("SCENE_QA_CHARACTER_ANCHORS_NOT_DISTINCT", "REVIEW");
+  }
+
   const quality = record.sceneQuality;
   if (!quality || quality.decision !== "PASS" ||
       quality.assessmentId !== record.assessmentId ||
