@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test versioned scene QA evidence contract (offline; no provider or generation)
+        run: node --test tests/scene-qa-v1.test.mjs tests/scene-asset-ownership-v1.test.mjs tests/worker-generation-firewall.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
@@ -27,6 +29,12 @@ jobs:
           const html = fs.readFileSync('producer.html', 'utf8');
           const wrangler = fs.readFileSync('wrangler.toml', 'utf8');
           const worker = fs.readFileSync('worker.js', 'utf8');
+          assert.ok(html.includes('ارزیابی اولیهٔ مرورگر قبول شد؛ این فقط بررسی کمکی است و تأیید هویت یا QA معتبر سروری نیست.'),
+            'Producer must label browser-side first-scene QA as advisory, not trusted server QA or identity verification');
+          assert.ok(html.includes('شباهت ظاهری دو چهره در خروجی مدل بررسی شد؛ این نتیجه اثبات هویت نیست'),
+            'Producer must not describe model-reported face similarity as identity proof');
+          assert.ok(html.includes('ویدئوسازی سروری تا QA معتبر و بازبینی مالک مسدود می‌ماند.'),
+            'Producer must explain that server video remains blocked pending trusted QA and owner review');
           assert.match(wrangler, /^\[previews\]\s*$/m,
             'Cloudflare Worker Preview builds require a previews configuration block');
           const healthStart = worker.indexOf('if (request.method === "GET")');
@@ -43,6 +51,70 @@ jobs:
             'Public health must not reveal configured provider availability');
           assert.match(worker, /env\.LUNA_ACCESS_TOKEN/,
             'Every Worker POST must be protected by the private owner token');
+          const costGuardStart = worker.indexOf('const generationModes = new Set(["image", "image_edit", "video"]);');
+          const pingRouteStart = worker.indexOf('if (mode === "ping")');
+          assert.ok(costGuardStart >= 0 && pingRouteStart > costGuardStart,
+            'Owner cost firewall must run before every authenticated mode handler');
+          const costGuard = worker.slice(costGuardStart, pingRouteStart);
+          // The shared guard must precede every media-generation route.
+          for (const mode of ['image', 'image_edit', 'video']) {
+            const routeStart = worker.indexOf('if (mode === "' + mode + '")');
+            assert.ok(routeStart > costGuardStart,
+              'Generation route ' + mode + ' must be declared after the shared cost firewall');
+            assert.ok(routeStart > pingRouteStart,
+              'Generation route ' + mode + ' must remain behind authentication and the shared cost firewall');
+          }
+          const videoQaGateStart = worker.indexOf('if (mode === "video") return json({');
+          assert.ok(videoQaGateStart > pingRouteStart,
+            'Video generation must be rejected after authentication and before any provider route');
+          const videoQaGateEnd = worker.indexOf('if (mode === "tts")', videoQaGateStart);
+          const videoQaGate = worker.slice(videoQaGateStart, videoQaGateEnd);
+          assert.match(videoQaGate, /SERVER_SCENE_QA_NOT_AVAILABLE/,
+            'Video must fail closed with a stable server-QA error code');
+          assert.match(videoQaGate, /noProviderRequestStarted: true/,
+            'Server-QA rejection must confirm no video provider request was started');
+          assert.match(videoQaGate, /generationAuthorized: false/,
+            'Missing trusted scene QA must never authorize video generation');
+          assert.equal((worker.match(/if \(mode === "video"\)/g) || []).length, 1,
+            'No video provider handler may remain while trusted server QA is unavailable');
+          assert.doesNotMatch(worker, /fetch\([^;\n]*gradio_api\/call\/|fetch\([^;\n]*\/run\/generate_video/,
+            'Wan video provider submission requests must stay removed');
+          assert.match(worker, /if \(mode === "video_health"\)/,
+            'Read-only Wan endpoint diagnostics may remain available');
+          assert.match(worker, /space \+ "\/gradio_api\/info"/,
+            'Wan health checks must inspect API metadata only, never submit generation');
+          const imageStart = worker.indexOf('if (mode === "image")');
+          const imageEnd = worker.length; // image is the final POST mode handler
+          assert.ok(imageStart >= 0 && imageEnd > imageStart, 'Missing image generation handler');
+          assert.match(worker.slice(imageStart, imageEnd), /env\.AI\.run|images\/generations/,
+            'Image provider calls must remain inside the guarded image handler');
+          assert.match(costGuard, /env\.LUNA_IMAGE_GENERATION_ENABLED !== "true"/,
+            'Image/video generation must remain disabled unless the owner explicitly enables the Worker variable');
+          assert.match(costGuard, /IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL/,
+            'Disabled generation must return a stable cost-firewall error code');
+          assert.match(costGuard, /noProviderRequestStarted: true/,
+            'Cost-firewall rejection must confirm no provider request was started');
+          for (const mode of ['image', 'image_edit', 'video']) {
+            assert.ok(costGuard.includes('"'+mode+'"'),
+              'Cost firewall must cover the '+mode+' route');
+          }
+          assert.doesNotMatch(costGuard, /video_health/,
+            'Read-only video health checks must remain available while generation is disabled');
+          for (const untrustedField of ['qaPassed', 'identityPassed', 'generationAuthorized', 'identityVerified', 'TRUSTED_SCENE_QA', 'SCENE_VISUAL_QA_ACCEPTED']) {
+            assert.ok(!worker.includes('body.' + untrustedField),
+              'Worker must never trust browser-supplied field body.' + untrustedField);
+          }
+          const videoQaGatePosition = worker.indexOf('if (mode === "video") return json({');
+          assert.ok(videoQaGatePosition >= 0,
+            'Fail-closed server-QA gate must remain present');
+          const serverQaGateBlock = worker.slice(videoQaGatePosition, worker.indexOf('if (mode === "tts")', videoQaGatePosition));
+          const serverQaErrorPosition = serverQaGateBlock.indexOf('SERVER_SCENE_QA_NOT_AVAILABLE');
+          const noProviderPosition = serverQaGateBlock.indexOf('noProviderRequestStarted: true');
+          const noAuthorizationPosition = serverQaGateBlock.indexOf('generationAuthorized: false');
+          assert.ok(serverQaErrorPosition >= 0 && noProviderPosition > serverQaErrorPosition && noAuthorizationPosition > noProviderPosition,
+            'Missing trusted scene QA must return a no-provider, no-authorization response');
+          assert.doesNotMatch(worker, /if \(mode === "video"\) \{/,
+            'No active video provider handler may exist before trusted server QA is integrated');
           assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
             'CORS must allow the authenticated Authorization header');
           assert.match(worker, /origin === ALLOWED_ORIGIN/,
@@ -57,6 +129,12 @@ jobs:
             'Producer must never persist the access token in localStorage');
           assert.doesNotMatch(html, /(?<![A-Za-z])fetch\(endpoint/,
             'All direct Worker endpoint requests must use the authenticated fetch helper');
+          assert.doesNotMatch(html, /https?:\/\/(?:image\.pollinations\.ai|api\.murakumo\.cloud|api\.huggingface\.co|[^"'\s]*\.hf\.space|generativelanguage\.googleapis\.com|api\.openai\.com)/i,
+            'Producer must never bypass the authenticated Worker to call image/model providers directly');
+          assert.match(html, /mode:\s*['"]image['"]/,
+            'Producer image generation must request the authenticated Worker image route');
+          assert.match(html, /return fetch\(url,\s*\{\.\.\.options,\s*headers\s*\}\)/,
+            'Authenticated Worker fetch helper must attach headers to the outgoing request');
           const imageEditStart = worker.indexOf('if (mode === "image_edit")');
           const imageEditEnd = worker.indexOf('// Generate one real scene image', imageEditStart);
           assert.ok(imageEditStart >= 0 && imageEditEnd > imageEditStart, 'Missing reference-image edit route');
