@@ -82,3 +82,26 @@ test("rejects different asset IDs that alias the same private object key", () =>
   registry[2].objectKey = registry[1].objectKey;
   assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_OBJECT_KEYS_NOT_DISTINCT");
 });
+
+test("rejects an invalid authenticated owner context", () => {
+  const { request, registry } = fixture();
+  assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId: "owner-1" }).code, "SCENE_ASSET_IDENTIFIER_INVALID");
+});
+
+test("rejects assets outside the private Preview storage class", () => {
+  const { request, registry } = fixture();
+  registry[0].storageClass = "PUBLIC";
+  assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_OWNER_OR_STORAGE_MISMATCH");
+});
+
+test("rejects scene IDs that do not match the registered scene", () => {
+  const { request, registry } = fixture();
+  registry[0].sceneId = "99999999-9999-4999-8999-999999999999";
+  assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_EPISODE_OR_SCENE_MISMATCH");
+});
+
+test("rejects anchor records with swapped character roles", () => {
+  const { request, registry } = fixture();
+  registry[1].role = "LEO_ANCHOR";
+  assert.equal(validateSceneAssetOwnershipV1(request, registry, { ownerId }).code, "SCENE_ASSET_ANCHOR_NOT_APPROVED");
+});
