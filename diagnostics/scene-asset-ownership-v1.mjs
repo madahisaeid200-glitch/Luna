@@ -48,9 +48,10 @@ export function validateSceneAssetOwnershipV1(request, registry, { ownerId } = {
 
   const byId = new Map();
   for (const row of registry) {
-    if (row && typeof row === "object" && isUuidV4(row.assetId) && !byId.has(row.assetId)) {
-      byId.set(row.assetId, row);
-    }
+    if (!row || typeof row !== "object" || !isUuidV4(row.assetId)) continue;
+    // Duplicate IDs make the registry ambiguous; never silently choose one row.
+    if (byId.has(row.assetId)) return reject("SCENE_ASSET_REGISTRY_DUPLICATE_ID");
+    byId.set(row.assetId, row);
   }
   const scene = byId.get(request.sceneAssetId);
   const luna = byId.get(request.lunaAnchorAssetId);
@@ -66,6 +67,10 @@ export function validateSceneAssetOwnershipV1(request, registry, { ownerId } = {
 
   if (![scene, luna, leo].every(privateRow)) {
     return reject("SCENE_ASSET_OWNER_OR_STORAGE_MISMATCH");
+  }
+  // Different IDs must not alias the same private object key.
+  if (new Set([scene.objectKey, luna.objectKey, leo.objectKey]).size !== 3) {
+    return reject("SCENE_ASSET_OBJECT_KEYS_NOT_DISTINCT");
   }
   if (scene.role !== "SCENE" ||
       scene.episodeId !== request.episodeId ||
