@@ -17,12 +17,12 @@ const fail = (code, status = "REJECT", details = {}) => ({
   status,
   code,
   schemaVersion: "luna.scene-qa.v1",
+  ...details,
   identityVerified: false,
   biometricRecognitionPerformed: false,
   humanReviewRequired: true,
   generationAuthorized: false,
-  generationStarted: false,
-  ...details
+  generationStarted: false
 });
 
 function validText(value) {
@@ -35,7 +35,9 @@ function validDigest(value) {
 
 /**
  * Validate a server-assembled scene QA evidence record.
- * providerAllowlist/modelAllowlist are server configuration, never request data.
+ * Allow-lists are server configuration, never request data.
+ * Every assessment and owner-review record is bound to the same exact scene
+ * asset ID, SHA-256, and assessment ID before a PASS can be returned.
  */
 export function validateSceneQaV1(record, {
   providerAllowlist = [],
@@ -51,12 +53,16 @@ export function validateSceneQaV1(record, {
       !validText(record.sceneId)) {
     return fail("SCENE_QA_IDENTIFIERS_INVALID");
   }
+  if (!Array.isArray(providerAllowlist) || !Array.isArray(modelAllowlist)) {
+    return fail("SCENE_QA_SERVER_POLICY_INVALID");
+  }
 
   const asset = record.asset;
   if (!asset || !validText(asset.assetId) || !validDigest(asset.sha256) ||
       !["image/png", "image/jpeg", "image/webp"].includes(asset.mimeType) ||
       record.provenance?.source !== "SERVER_RETRIEVED_PRIVATE_ASSET" ||
       record.provenance?.digestVerified !== true ||
+      record.provenance?.assetId !== asset.assetId ||
       record.provenance?.assetSha256 !== asset.sha256) {
     return fail("SCENE_QA_ASSET_PROVENANCE_INVALID");
   }
@@ -72,6 +78,9 @@ export function validateSceneQaV1(record, {
 
   const quality = record.sceneQuality;
   if (!quality || quality.decision !== "PASS" ||
+      quality.assessmentId !== record.assessmentId ||
+      quality.sceneAssetId !== asset.assetId ||
+      quality.sceneAssetSha256 !== asset.sha256 ||
       !validText(quality.providerId) || !providerAllowlist.includes(quality.providerId) ||
       !validText(quality.modelId) || !modelAllowlist.includes(quality.modelId) ||
       !quality.scores || typeof quality.scores !== "object" ||
@@ -93,6 +102,9 @@ export function validateSceneQaV1(record, {
 
   const appearance = record.characterAppearance;
   if (!appearance || appearance.decision !== "PASS" ||
+      appearance.assessmentId !== record.assessmentId ||
+      appearance.sceneAssetId !== asset.assetId ||
+      appearance.sceneAssetSha256 !== asset.sha256 ||
       !validText(appearance.providerId) || !providerAllowlist.includes(appearance.providerId) ||
       !validText(appearance.modelId) || !modelAllowlist.includes(appearance.modelId)) {
     return fail("SCENE_QA_APPEARANCE_EVIDENCE_INVALID", "REVIEW");
@@ -112,6 +124,9 @@ export function validateSceneQaV1(record, {
   const reviewApproved = review?.status === "APPROVED" &&
     validText(review.reviewRecordId) &&
     validText(review.reviewerId) &&
+    review.assessmentId === record.assessmentId &&
+    review.sceneAssetId === asset.assetId &&
+    review.sceneAssetSha256 === asset.sha256 &&
     typeof review.reviewedAt === "string" &&
     Number.isFinite(Date.parse(review.reviewedAt));
   if (!reviewApproved) {
