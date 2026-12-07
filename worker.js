@@ -188,6 +188,20 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
+
+    // Image and video generation stay closed unless the owner explicitly opens a
+    // controlled test window with a Worker variable. Health checks, script writing,
+    // image analysis, and TTS are not generation routes and remain unaffected.
+    const generationModes = new Set(["image", "image_edit", "video"]);
+    if (generationModes.has(mode) && env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+      return json({
+        error: "Image and video generation are disabled by the owner-controlled cost firewall.",
+        code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+        generationEnabled: false,
+        noProviderRequestStarted: true,
+        note: "Set the Worker variable LUNA_IMAGE_GENERATION_ENABLED=true only for an explicitly approved, limited test window."
+      }, 409);
+    }
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
