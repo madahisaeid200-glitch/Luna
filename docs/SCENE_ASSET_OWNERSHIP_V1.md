@@ -18,7 +18,7 @@ It must not contain object keys, storage bucket names, owner IDs, digests, MIME 
 
 `diagnostics/scene-asset-ownership-v1.mjs` is a pure validator. A future server adapter must load registry rows from a trusted private database and pass those rows to the validator. Each row must include a unique `assetId`, authenticated `ownerId`, `storageClass: "PRIVATE_PREVIEW"`, a server-assigned `role`, and a server-created private `objectKey`. Scene rows additionally bind `episodeId` and `sceneId`. Anchor rows must have role `LUNA_ANCHOR` or `LEO_ANCHOR` and `ownerApproved: true`.
 
-The validator returns object keys only from matched server registry rows. It never reads a key from the client request. It rejects malformed IDs, duplicate asset IDs, unknown rows, cross-owner rows, cross-episode/scene substitution, wrong roles, unapproved anchors, and non-private storage rows.
+The validator returns object keys only from matched server registry rows. It never reads a key from the client request. It rejects malformed IDs, duplicate asset IDs, unknown rows, cross-owner rows, cross-episode/scene substitution, wrong roles, unapproved anchors, non-private storage rows, duplicate registry IDs, and different IDs aliasing one object key.
 
 ## Explicit limitations
 
