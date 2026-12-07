@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - name: Test versioned scene QA evidence contract (offline; no provider or generation)
-        run: node --test tests/scene-qa-v1.test.mjs tests/worker-generation-firewall.test.mjs
+        run: node --test tests/scene-qa-v1.test.mjs tests/scene-asset-ownership-v1.test.mjs tests/worker-generation-firewall.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
