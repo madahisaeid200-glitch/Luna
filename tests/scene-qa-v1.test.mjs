@@ -18,6 +18,7 @@ function fixture() {
     asset: { assetId: "asset-scene-001", sha256: hash, mimeType: "image/png" },
     provenance: {
       source: "SERVER_RETRIEVED_PRIVATE_ASSET",
+      assetId: "asset-scene-001",
       digestVerified: true,
       assetSha256: hash
     },
@@ -27,6 +28,9 @@ function fixture() {
     },
     sceneQuality: {
       decision: "PASS",
+      assessmentId: "assessment-001",
+      sceneAssetId: "asset-scene-001",
+      sceneAssetSha256: hash,
       providerId: "vision-provider-approved",
       modelId: "vision-model-approved",
       scores: {
@@ -37,6 +41,9 @@ function fixture() {
     },
     characterAppearance: {
       decision: "PASS",
+      assessmentId: "assessment-001",
+      sceneAssetId: "asset-scene-001",
+      sceneAssetSha256: hash,
       providerId: "vision-provider-approved",
       modelId: "vision-model-approved",
       LUNA: { anchorAssetId: "anchor-luna", anchorSha256: otherHash, similarityScore: 0.94 },
@@ -46,6 +53,9 @@ function fixture() {
       status: "APPROVED",
       reviewRecordId: "review-001",
       reviewerId: "owner",
+      assessmentId: "assessment-001",
+      sceneAssetId: "asset-scene-001",
+      sceneAssetSha256: hash,
       reviewedAt: "2026-12-07T09:00:00.000Z"
     }
   };
@@ -67,10 +77,13 @@ test("rejects unsupported or missing schema versions", () => {
   assert.equal(validateSceneQaV1(record, policy).code, "SCENE_QA_SCHEMA_VERSION_UNSUPPORTED");
 });
 
-test("rejects asset digest provenance mismatch", () => {
+test("rejects asset digest or asset-ID provenance mismatch", () => {
   const record = fixture();
   record.provenance.assetSha256 = otherHash;
   assert.equal(validateSceneQaV1(record, policy).code, "SCENE_QA_ASSET_PROVENANCE_INVALID");
+  const second = fixture();
+  second.provenance.assetId = "different-asset";
+  assert.equal(validateSceneQaV1(second, policy).code, "SCENE_QA_ASSET_PROVENANCE_INVALID");
 });
 
 test("requires separately approved and privately verified LUNA and LEO anchors", () => {
@@ -88,19 +101,35 @@ test("rejects providers and models outside server allowlists", () => {
   assert.equal(validateSceneQaV1(record, policy).code, "SCENE_QA_PROVIDER_EVIDENCE_INVALID");
 });
 
-test("requires exact per-character anchor IDs and digests", () => {
+test("binds scene-quality evidence to the exact scene asset and assessment", () => {
   const record = fixture();
-  record.characterAppearance.LUNA.anchorSha256 = "d".repeat(64);
-  assert.equal(validateSceneQaV1(record, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
+  record.sceneQuality.sceneAssetSha256 = otherHash;
+  assert.equal(validateSceneQaV1(record, policy).code, "SCENE_QA_PROVIDER_EVIDENCE_INVALID");
+  const second = fixture();
+  second.sceneQuality.assessmentId = "different-assessment";
+  assert.equal(validateSceneQaV1(second, policy).code, "SCENE_QA_PROVIDER_EVIDENCE_INVALID");
 });
 
-test("keeps otherwise valid evidence in REVIEW until owner review is recorded", () => {
+test("binds appearance evidence to the exact scene asset as well as each character anchor", () => {
+  const record = fixture();
+  record.characterAppearance.sceneAssetId = "different-scene-asset";
+  assert.equal(validateSceneQaV1(record, policy).code, "SCENE_QA_APPEARANCE_EVIDENCE_INVALID");
+  const second = fixture();
+  second.characterAppearance.LUNA.anchorSha256 = "d".repeat(64);
+  assert.equal(validateSceneQaV1(second, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
+});
+
+test("keeps otherwise valid evidence in REVIEW until owner review matches the same asset and assessment", () => {
   const record = fixture();
   record.ownerReview = { status: "PENDING" };
   const result = validateSceneQaV1(record, policy);
   assert.equal(result.status, "REVIEW");
   assert.equal(result.code, "SCENE_QA_OWNER_REVIEW_REQUIRED");
   assert.equal(result.generationAuthorized, false);
+
+  const stale = fixture();
+  stale.ownerReview.sceneAssetSha256 = otherHash;
+  assert.equal(validateSceneQaV1(stale, policy).code, "SCENE_QA_OWNER_REVIEW_REQUIRED");
 });
 
 test("rejects incomplete quality scores and visible defects", () => {
