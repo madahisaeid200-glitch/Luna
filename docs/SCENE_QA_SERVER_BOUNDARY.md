@@ -12,6 +12,7 @@ This document is deliberately conservative. The pure validator in `diagnostics/s
 - Scene images and local QA state may be stored in browser-local storage. This is not equivalent to private server-side asset storage.
 - No verified R2 binding for scene assets or owner-approved LUNA/LEO anchors is configured in this branch.
 - The Worker cost firewall blocks `image`, `image_edit`, and `video` unless `LUNA_IMAGE_GENERATION_ENABLED === "true"`. It is a branch change only until separately reviewed, merged, and deployed.
+- In addition, the Worker now rejects every `video` request with `SERVER_SCENE_QA_NOT_AVAILABLE` before the Wan handler, even if the owner opens the image/video cost window. Browser `qaPassed` and `identityPassed` flags cannot bypass this server-side stop. This is still a branch-only change until reviewed, merged, and deployed.
 
 ## Required trust flow before any trusted PASS
 
