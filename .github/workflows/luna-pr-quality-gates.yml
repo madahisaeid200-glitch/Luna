@@ -90,6 +90,12 @@ jobs:
           }
           assert.doesNotMatch(costGuard, /video_health/,
             'Read-only video health checks must remain available while generation is disabled');
+          assert.doesNotMatch(worker, /body\\.(?:qaPassed|identityPassed|generationAuthorized|identityVerified|TRUSTED_SCENE_QA|SCENE_VISUAL_QA_ACCEPTED)/i,
+            'Worker must never trust browser-supplied QA, identity, or generation-authorization flags');
+          assert.ok(worker.indexOf('if (mode === "video") return json({') < worker.indexOf('if (mode === "video") {'),
+            'Fail-closed server-QA gate must execute before the Wan provider handler');
+          assert.match(worker, /SERVER_SCENE_QA_NOT_AVAILABLE[\\s\\S]*?noProviderRequestStarted: true[\\s\\S]*?generationAuthorized: false/,
+            'Missing trusted scene QA must return a no-provider, no-authorization response');
           assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
             'CORS must allow the authenticated Authorization header');
           assert.match(worker, /origin === ALLOWED_ORIGIN/,
