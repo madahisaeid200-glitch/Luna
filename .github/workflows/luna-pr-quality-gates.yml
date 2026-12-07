@@ -98,10 +98,10 @@ jobs:
           const videoProviderPosition = worker.indexOf('if (mode === "video") {');
           assert.ok(videoQaGatePosition >= 0 && videoProviderPosition > videoQaGatePosition,
             'Fail-closed server-QA gate must execute before the Wan provider handler');
-          const videoQaGate = worker.slice(videoQaGatePosition, videoProviderPosition);
-          const serverQaErrorPosition = videoQaGate.indexOf('SERVER_SCENE_QA_NOT_AVAILABLE');
-          const noProviderPosition = videoQaGate.indexOf('noProviderRequestStarted: true');
-          const noAuthorizationPosition = videoQaGate.indexOf('generationAuthorized: false');
+          const serverQaGateBlock = worker.slice(videoQaGatePosition, videoProviderPosition);
+          const serverQaErrorPosition = serverQaGateBlock.indexOf('SERVER_SCENE_QA_NOT_AVAILABLE');
+          const noProviderPosition = serverQaGateBlock.indexOf('noProviderRequestStarted: true');
+          const noAuthorizationPosition = serverQaGateBlock.indexOf('generationAuthorized: false');
           assert.ok(serverQaErrorPosition >= 0 && noProviderPosition > serverQaErrorPosition && noAuthorizationPosition > noProviderPosition,
             'Missing trusted scene QA must return a no-provider, no-authorization response');
           assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
