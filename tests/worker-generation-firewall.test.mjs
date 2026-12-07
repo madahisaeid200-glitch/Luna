@@ -91,3 +91,40 @@ test("video remains blocked even when the owner cost window is open and browser 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("read-only diagnostics remain available while image and video generation are closed", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  globalThis.fetch = async (input, init = {}) => {
+    requests.push({ url: String(input), method: init.method || "GET" });
+    return new Response(JSON.stringify({ named_endpoints: { "/generate_video": {} } }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+
+  try {
+    const env = { LUNA_ACCESS_TOKEN: "offline-test-token" };
+
+    const ping = await postMode("ping", env);
+    assert.equal(ping.status, 200, "Authenticated ping must remain available");
+    assert.equal((await ping.json()).ok, true);
+
+    const imagePing = await postMode("image_ping", env, {
+      image: "data:image/png;base64,ZmFrZQ=="
+    });
+    assert.equal(imagePing.status, 200, "Image transport diagnostics must remain available");
+    assert.equal((await imagePing.json()).ok, true);
+
+    const videoHealth = await postMode("video_health", env);
+    assert.equal(videoHealth.status, 200, "Read-only video metadata health must remain available");
+    assert.equal((await videoHealth.json()).endpointAvailable, true);
+    assert.deepEqual(requests, [{
+      url: "https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/gradio_api/info",
+      method: "GET"
+    }], "Video health may read endpoint metadata only; it must never submit a generation job");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
