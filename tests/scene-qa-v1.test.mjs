@@ -128,6 +128,9 @@ test("keeps otherwise valid evidence in REVIEW until owner review matches the sa
   assert.equal(result.status, "REVIEW");
   assert.equal(result.code, "SCENE_QA_OWNER_REVIEW_REQUIRED");
   assert.equal(result.generationAuthorized, false);
+  assert.equal(result.generationStarted, false);
+  assert.equal(result.identityVerified, false);
+  assert.equal(result.biometricRecognitionPerformed, false);
 
   const stale = fixture();
   stale.ownerReview.sceneAssetSha256 = otherHash;
