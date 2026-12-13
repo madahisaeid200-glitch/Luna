@@ -74,7 +74,7 @@ jobs:
             'Public health must not reveal configured provider availability');
           assert.match(worker, /env\.LUNA_ACCESS_TOKEN/,
             'Every Worker POST must be protected by the private owner token');
-          assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
+          assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type, X-LUNA-Owner-Token"/,
             'CORS must allow the authenticated Authorization header');
           assert.match(worker, /origin === ALLOWED_ORIGIN/,
             'CORS must require the exact published GitHub Pages origin');
