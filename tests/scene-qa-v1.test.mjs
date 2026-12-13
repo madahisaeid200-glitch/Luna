@@ -47,8 +47,8 @@ function fixture() {
       sceneAssetSha256: hash,
       providerId: "vision-provider-approved",
       modelId: "vision-model-approved",
-      LUNA: { anchorAssetId: "anchor-luna", anchorSha256: otherHash, similarityScore: 0.94 },
-      LEO: { anchorAssetId: "anchor-leo", anchorSha256: "c".repeat(64), similarityScore: 0.92 }
+      LUNA: { anchorAssetId: "anchor-luna", anchorSha256: otherHash, visualConsistencyScore: 0.94 },
+      LEO: { anchorAssetId: "anchor-leo", anchorSha256: "c".repeat(64), visualConsistencyScore: 0.92 }
     },
     ownerReview: {
       status: "APPROVED",
