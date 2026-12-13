@@ -16,7 +16,8 @@ function post(body, requestToken = token) {
     headers: {
       Origin: origin,
       "Content-Type": "application/json",
-      Authorization: "Bearer " + requestToken
+      Authorization: "Bearer " + requestToken,
+      "X-LUNA-Owner-Token": "Bearer " + requestToken
     },
     body: JSON.stringify(body)
   });
