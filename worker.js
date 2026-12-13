@@ -49,7 +49,7 @@ function encodeBase64(bytes) {
 
 function isBearerTokenValid(request, configuredToken) {
   if (typeof configuredToken !== "string" || !configuredToken) return false;
-  const suppliedToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const suppliedToken = (request.headers.get("X-LUNA-Owner-Token") || "").replace(/^Bearer\\s+/i, "");
   const expectedBytes = new TextEncoder().encode(configuredToken);
   const suppliedBytes = new TextEncoder().encode(suppliedToken);
   let mismatch = expectedBytes.length ^ suppliedBytes.length;
@@ -66,7 +66,7 @@ export default {
     const cors = {
       ...(allowedOrigin ? { "Access-Control-Allow-Origin": ALLOWED_ORIGIN } : {}),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-LUNA-Owner-Token",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin"
     };
