@@ -213,7 +213,11 @@ test("video generation is blocked before external upload while server QA remains
     episodeId: "episode-video-guard-001",
     image: "data:image/png;base64,iVBORw0KGgo=",
     prompt: "LUNA and LEO walk naturally through a luxury hotel lobby"
-  }), { LUNA_ACCESS_TOKEN: "test-owner-token" });
+  }), {
+    LUNA_ACCESS_TOKEN: "test-owner-token",
+    // Open only the cost firewall in this fixture so the test reaches the independent QA gate.
+    LUNA_IMAGE_GENERATION_ENABLED: "true"
+  });
 
   const result = await response.json();
   assert.equal(response.status, 409);
