@@ -466,6 +466,18 @@ export default {
     // Generation is blocked until trusted, server-owned episode QA can authorize it.
     // The current gate always returns REVIEW, so no unverified reference can reach Wan.
     if (mode === "video") {
+      // Independent owner-controlled cost firewall: even a future QA PASS must not
+      // reach Wan unless the owner explicitly opens a limited test window.
+      if (env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+        return json({
+          error: "Video generation is disabled by the owner-controlled cost firewall.",
+          code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+          generationEnabled: false,
+          noProviderRequestStarted: true,
+          generationAuthorized: false,
+          generationStarted: false
+        }, 409);
+      }
       const generationGate = buildServerEpisodeQaGate({ episodeId: body.episodeId });
       if (generationGate.generationAuthorized !== true) {
         return json({
