@@ -321,6 +321,9 @@ export default {
       if (!env.LUNA_OWNER_TOKEN) {
         return json({ ok: false, code: "OWNER_AUTH_NOT_CONFIGURED", error: "Owner-only reference approval is not configured." }, 503);
       }
+      if (env.LUNA_OWNER_TOKEN === env.LUNA_ACCESS_TOKEN) {
+        return json({ ok: false, code: "OWNER_AUTH_MISCONFIGURED", error: "Owner and Producer credentials must be different." }, 503);
+      }
       if (!isBearerTokenValid(request, env.LUNA_OWNER_TOKEN)) {
         return json({ ok: false, code: "OWNER_AUTH_REQUIRED", error: "Owner authorization is required for character reference operations." }, 403);
       }
@@ -381,6 +384,9 @@ export default {
     if (mode === "character_anchor_get") {
       if (!env.LUNA_OWNER_TOKEN) {
         return json({ ok: false, code: "OWNER_AUTH_NOT_CONFIGURED", error: "Owner-only reference approval is not configured." }, 503);
+      }
+      if (env.LUNA_OWNER_TOKEN === env.LUNA_ACCESS_TOKEN) {
+        return json({ ok: false, code: "OWNER_AUTH_MISCONFIGURED", error: "Owner and Producer credentials must be different." }, 503);
       }
       if (!isBearerTokenValid(request, env.LUNA_OWNER_TOKEN)) {
         return json({ ok: false, code: "OWNER_AUTH_REQUIRED", error: "Owner authorization is required for character reference operations." }, 403);
