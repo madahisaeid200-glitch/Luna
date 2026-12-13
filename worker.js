@@ -414,8 +414,12 @@ export default {
         if (approval?.character !== body.character || approval?.approvalId !== body.approvalId) {
           return json({ ok: false, code: "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID", error: "The approval record failed validation." }, 409);
         }
+        const expectedOwnerId = typeof env.LUNA_OWNER_ID === "string" ? env.LUNA_OWNER_ID.trim() : "";
+        if (!expectedOwnerId) {
+          return json({ ok: false, code: "OWNER_APPROVAL_NOT_CONFIGURED", error: "Owner-only approval is not configured on the server." }, 503);
+        }
         const asset = await getVerifiedImageAsset({ bucket: env.LUNA_ASSETS, storageKey: approval.storageKey });
-        const verified = verifyCharacterAnchorApproval(approval, asset);
+        const verified = verifyCharacterAnchorApproval(approval, asset, expectedOwnerId);
         if (!verified.valid) {
           return json({ ok: false, code: verified.code, error: "The approval is not bound to a currently verified reference image." }, 409);
         }
