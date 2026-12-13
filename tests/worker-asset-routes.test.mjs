@@ -16,9 +16,18 @@ function post(body, requestToken = token, ownerApprovalToken = "test-owner-appro
     headers: {
       Origin: origin,
       "Content-Type": "application/json",
-      Authorization: "Bearer " + requestToken
+      Authorization: "Bearer " + requestToken,
+      "X-Luna-Owner-Approval": ownerApprovalToken
     },
     body: JSON.stringify(body)
+  });
+}
+
+function run(request, env = {}) {
+  return worker.fetch(request, {
+    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token",
+    LUNA_OWNER_ID: "test-owner-1",
+    ...env
   });
 }
 
@@ -47,14 +56,14 @@ function memoryBucket() {
 }
 
 test("health and ping diagnostics report private asset binding presence without exposing values", async () => {
-  const healthWithoutAssets = await worker.fetch(new Request("https://luna-worker.test/"), {
+  const healthWithoutAssets = await run(new Request("https://luna-worker.test/"), {
     LUNA_ACCESS_TOKEN: token
   });
   const healthWithoutAssetsBody = await healthWithoutAssets.json();
   assert.equal(healthWithoutAssetsBody.assetsConfigured, false);
   assert.equal(Object.hasOwn(healthWithoutAssetsBody, "LUNA_ASSETS"), false);
 
-  const healthWithAssets = await worker.fetch(new Request("https://luna-worker.test/"), {
+  const healthWithAssets = await run(new Request("https://luna-worker.test/"), {
     LUNA_ACCESS_TOKEN: token,
     LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token",
     LUNA_OWNER_ID: "test-owner-1",
@@ -62,7 +71,7 @@ test("health and ping diagnostics report private asset binding presence without 
   });
   assert.equal((await healthWithAssets.json()).assetsConfigured, true);
 
-  const ping = await worker.fetch(post({ mode: "ping" }), {
+  const ping = await run(post({ mode: "ping" }), {
     LUNA_ACCESS_TOKEN: token,
     LUNA_ASSETS: memoryBucket()
   });
@@ -73,13 +82,13 @@ test("health and ping diagnostics report private asset binding presence without 
 });
 
 test("asset routes fail closed when private R2 binding is absent", async () => {
-  const put = await worker.fetch(post({
+  const put = await run(post({
     mode: "asset_put", episodeId: "episode-route-01", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token });
   assert.equal(put.status, 503);
   assert.equal((await put.json()).code, "ASSET_STORE_NOT_CONFIGURED");
 
-  const get = await worker.fetch(post({
+  const get = await run(post({
     mode: "asset_get", storageKey: "episodes/episode-route-01/assets/x/" + "a".repeat(64)
   }), { LUNA_ACCESS_TOKEN: token });
   assert.equal(get.status, 503);
@@ -88,7 +97,7 @@ test("asset routes fail closed when private R2 binding is absent", async () => {
 
 test("authenticated asset upload stores server manifest and readback verifies exact bytes", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put",
     episodeId: "episode-route-02",
     image: pngDataUrl,
@@ -106,7 +115,7 @@ test("authenticated asset upload stores server manifest and readback verifies ex
   assert.equal(uploaded.manifest.storageKey.includes("client/controlled"), false);
   assert.equal(bucket.objects.size, 2);
 
-  const download = await worker.fetch(post({
+  const download = await run(post({
     mode: "asset_get",
     storageKey: uploaded.manifest.storageKey
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
@@ -119,7 +128,7 @@ test("authenticated asset upload stores server manifest and readback verifies ex
 
 test("asset upload rejects MIME/signature mismatch and unsafe episode identifiers", async () => {
   const bucket = memoryBucket();
-  const spoofed = await worker.fetch(post({
+  const spoofed = await run(post({
     mode: "asset_put",
     episodeId: "episode-route-03",
     image: pngDataUrl.replace("image/png", "image/jpeg")
@@ -127,7 +136,7 @@ test("asset upload rejects MIME/signature mismatch and unsafe episode identifier
   assert.equal(spoofed.status, 400);
   assert.equal(bucket.objects.size, 0);
 
-  const invalidEpisode = await worker.fetch(post({
+  const invalidEpisode = await run(post({
     mode: "asset_put",
     episodeId: "../escape",
     image: pngDataUrl
@@ -141,7 +150,7 @@ test("asset retrieval hides R2 read exceptions behind a safe 502 response", asyn
     async put() { throw new Error("private bucket internal diagnostic"); },
     async get() { throw new Error("private bucket internal diagnostic"); }
   };
-  const response = await worker.fetch(post({
+  const response = await run(post({
     mode: "asset_get",
     storageKey: "episodes/episode-route-05/assets/asset-05/" + "a".repeat(64)
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: failingBucket });
@@ -153,7 +162,7 @@ test("asset retrieval hides R2 read exceptions behind a safe 502 response", asyn
 
 test("asset routes reject invalid owner credentials before storage access", async () => {
   const bucket = memoryBucket();
-  const response = await worker.fetch(post({
+  const response = await run(post({
     mode: "asset_put", episodeId: "episode-route-04", image: pngDataUrl
   }, "wrong-token"), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(response.status, 401);
@@ -173,13 +182,13 @@ const ownerReviewChecks = {
 
 test("owner can approve and retrieve an immutable LUNA anchor bound to verified asset bytes", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-01", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
-  const approved = await worker.fetch(post({
+  const approved = await run(post({
     mode: "character_anchor_approve",
     character: "LUNA",
     decision: "APPROVE",
@@ -197,7 +206,7 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
   assert.equal(approval.generationAuthorized, false);
   assert.equal(approval.generationStarted, false);
 
-  const restored = await worker.fetch(post({
+  const restored = await run(post({
     mode: "character_anchor_get",
     character: "LUNA",
     approvalId: approval.approvalId
@@ -228,7 +237,7 @@ test("character anchor routes require owner authentication before touching R2", 
     async get() { reads++; return null; },
     async put() { writes++; return { key: "unexpected" }; }
   };
-  const response = await worker.fetch(post({
+  const response = await run(post({
     mode: "character_anchor_approve",
     character: "LEO",
     decision: "APPROVE",
@@ -241,17 +250,17 @@ test("character anchor routes require owner authentication before touching R2", 
 });
 
 test("character anchor approval rejects incomplete checklist and missing R2 configuration", async () => {
-  const noBucket = await worker.fetch(post({
+  const noBucket = await run(post({
     mode: "character_anchor_approve", character: "LEO", decision: "APPROVE"
   }), { LUNA_ACCESS_TOKEN: token });
   assert.equal(noBucket.status, 503);
 
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-02", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
-  const incomplete = await worker.fetch(post({
+  const incomplete = await run(post({
     mode: "character_anchor_approve",
     character: "LEO",
     decision: "APPROVE",
@@ -265,7 +274,7 @@ test("character anchor approval rejects incomplete checklist and missing R2 conf
 
 test("character anchor approval rejects extra, missing and non-object checklist fields", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-checklist-01", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
@@ -277,7 +286,7 @@ test("character anchor approval rejects extra, missing and non-object checklist 
     [true, true, true, true, true, true, true]
   ];
   for (const checks of malformedChecklists) {
-    const response = await worker.fetch(post({
+    const response = await run(post({
       mode: "character_anchor_approve",
       character: "LUNA",
       decision: "APPROVE",
@@ -292,11 +301,11 @@ test("character anchor approval rejects extra, missing and non-object checklist 
 
 test("persisted character anchor rejects checklist schema drift", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-checklist-02", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
-  const approved = await worker.fetch(post({
+  const approved = await run(post({
     mode: "character_anchor_approve",
     character: "LEO",
     decision: "APPROVE",
@@ -310,7 +319,7 @@ test("persisted character anchor rejects checklist schema drift", async () => {
   stored.checks.unreviewedVisualClaim = true;
   await bucket.put(key, JSON.stringify(stored));
 
-  const restored = await worker.fetch(post({
+  const restored = await run(post({
     mode: "character_anchor_get", character: "LEO", approvalId: approval.approvalId
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(restored.status, 409);
@@ -319,11 +328,11 @@ test("persisted character anchor rejects checklist schema drift", async () => {
 
 test("persisted character anchor records are rejected after tampering", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-03", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
-  const approved = await worker.fetch(post({
+  const approved = await run(post({
     mode: "character_anchor_approve",
     character: "LEO",
     decision: "APPROVE",
@@ -336,7 +345,7 @@ test("persisted character anchor records are rejected after tampering", async ()
   stored.generationAuthorized = true;
   await bucket.put(key, JSON.stringify(stored));
 
-  const restored = await worker.fetch(post({
+  const restored = await run(post({
     mode: "character_anchor_get", character: "LEO", approvalId: approval.approvalId
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(restored.status, 409);
@@ -346,13 +355,13 @@ test("persisted character anchor records are rejected after tampering", async ()
 
 test("approved character anchor is invalidated when the stored reference bytes change", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-integrity-01", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
-  const approved = await worker.fetch(post({
+  const approved = await run(post({
     mode: "character_anchor_approve",
     character: "LUNA",
     decision: "APPROVE",
@@ -367,7 +376,7 @@ test("approved character anchor is invalidated when the stored reference bytes c
   alteredBytes[11] ^= 0x01;
   await bucket.put(manifest.storageKey, alteredBytes);
 
-  const restored = await worker.fetch(post({
+  const restored = await run(post({
     mode: "character_anchor_get",
     character: "LUNA",
     approvalId: approval.approvalId
@@ -378,13 +387,13 @@ test("approved character anchor is invalidated when the stored reference bytes c
 
 test("LEO anchor remains character-scoped and does not unlock video generation", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-anchor-04", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
-  const approved = await worker.fetch(post({
+  const approved = await run(post({
     mode: "character_anchor_approve",
     character: "LEO",
     decision: "APPROVE",
@@ -394,14 +403,14 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
   assert.equal(approved.status, 200);
   const approval = (await approved.json()).approval;
 
-  const wrongCharacterLookup = await worker.fetch(post({
+  const wrongCharacterLookup = await run(post({
     mode: "character_anchor_get",
     character: "LUNA",
     approvalId: approval.approvalId
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   assert.equal(wrongCharacterLookup.status, 404);
 
-  const leoLookup = await worker.fetch(post({
+  const leoLookup = await run(post({
     mode: "character_anchor_get",
     character: "LEO",
     approvalId: approval.approvalId
@@ -409,7 +418,7 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
   assert.equal(leoLookup.status, 200);
   assert.equal((await leoLookup.json()).approval.character, "LEO");
 
-  const video = await worker.fetch(post({
+  const video = await run(post({
     mode: "video",
     episodeId: "episode-anchor-04",
     image: pngDataUrl,
@@ -425,22 +434,23 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
 
 test("anchor approval requires a separate owner-only credential and server owner identity", async () => {
   const bucket = memoryBucket();
-  const upload = await worker.fetch(post({
+  const upload = await run(post({
     mode: "asset_put", episodeId: "episode-owner-auth-01", image: pngDataUrl
   }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
 
-  const missingServerIdentity = await worker.fetch(post({
+  const missingServerIdentity = await run(post({
     mode: "character_anchor_approve", character: "LUNA", decision: "APPROVE",
     storageKey: manifest.storageKey, checks: ownerReviewChecks
   }), {
     LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket,
-    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token"
+    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token",
+    LUNA_OWNER_ID: undefined
   });
   assert.equal(missingServerIdentity.status, 503);
   assert.equal((await missingServerIdentity.json()).code, "OWNER_APPROVAL_NOT_CONFIGURED");
 
-  const wrongOwnerCredential = await worker.fetch(post({
+  const wrongOwnerCredential = await run(post({
     mode: "character_anchor_approve", character: "LUNA", decision: "APPROVE",
     storageKey: manifest.storageKey, checks: ownerReviewChecks
   }, token, "not-the-owner-secret"), {
@@ -452,7 +462,7 @@ test("anchor approval requires a separate owner-only credential and server owner
   assert.equal((await wrongOwnerCredential.json()).code, "OWNER_APPROVAL_UNAUTHORIZED");
   assert.equal(bucket.objects.size, 2, "unauthorized approval must not persist a record");
 
-  const approved = await worker.fetch(post({
+  const approved = await run(post({
     mode: "character_anchor_approve", character: "LUNA", decision: "APPROVE",
     reviewerId: "attacker-controlled-reviewer",
     storageKey: manifest.storageKey, checks: ownerReviewChecks
