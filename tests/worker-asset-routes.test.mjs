@@ -416,7 +416,27 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
     prompt: "A harmless test scene"
   }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(video.status, 409);
-  const gate = await video.json();
+  const firewall = await video.json();
+  assert.equal(firewall.code, "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL");
+  assert.equal(firewall.generationEnabled, false);
+  assert.equal(firewall.noProviderRequestStarted, true);
+  assert.equal(firewall.generationAuthorized, false);
+  assert.equal(firewall.generationStarted, false);
+
+  // Even with the cost window explicitly opened, server QA remains fail-closed.
+  const qaLocked = await worker.fetch(post({
+    mode: "video",
+    episodeId: "episode-anchor-04",
+    image: pngDataUrl,
+    prompt: "A harmless test scene"
+  }), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_OWNER_TOKEN: ownerToken,
+    LUNA_ASSETS: bucket,
+    LUNA_IMAGE_GENERATION_ENABLED: "true"
+  });
+  assert.equal(qaLocked.status, 409);
+  const gate = await qaLocked.json();
   assert.equal(gate.generationAuthorized, false);
   assert.equal(gate.generationStarted, false);
   assert.equal(gate.status, "REVIEW");
