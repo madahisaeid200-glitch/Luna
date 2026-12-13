@@ -1477,10 +1477,10 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     resetChecks();
   }
   function allChecked(){ return checks.every(key=>section.querySelector('[data-anchor-check="'+key+'"]')?.checked===true); }
-  async function post(payload){
+  async function post(payload, ownerApprovalToken=''){
     const access=token();
     if(!access) throw new Error('ابتدا در بخش اتصال هوش مصنوعی، توکن خصوصی را اعمال کن؛ توکن در این صفحه ذخیره یا نمایش داده نمی‌شود.');
-    const response=await lunaWorkerFetch(endpoint(),{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const response=await lunaWorkerFetch(endpoint(),{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json',...(ownerApprovalToken?{'X-Luna-Owner-Approval':ownerApprovalToken}:{})},body:JSON.stringify(payload)});
     let data={}; try{data=await response.json()}catch(_){}
     if(!response.ok || data.ok===false) throw new Error('HTTP '+response.status+' · '+(data.error||data.code||'درخواست ناموفق بود.'));
     return data;
@@ -1530,7 +1530,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
     checks.forEach(key=>review[key]=true);
     button.disabled=true;say('در حال ثبت تأیید انسانیِ متصل به هش تصویر…');
     try{
-      const result=await post({mode:'character_anchor_approve',character,decision:'APPROVE',storageKey:state.manifest.storageKey,checks:review});
+      const ownerApprovalToken=window.prompt('برای ثبت تأیید مالک، رمز جداگانهٔ Owner Approval را وارد کن. این رمز ذخیره نمی‌شود و با توکن عمومی Worker فرق دارد.');
+      if(!ownerApprovalToken){say('تأیید مالک لغو شد؛ هیچ رکوردی ثبت نشد.',true);return;}
+      const result=await post({mode:'character_anchor_approve',character,decision:'APPROVE',storageKey:state.manifest.storageKey,checks:review},ownerApprovalToken);
       state.approvalId=result.approval?.approvalId||'';
       if(!state.approvalId) throw new Error('سرور شناسه تأیید برنگرداند.');
       $('anchorApprovalId').value=state.approvalId;
