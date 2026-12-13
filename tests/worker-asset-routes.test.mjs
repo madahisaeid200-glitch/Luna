@@ -420,3 +420,39 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
   assert.equal(gate.generationStarted, false);
   assert.equal(gate.status, "REVIEW");
 });
+
+
+test("character anchor routes require the separate owner credential even with a valid Producer token", async () => {
+  const bucket = memoryBucket();
+  const base = post({
+    mode: "character_anchor_approve",
+    character: "LUNA",
+    decision: "APPROVE",
+    storageKey: "episodes/e/assets/a/" + "a".repeat(64),
+    checks: ownerReviewChecks
+  });
+  const headers = new Headers(base.headers);
+  headers.set("X-LUNA-Owner-Token", "Bearer wrong-owner-token");
+  const denied = await worker.fetch(new Request(base, { headers }), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_OWNER_TOKEN: token,
+    LUNA_ASSETS: bucket
+  });
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).code, "OWNER_AUTH_REQUIRED");
+  assert.equal(bucket.objects.size, 0);
+
+  const unconfigured = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LUNA",
+    decision: "APPROVE",
+    storageKey: "episodes/e/assets/a/" + "a".repeat(64),
+    checks: ownerReviewChecks
+  }), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_ASSETS: bucket
+  });
+  assert.equal(unconfigured.status, 503);
+  assert.equal((await unconfigured.json()).code, "OWNER_AUTH_NOT_CONFIGURED");
+  assert.equal(bucket.objects.size, 0);
+});
