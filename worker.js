@@ -17,6 +17,18 @@ const FALLBACK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const MAX_ASSET_BYTES = 8 * 1024 * 1024;
 const MAX_ASSET_BASE64_CHARS = 11_184_812;
 
+function constantTimeSecretMatch(expected, supplied) {
+  if (typeof expected !== "string" || !expected || typeof supplied !== "string" || !supplied) return false;
+  const encoder = new TextEncoder();
+  const expectedBytes = encoder.encode(expected);
+  const suppliedBytes = encoder.encode(supplied);
+  let mismatch = expectedBytes.length ^ suppliedBytes.length;
+  for (let i = 0; i < Math.max(expectedBytes.length, suppliedBytes.length); i++) {
+    mismatch |= (expectedBytes[i] || 0) ^ (suppliedBytes[i] || 0);
+  }
+  return mismatch === 0;
+}
+
 function decodeImageDataUrl(value) {
   const match = typeof value === "string"
     ? value.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/)
@@ -54,7 +66,7 @@ export default {
     const cors = {
       ...(allowedOrigin ? { "Access-Control-Allow-Origin": ALLOWED_ORIGIN } : {}),
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Authorization, Content-Type",
+      "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Luna-Owner-Approval",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin"
     };
@@ -309,6 +321,18 @@ export default {
       if (!env.LUNA_ASSETS) {
         return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
       }
+      // A general Producer access token is not proof of owner identity.
+      // Require a separate owner-only approval secret and take reviewer identity
+      // exclusively from server configuration; never accept it from the browser.
+      const ownerApprovalToken = typeof env.LUNA_OWNER_APPROVAL_TOKEN === "string" ? env.LUNA_OWNER_APPROVAL_TOKEN : "";
+      const expectedOwnerId = typeof env.LUNA_OWNER_ID === "string" ? env.LUNA_OWNER_ID.trim() : "";
+      const suppliedOwnerApprovalToken = request.headers.get("X-Luna-Owner-Approval") || "";
+      if (!ownerApprovalToken || !expectedOwnerId) {
+        return json({ ok: false, code: "OWNER_APPROVAL_NOT_CONFIGURED", error: "Owner-only approval is not configured on the server." }, 503);
+      }
+      if (!constantTimeSecretMatch(ownerApprovalToken, suppliedOwnerApprovalToken)) {
+        return json({ ok: false, code: "OWNER_APPROVAL_UNAUTHORIZED", error: "A separate owner approval credential is required." }, 401);
+      }
       if (!["LUNA", "LEO"].includes(body.character) || body.decision !== "APPROVE" ||
           typeof body.storageKey !== "string" ||
           !/^episodes\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\/assets\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\/[a-f0-9]{64}$/.test(body.storageKey)) {
@@ -324,6 +348,7 @@ export default {
           asset: { valid: true, manifest: asset.manifest },
           character: body.character,
           decision: body.decision,
+          reviewerId: expectedOwnerId,
           approvalId: crypto.randomUUID().replace(/-/g, ""),
           approvedAt: new Date().toISOString(),
           checks: body.checks
