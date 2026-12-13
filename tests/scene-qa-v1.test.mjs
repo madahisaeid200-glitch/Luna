@@ -6,7 +6,8 @@ const hash = "a".repeat(64);
 const otherHash = "b".repeat(64);
 const policy = {
   providerAllowlist: ["vision-provider-approved"],
-  modelAllowlist: ["vision-model-approved"]
+  modelAllowlist: ["vision-model-approved"],
+  expectedOwnerId: "owner"
 };
 
 function fixture() {
@@ -131,6 +132,21 @@ test("binds appearance evidence to the exact scene asset as well as each charact
   const second = fixture();
   second.characterAppearance.LUNA.anchorSha256 = "d".repeat(64);
   assert.equal(validateSceneQaV1(second, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
+});
+
+test("requires the owner review identity to match the server-configured owner", () => {
+  const wrongOwner = fixture();
+  wrongOwner.ownerReview.reviewerId = "someone-else";
+  const rejected = validateSceneQaV1(wrongOwner, policy);
+  assert.equal(rejected.status, "REVIEW");
+  assert.equal(rejected.code, "SCENE_QA_OWNER_REVIEW_REQUIRED");
+  assert.equal(rejected.generationAuthorized, false);
+
+  const missingPolicy = validateSceneQaV1(fixture(), {
+    providerAllowlist: policy.providerAllowlist,
+    modelAllowlist: policy.modelAllowlist
+  });
+  assert.equal(missingPolicy.code, "SCENE_QA_SERVER_POLICY_INVALID");
 });
 
 test("keeps otherwise valid evidence in REVIEW until owner review matches the same asset and assessment", () => {
