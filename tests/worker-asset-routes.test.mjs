@@ -10,7 +10,7 @@ const png = new Uint8Array([
 ]);
 const pngDataUrl = "data:image/png;base64," + Buffer.from(png).toString("base64");
 
-function post(body, requestToken = token) {
+function post(body, requestToken = token, ownerApprovalToken = "test-owner-approval-token") {
   return new Request("https://luna-worker.test/", {
     method: "POST",
     headers: {
@@ -56,6 +56,8 @@ test("health and ping diagnostics report private asset binding presence without 
 
   const healthWithAssets = await worker.fetch(new Request("https://luna-worker.test/"), {
     LUNA_ACCESS_TOKEN: token,
+    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token",
+    LUNA_OWNER_ID: "test-owner-1",
     LUNA_ASSETS: memoryBucket()
   });
   assert.equal((await healthWithAssets.json()).assetsConfigured, true);
@@ -418,4 +420,52 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
   assert.equal(gate.generationAuthorized, false);
   assert.equal(gate.generationStarted, false);
   assert.equal(gate.status, "REVIEW");
+});
+
+
+test("anchor approval requires a separate owner-only credential and server owner identity", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-owner-auth-01", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket });
+  const manifest = (await upload.json()).manifest;
+
+  const missingServerIdentity = await worker.fetch(post({
+    mode: "character_anchor_approve", character: "LUNA", decision: "APPROVE",
+    storageKey: manifest.storageKey, checks: ownerReviewChecks
+  }), {
+    LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket,
+    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token"
+  });
+  assert.equal(missingServerIdentity.status, 503);
+  assert.equal((await missingServerIdentity.json()).code, "OWNER_APPROVAL_NOT_CONFIGURED");
+
+  const wrongOwnerCredential = await worker.fetch(post({
+    mode: "character_anchor_approve", character: "LUNA", decision: "APPROVE",
+    storageKey: manifest.storageKey, checks: ownerReviewChecks
+  }, token, "not-the-owner-secret"), {
+    LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket,
+    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token",
+    LUNA_OWNER_ID: "test-owner-1"
+  });
+  assert.equal(wrongOwnerCredential.status, 401);
+  assert.equal((await wrongOwnerCredential.json()).code, "OWNER_APPROVAL_UNAUTHORIZED");
+  assert.equal(bucket.objects.size, 2, "unauthorized approval must not persist a record");
+
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve", character: "LUNA", decision: "APPROVE",
+    reviewerId: "attacker-controlled-reviewer",
+    storageKey: manifest.storageKey, checks: ownerReviewChecks
+  }), {
+    LUNA_ACCESS_TOKEN: token, LUNA_ASSETS: bucket,
+    LUNA_OWNER_APPROVAL_TOKEN: "test-owner-approval-token",
+    LUNA_OWNER_ID: "test-owner-1"
+  });
+  assert.equal(approved.status, 200);
+  const approval = (await approved.json()).approval;
+  const stored = JSON.parse(await bucket.objects.get(
+    "character-anchors/LUNA/" + approval.approvalId + ".approval.json"
+  ).text());
+  assert.equal(stored.reviewerId, "test-owner-1");
+  assert.notEqual(stored.reviewerId, "attacker-controlled-reviewer");
 });
