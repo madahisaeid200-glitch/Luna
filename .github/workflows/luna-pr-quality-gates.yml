@@ -48,6 +48,8 @@ jobs:
         run: node --test tests/asset-orphan-audit.test.mjs
       - name: Test authenticated Worker asset routes (in-memory R2; no external provider)
         run: node --test tests/worker-asset-routes.test.mjs
+      - name: Test local owner anchor admin CLI (offline; no credentials or network)
+        run: node --test tests/owner-anchor-admin.test.mjs
       - name: Parse Worker JavaScript
         run: node --check worker.js
       - name: Parse producer scripts and test episode safeguards
