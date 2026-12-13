@@ -134,6 +134,21 @@ test("binds appearance evidence to the exact scene asset as well as each charact
   assert.equal(validateSceneQaV1(second, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
 });
 
+test("uses a bounded non-biometric visual-consistency score and rejects legacy similarity fields", () => {
+  const below = fixture();
+  below.characterAppearance.LUNA.visualConsistencyScore = 0.849;
+  assert.equal(validateSceneQaV1(below, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
+
+  const above = fixture();
+  above.characterAppearance.LEO.visualConsistencyScore = 1.001;
+  assert.equal(validateSceneQaV1(above, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
+
+  const legacy = fixture();
+  legacy.characterAppearance.LUNA.similarityScore = legacy.characterAppearance.LUNA.visualConsistencyScore;
+  delete legacy.characterAppearance.LUNA.visualConsistencyScore;
+  assert.equal(validateSceneQaV1(legacy, policy).code, "SCENE_QA_APPEARANCE_ANCHOR_MISMATCH");
+});
+
 test("requires the owner review identity to match the server-configured owner", () => {
   const wrongOwner = fixture();
   wrongOwner.ownerReview.reviewerId = "someone-else";
