@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   REQUIRED_CHECKS,
+  WORKER_ORIGIN,
   buildOwnerRequest,
   parseOwnerAdminArgs,
   readOwnerAdminEnvironment
@@ -37,6 +38,10 @@ test("get arguments require a valid character and 32-character approval id", () 
     approvalId: "b".repeat(32)
   });
   assert.equal(parseOwnerAdminArgs(["get", "LUNA", "bad"]).ok, false);
+});
+
+test("CLI sends the exact allowed Worker Origin required by POST policy", () => {
+  assert.equal(WORKER_ORIGIN, "https://madahisaeid200-glitch.github.io");
 });
 
 test("owner admin requires two distinct credentials and a safe HTTPS Worker URL", () => {
