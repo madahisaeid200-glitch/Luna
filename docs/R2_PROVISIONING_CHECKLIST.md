@@ -65,9 +65,10 @@ secret are configured:
 - Authenticated `asset_get` for that exact key returns the same bytes and
   passes server-side SHA-256, byte-length, and MIME-signature verification.
 - A deliberately altered storage key, digest, or manifest is rejected.
-- An authenticated `character_anchor_approve` with an incomplete checklist
-  is rejected; a complete owner-reviewed record can be read back with
-  `character_anchor_get`.
+- An authenticated `character_anchor_approve` with a missing or incorrect
+  owner-only credential is rejected before any approval record is written.
+  A complete review uses the server-configured owner ID (never a browser
+  supplied reviewer ID) and can be read back with `character_anchor_get`.
 - Confirm the objects exist only in the dedicated Preview bucket.
 - Do not use a real LUNA/LEO photo for the first storage smoke test. Use a
   synthetic fixture, then inspect and approve real reference images manually
