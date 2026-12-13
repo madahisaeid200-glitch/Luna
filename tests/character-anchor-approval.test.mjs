@@ -20,6 +20,7 @@ const input = () => ({
   asset: { valid: true, manifest: { ...manifest } },
   character: "LUNA",
   decision: "APPROVE",
+  reviewerId: "test-owner-1",
   approvalId: "approval-001",
   approvedAt: "2026-12-03T10:00:00.000Z",
   checks: { ...checks }
@@ -33,6 +34,7 @@ test("creates a frozen, digest-bound owner approval record for a verified charac
   assert.equal(result.sha256, manifest.sha256);
   assert.equal(result.storageKey, manifest.storageKey);
   assert.equal(result.reviewerRole, "OWNER");
+  assert.equal(result.reviewerId, "test-owner-1");
   assert.equal(result.provenance, "OWNER_APPROVED_VERIFIED_ASSET");
   assert.equal(result.identityVerified, false);
   assert.equal(result.biometricRecognitionPerformed, false);
@@ -116,9 +118,17 @@ test("rejects altered approval records and unsafe authorization flags", () => {
     { humanReviewRequired: false },
     { decision: "REJECT" },
     { reviewerRole: "CLIENT" },
+    { reviewerId: "" },
     { checks: { ...checks, faceAppearanceReviewed: false } }
   ]) {
     assert.equal(verifyCharacterAnchorApproval({ ...approval, ...patch }, input().asset).code,
       "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
   }
+});
+
+test("requires a server-supplied reviewer identity when building an owner approval", () => {
+  assert.equal(buildCharacterAnchorApproval({ ...input(), reviewerId: "" }).code,
+    "CHARACTER_ANCHOR_REVIEWER_INVALID");
+  assert.equal(buildCharacterAnchorApproval({ ...input(), reviewerId: "x".repeat(257) }).code,
+    "CHARACTER_ANCHOR_REVIEWER_INVALID");
 });
