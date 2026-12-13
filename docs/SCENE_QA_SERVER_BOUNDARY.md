@@ -31,7 +31,7 @@ This document is deliberately conservative. The pure validator in `diagnostics/s
 - Never accept client-supplied `TRUSTED_SCENE_QA`, `SCENE_VISUAL_QA_ACCEPTED`, `identityVerified`, `generationAuthorized`, or client-reported provider/model evidence as proof.
 - Never treat browser-side `qaPassed` or `identityPassed` booleans as trusted server approval. They are UI hints only.
 - Never call a paid or quota-limited provider during health checks, static tests, or contract tests.
-- Keep `identityVerified` and `biometricRecognitionPerformed` false. This workflow checks fictional-character visual continuity, not real-person identity.
+- Keep `identityVerified` and `biometricRecognitionPerformed` false. This workflow checks fictional-character visual continuity, not real-person identity. The per-character field is named `visualConsistencyScore` to avoid presenting it as biometric face matching; it is only advisory visual evidence and remains subject to owner review.
 - Keep image/video generation closed by default. A QA PASS must not open the cost firewall.
 - Do not add a Production R2 binding while developing or testing Preview. Preview and Production storage must be separate.
 - Never log access tokens, provider secrets, private asset bytes, or signed private URLs.
