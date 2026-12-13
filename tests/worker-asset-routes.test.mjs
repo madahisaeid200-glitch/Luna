@@ -3,7 +3,8 @@ import { test } from "node:test";
 import worker from "../worker.js";
 
 const origin = "https://madahisaeid200-glitch.github.io";
-const token = "test-owner-token";
+const token = "test-producer-token";
+const ownerToken = "test-separate-owner-token";
 const png = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
   0x00, 0x00, 0x00, 0x00
@@ -17,7 +18,7 @@ function post(body, requestToken = token) {
       Origin: origin,
       "Content-Type": "application/json",
       Authorization: "Bearer " + requestToken,
-      "X-LUNA-Owner-Token": "Bearer " + requestToken
+      "X-LUNA-Owner-Token": "Bearer " + ownerToken
     },
     body: JSON.stringify(body)
   });
@@ -49,7 +50,7 @@ function memoryBucket() {
 
 test("health and ping diagnostics report private asset binding presence without exposing values", async () => {
   const healthWithoutAssets = await worker.fetch(new Request("https://luna-worker.test/"), {
-    LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token
+    LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken
   });
   const healthWithoutAssetsBody = await healthWithoutAssets.json();
   assert.equal(healthWithoutAssetsBody.assetsConfigured, false);
@@ -94,7 +95,7 @@ test("authenticated asset upload stores server manifest and readback verifies ex
     sha256: "client-forged-digest",
     storageKey: "client/controlled/key",
     assetId: "client-controlled-id"
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const uploaded = await upload.json();
   assert.equal(uploaded.ok, true);
@@ -108,7 +109,7 @@ test("authenticated asset upload stores server manifest and readback verifies ex
   const download = await worker.fetch(post({
     mode: "asset_get",
     storageKey: uploaded.manifest.storageKey
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(download.status, 200);
   const restored = await download.json();
   assert.equal(restored.ok, true);
@@ -122,7 +123,7 @@ test("asset upload rejects MIME/signature mismatch and unsafe episode identifier
     mode: "asset_put",
     episodeId: "episode-route-03",
     image: pngDataUrl.replace("image/png", "image/jpeg")
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(spoofed.status, 400);
   assert.equal(bucket.objects.size, 0);
 
@@ -130,7 +131,7 @@ test("asset upload rejects MIME/signature mismatch and unsafe episode identifier
     mode: "asset_put",
     episodeId: "../escape",
     image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(invalidEpisode.status, 400);
   assert.equal(bucket.objects.size, 0);
 });
@@ -143,7 +144,7 @@ test("asset retrieval hides R2 read exceptions behind a safe 502 response", asyn
   const response = await worker.fetch(post({
     mode: "asset_get",
     storageKey: "episodes/episode-route-05/assets/asset-05/" + "a".repeat(64)
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: failingBucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: failingBucket });
   assert.equal(response.status, 502);
   const payload = await response.json();
   assert.equal(payload.code, "ASSET_STORE_READ_FAILED");
@@ -154,7 +155,7 @@ test("asset routes reject invalid owner credentials before storage access", asyn
   const bucket = memoryBucket();
   const response = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-route-04", image: pngDataUrl
-  }, "wrong-token"), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }, "wrong-token"), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(response.status, 401);
   assert.equal(bucket.objects.size, 0);
 });
@@ -174,7 +175,7 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-01", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
@@ -184,7 +185,7 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
     decision: "APPROVE",
     storageKey: manifest.storageKey,
     checks: ownerReviewChecks
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(approved.status, 200);
   const approval = (await approved.json()).approval;
   assert.equal(approval.status, "APPROVED");
@@ -200,7 +201,7 @@ test("owner can approve and retrieve an immutable LUNA anchor bound to verified 
     mode: "character_anchor_get",
     character: "LUNA",
     approvalId: approval.approvalId
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(restored.status, 200);
   const verified = (await restored.json()).approval;
   assert.equal(verified.approvalId, approval.approvalId);
@@ -233,7 +234,7 @@ test("character anchor routes require owner authentication before touching R2", 
     decision: "APPROVE",
     storageKey: "episodes/e/assets/a/" + "a".repeat(64),
     checks: ownerReviewChecks
-  }, "wrong-token"), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }, "wrong-token"), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(response.status, 401);
   assert.equal(reads, 0);
   assert.equal(writes, 0);
@@ -248,7 +249,7 @@ test("character anchor approval rejects incomplete checklist and missing R2 conf
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-02", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
   const incomplete = await worker.fetch(post({
     mode: "character_anchor_approve",
@@ -256,7 +257,7 @@ test("character anchor approval rejects incomplete checklist and missing R2 conf
     decision: "APPROVE",
     storageKey: manifest.storageKey,
     checks: { ...ownerReviewChecks, handsAndAnatomyReviewed: false }
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(incomplete.status, 400);
   assert.equal((await incomplete.json()).code, "CHARACTER_ANCHOR_REVIEW_CHECKLIST_INCOMPLETE");
   assert.equal(bucket.objects.size, 2);
@@ -266,7 +267,7 @@ test("character anchor approval rejects extra, missing and non-object checklist 
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-checklist-01", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
@@ -282,7 +283,7 @@ test("character anchor approval rejects extra, missing and non-object checklist 
       decision: "APPROVE",
       storageKey: manifest.storageKey,
       checks
-    }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+    }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
     assert.equal(response.status, 400);
     assert.equal((await response.json()).code, "CHARACTER_ANCHOR_REVIEW_CHECKLIST_INCOMPLETE");
   }
@@ -293,7 +294,7 @@ test("persisted character anchor rejects checklist schema drift", async () => {
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-checklist-02", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
   const approved = await worker.fetch(post({
     mode: "character_anchor_approve",
@@ -301,7 +302,7 @@ test("persisted character anchor rejects checklist schema drift", async () => {
     decision: "APPROVE",
     storageKey: manifest.storageKey,
     checks: ownerReviewChecks
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(approved.status, 200);
   const approval = (await approved.json()).approval;
   const key = "character-anchors/LEO/" + approval.approvalId + ".approval.json";
@@ -311,7 +312,7 @@ test("persisted character anchor rejects checklist schema drift", async () => {
 
   const restored = await worker.fetch(post({
     mode: "character_anchor_get", character: "LEO", approvalId: approval.approvalId
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(restored.status, 409);
   assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
 });
@@ -320,7 +321,7 @@ test("persisted character anchor records are rejected after tampering", async ()
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-03", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   const manifest = (await upload.json()).manifest;
   const approved = await worker.fetch(post({
     mode: "character_anchor_approve",
@@ -328,7 +329,7 @@ test("persisted character anchor records are rejected after tampering", async ()
     decision: "APPROVE",
     storageKey: manifest.storageKey,
     checks: ownerReviewChecks
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   const approval = (await approved.json()).approval;
   const key = "character-anchors/LEO/" + approval.approvalId + ".approval.json";
   const stored = JSON.parse(await bucket.objects.get(key).text());
@@ -337,7 +338,7 @@ test("persisted character anchor records are rejected after tampering", async ()
 
   const restored = await worker.fetch(post({
     mode: "character_anchor_get", character: "LEO", approvalId: approval.approvalId
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(restored.status, 409);
   assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
 });
@@ -347,7 +348,7 @@ test("approved character anchor is invalidated when the stored reference bytes c
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-integrity-01", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
@@ -357,7 +358,7 @@ test("approved character anchor is invalidated when the stored reference bytes c
     decision: "APPROVE",
     storageKey: manifest.storageKey,
     checks: ownerReviewChecks
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(approved.status, 200);
   const approval = (await approved.json()).approval;
 
@@ -370,7 +371,7 @@ test("approved character anchor is invalidated when the stored reference bytes c
     mode: "character_anchor_get",
     character: "LUNA",
     approvalId: approval.approvalId
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(restored.status, 409);
   assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
 });
@@ -379,7 +380,7 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
   const bucket = memoryBucket();
   const upload = await worker.fetch(post({
     mode: "asset_put", episodeId: "episode-anchor-04", image: pngDataUrl
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(upload.status, 200);
   const manifest = (await upload.json()).manifest;
 
@@ -389,7 +390,7 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
     decision: "APPROVE",
     storageKey: manifest.storageKey,
     checks: ownerReviewChecks
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(approved.status, 200);
   const approval = (await approved.json()).approval;
 
@@ -397,14 +398,14 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
     mode: "character_anchor_get",
     character: "LUNA",
     approvalId: approval.approvalId
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(wrongCharacterLookup.status, 404);
 
   const leoLookup = await worker.fetch(post({
     mode: "character_anchor_get",
     character: "LEO",
     approvalId: approval.approvalId
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(leoLookup.status, 200);
   assert.equal((await leoLookup.json()).approval.character, "LEO");
 
@@ -413,7 +414,7 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
     episodeId: "episode-anchor-04",
     image: pngDataUrl,
     prompt: "A harmless test scene"
-  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: token, LUNA_ASSETS: bucket });
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
   assert.equal(video.status, 409);
   const gate = await video.json();
   assert.equal(gate.generationAuthorized, false);
@@ -421,6 +422,24 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
   assert.equal(gate.status, "REVIEW");
 });
 
+
+test("character anchor routes reject identical Producer and owner credentials", async () => {
+  const bucket = memoryBucket();
+  const response = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LUNA",
+    decision: "APPROVE",
+    storageKey: "episodes/e/assets/a/" + "a".repeat(64),
+    checks: ownerReviewChecks
+  }), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_OWNER_TOKEN: token,
+    LUNA_ASSETS: bucket
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "OWNER_AUTH_MISCONFIGURED");
+  assert.equal(bucket.objects.size, 0);
+});
 
 test("character anchor routes require the separate owner credential even with a valid Producer token", async () => {
   const bucket = memoryBucket();
@@ -435,7 +454,7 @@ test("character anchor routes require the separate owner credential even with a 
   headers.set("X-LUNA-Owner-Token", "Bearer wrong-owner-token");
   const denied = await worker.fetch(new Request(base, { headers }), {
     LUNA_ACCESS_TOKEN: token,
-    LUNA_OWNER_TOKEN: token,
+    LUNA_OWNER_TOKEN: ownerToken,
     LUNA_ASSETS: bucket
   });
   assert.equal(denied.status, 403);
