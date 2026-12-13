@@ -83,7 +83,7 @@ test("rejects malformed approval IDs and non-canonical timestamps", () => {
 
 test("revalidates persisted anchor approval against the exact verified asset", () => {
   const approval = buildCharacterAnchorApproval(input());
-  const verified = verifyCharacterAnchorApproval(approval, input().asset);
+  const verified = verifyCharacterAnchorApproval(approval, input().asset, "test-owner-1");
   assert.equal(verified.valid, true);
   assert.equal(verified.character, "LUNA");
 
@@ -92,7 +92,7 @@ test("revalidates persisted anchor approval against the exact verified asset", (
     manifest: { ...manifest, sha256: "b".repeat(64),
       storageKey: "episodes/episode-001/assets/asset-001/" + "b".repeat(64) }
   };
-  assert.equal(verifyCharacterAnchorApproval(approval, changedAsset).code,
+  assert.equal(verifyCharacterAnchorApproval(approval, changedAsset, "test-owner-1").code,
     "CHARACTER_ANCHOR_ASSET_BINDING_MISMATCH");
 
   for (const invalidManifest of [
@@ -121,9 +121,17 @@ test("rejects altered approval records and unsafe authorization flags", () => {
     { reviewerId: "" },
     { checks: { ...checks, faceAppearanceReviewed: false } }
   ]) {
-    assert.equal(verifyCharacterAnchorApproval({ ...approval, ...patch }, input().asset).code,
+    assert.equal(verifyCharacterAnchorApproval({ ...approval, ...patch }, input().asset, "test-owner-1").code,
       "CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
   }
+});
+
+test("requires the current server owner identity when verifying persisted approvals", () => {
+  const approval = buildCharacterAnchorApproval(input());
+  assert.equal(verifyCharacterAnchorApproval(approval, input().asset).code,
+    "CHARACTER_ANCHOR_OWNER_POLICY_INVALID");
+  assert.equal(verifyCharacterAnchorApproval(approval, input().asset, "another-owner").code,
+    "CHARACTER_ANCHOR_REVIEWER_MISMATCH");
 });
 
 test("requires a server-supplied reviewer identity when building an owner approval", () => {
