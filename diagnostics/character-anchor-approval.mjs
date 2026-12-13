@@ -97,8 +97,11 @@ export { REQUIRED_CHECKS as CHARACTER_ANCHOR_REVIEW_CHECKS };
  * any future trusted QA service may consume it. JSON loaded from storage is
  * treated as untrusted until every binding and safety flag is checked.
  */
-export function verifyCharacterAnchorApproval(approval, asset) {
+export function verifyCharacterAnchorApproval(approval, asset, expectedOwnerId) {
   const fail = code => ({ valid: false, code });
+  if (typeof expectedOwnerId !== "string" || !expectedOwnerId.trim() || expectedOwnerId.length > 256) {
+    return fail("CHARACTER_ANCHOR_OWNER_POLICY_INVALID");
+  }
   if (!approval || approval.accepted !== true || approval.status !== "APPROVED" ||
       approval.schemaVersion !== 1 ||
       !SAFE_ID.test(approval.approvalId ?? "") ||
@@ -117,6 +120,9 @@ export function verifyCharacterAnchorApproval(approval, asset) {
       new Date(approval.approvedAt).toISOString() !== approval.approvedAt ||
       !hasExactReviewChecklist(approval.checks)) {
     return fail("CHARACTER_ANCHOR_APPROVAL_RECORD_INVALID");
+  }
+  if (approval.reviewerId.trim() !== expectedOwnerId.trim()) {
+    return fail("CHARACTER_ANCHOR_REVIEWER_MISMATCH");
   }
   const manifest = asset?.manifest;
   const manifestValid = asset?.valid === true && manifest &&
