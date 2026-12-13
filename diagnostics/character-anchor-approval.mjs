@@ -27,6 +27,7 @@ export function buildCharacterAnchorApproval({
   asset,
   character,
   decision,
+  reviewerId,
   approvalId,
   approvedAt,
   checks
@@ -49,6 +50,9 @@ export function buildCharacterAnchorApproval({
   }
   if (decision !== "APPROVE") {
     return fail("CHARACTER_ANCHOR_APPROVAL_NOT_GRANTED");
+  }
+  if (typeof reviewerId !== "string" || !reviewerId.trim() || reviewerId.length > 256) {
+    return fail("CHARACTER_ANCHOR_REVIEWER_INVALID");
   }
   if (!SAFE_ID.test(approvalId ?? "") ||
       typeof approvedAt !== "string" ||
@@ -73,6 +77,7 @@ export function buildCharacterAnchorApproval({
     mimeType: asset.manifest.mimeType,
     approvedAt,
     reviewerRole: "OWNER",
+    reviewerId: reviewerId.trim(),
     decision: "APPROVE",
     checks: Object.freeze(Object.fromEntries(REQUIRED_CHECKS.map(key => [key, true]))),
     provenance: "OWNER_APPROVED_VERIFIED_ASSET",
@@ -100,6 +105,7 @@ export function verifyCharacterAnchorApproval(approval, asset) {
       !["LUNA", "LEO"].includes(approval.character) ||
       approval.decision !== "APPROVE" ||
       approval.reviewerRole !== "OWNER" ||
+      typeof approval.reviewerId !== "string" || !approval.reviewerId.trim() || approval.reviewerId.length > 256 ||
       approval.provenance !== "OWNER_APPROVED_VERIFIED_ASSET" ||
       approval.identityVerified !== false ||
       approval.biometricRecognitionPerformed !== false ||
