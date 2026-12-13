@@ -10,4 +10,4 @@ binding = "AI"
 # Preview builds intentionally omit the production AI binding; keyless fallbacks remain available.
 
 [secrets]
-required = ["LUNA_ACCESS_TOKEN"]
+required = ["LUNA_ACCESS_TOKEN", "LUNA_OWNER_APPROVAL_TOKEN", "LUNA_OWNER_ID"]
