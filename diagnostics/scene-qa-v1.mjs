@@ -123,8 +123,8 @@ export function validateSceneQaV1(record, {
     const anchor = anchors[character];
     if (!result || result.anchorAssetId !== anchor.assetId ||
         result.anchorSha256 !== anchor.sha256 ||
-        !Number.isFinite(result.similarityScore) ||
-        result.similarityScore < 0.85 || result.similarityScore > 1) {
+        !Number.isFinite(result.visualConsistencyScore) ||
+        result.visualConsistencyScore < 0.85 || result.visualConsistencyScore > 1) {
       return fail("SCENE_QA_APPEARANCE_ANCHOR_MISMATCH", "REVIEW", { character });
     }
   }
