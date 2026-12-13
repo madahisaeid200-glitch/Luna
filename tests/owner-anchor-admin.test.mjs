@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  REQUIRED_CHECKS,
+  buildOwnerRequest,
+  parseOwnerAdminArgs,
+  readOwnerAdminEnvironment
+} from "../scripts/owner-anchor-admin.mjs";
+
+const hash = "a".repeat(64);
+const key = "episodes/episode-01/assets/asset-01/" + hash;
+
+test("approve arguments bind the character, asset id and exact SHA-256 from storageKey", () => {
+  const parsed = parseOwnerAdminArgs(["approve", "LUNA", key]);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.character, "LUNA");
+  assert.equal(parsed.assetId, "asset-01");
+  assert.equal(parsed.sha256, hash);
+  const payload = buildOwnerRequest("approve", parsed);
+  assert.equal(payload.mode, "character_anchor_approve");
+  assert.equal(payload.storageKey, key);
+  assert.deepEqual(Object.keys(payload.checks), [...REQUIRED_CHECKS]);
+  assert.ok(Object.values(payload.checks).every(value => value === true));
+});
+
+test("approval command rejects unsafe storage keys and unknown characters", () => {
+  assert.equal(parseOwnerAdminArgs(["approve", "LUNA", "../escape"]).ok, false);
+  assert.equal(parseOwnerAdminArgs(["approve", "OTHER", key]).ok, false);
+});
+
+test("get arguments require a valid character and 32-character approval id", () => {
+  const parsed = parseOwnerAdminArgs(["get", "LEO", "b".repeat(32)]);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(buildOwnerRequest("get", parsed), {
+    mode: "character_anchor_get",
+    character: "LEO",
+    approvalId: "b".repeat(32)
+  });
+  assert.equal(parseOwnerAdminArgs(["get", "LUNA", "bad"]).ok, false);
+});
+
+test("owner admin requires two distinct credentials and a safe HTTPS Worker URL", () => {
+  const base = {
+    LUNA_WORKER_URL: "https://example.workers.dev/",
+    LUNA_ACCESS_TOKEN: "producer-secret",
+    LUNA_OWNER_TOKEN: "owner-secret"
+  };
+  assert.equal(readOwnerAdminEnvironment(base).ok, true);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_OWNER_TOKEN: "producer-secret" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "http://example.workers.dev" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "https://user:pass@example.workers.dev" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_OWNER_TOKEN: "" }).ok, false);
+});
