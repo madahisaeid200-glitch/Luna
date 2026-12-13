@@ -47,6 +47,18 @@ function encodeBase64(bytes) {
   return btoa(binary);
 }
 
+function isBearerTokenValid(request, configuredToken) {
+  if (typeof configuredToken !== "string" || !configuredToken) return false;
+  const suppliedToken = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const expectedBytes = new TextEncoder().encode(configuredToken);
+  const suppliedBytes = new TextEncoder().encode(suppliedToken);
+  let mismatch = expectedBytes.length ^ suppliedBytes.length;
+  for (let i = 0; i < Math.max(expectedBytes.length, suppliedBytes.length); i++) {
+    mismatch |= (expectedBytes[i] || 0) ^ (suppliedBytes[i] || 0);
+  }
+  return Boolean(suppliedToken) && mismatch === 0;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -306,6 +318,12 @@ export default {
     // Owner-reviewed character anchors are persisted as immutable R2 records.
     // Approval is bound to a freshly verified asset; it never authorizes generation.
     if (mode === "character_anchor_approve") {
+      if (!env.LUNA_OWNER_TOKEN) {
+        return json({ ok: false, code: "OWNER_AUTH_NOT_CONFIGURED", error: "Owner-only reference approval is not configured." }, 503);
+      }
+      if (!isBearerTokenValid(request, env.LUNA_OWNER_TOKEN)) {
+        return json({ ok: false, code: "OWNER_AUTH_REQUIRED", error: "Owner authorization is required for character reference operations." }, 403);
+      }
       if (!env.LUNA_ASSETS) {
         return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
       }
@@ -361,6 +379,12 @@ export default {
       }
     }
     if (mode === "character_anchor_get") {
+      if (!env.LUNA_OWNER_TOKEN) {
+        return json({ ok: false, code: "OWNER_AUTH_NOT_CONFIGURED", error: "Owner-only reference approval is not configured." }, 503);
+      }
+      if (!isBearerTokenValid(request, env.LUNA_OWNER_TOKEN)) {
+        return json({ ok: false, code: "OWNER_AUTH_REQUIRED", error: "Owner authorization is required for character reference operations." }, 403);
+      }
       if (!env.LUNA_ASSETS) {
         return json({ ok: false, code: "ASSET_STORE_NOT_CONFIGURED", error: "Private asset storage is not configured." }, 503);
       }
