@@ -1478,6 +1478,9 @@ el('language').onclick=()=>{fa=!fa;setUi()};setUi();
   }
   function allChecked(){ return checks.every(key=>section.querySelector('[data-anchor-check="'+key+'"]')?.checked===true); }
   async function post(payload){
+    if(payload?.mode==='character_anchor_approve'||payload?.mode==='character_anchor_get'){
+      throw new Error('عملیات تأیید مرجع فقط از مسیر مدیریتی امنِ خارج از مرورگر مجاز است؛ توکن مالک هرگز در این صفحه ذخیره یا ارسال نمی‌شود.');
+    }
     const access=token();
     if(!access) throw new Error('ابتدا در بخش اتصال هوش مصنوعی، توکن خصوصی را اعمال کن؛ توکن در این صفحه ذخیره یا نمایش داده نمی‌شود.');
     const response=await lunaWorkerFetch(endpoint(),{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
