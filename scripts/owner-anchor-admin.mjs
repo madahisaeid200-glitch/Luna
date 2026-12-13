@@ -3,6 +3,8 @@ import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
 import { pathToFileURL } from "node:url";
 
+export const WORKER_ORIGIN = "https://madahisaeid200-glitch.github.io";
+
 export const REQUIRED_CHECKS = Object.freeze([
   "faceAppearanceReviewed",
   "hairAndStyleReviewed",
@@ -133,7 +135,8 @@ async function run() {
       headers: {
         "Authorization": "Bearer " + config.accessToken,
         "X-LUNA-Owner-Token": "Bearer " + config.ownerToken,
-        "Content-Type": "application/json"
+        "Content-Type": "application/json",
+        "Origin": WORKER_ORIGIN
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000)
