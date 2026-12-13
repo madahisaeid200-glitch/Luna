@@ -41,7 +41,8 @@ function validDigest(value) {
  */
 export function validateSceneQaV1(record, {
   providerAllowlist = [],
-  modelAllowlist = []
+  modelAllowlist = [],
+  expectedOwnerId = ""
 } = {}) {
   if (!record || typeof record !== "object" || Array.isArray(record)) {
     return fail("SCENE_QA_RECORD_INVALID");
@@ -53,7 +54,8 @@ export function validateSceneQaV1(record, {
       !validText(record.sceneId)) {
     return fail("SCENE_QA_IDENTIFIERS_INVALID");
   }
-  if (!Array.isArray(providerAllowlist) || !Array.isArray(modelAllowlist)) {
+  if (!Array.isArray(providerAllowlist) || !Array.isArray(modelAllowlist) ||
+      !validText(expectedOwnerId)) {
     return fail("SCENE_QA_SERVER_POLICY_INVALID");
   }
 
@@ -131,6 +133,7 @@ export function validateSceneQaV1(record, {
   const reviewApproved = review?.status === "APPROVED" &&
     validText(review.reviewRecordId) &&
     validText(review.reviewerId) &&
+    review.reviewerId === expectedOwnerId &&
     review.assessmentId === record.assessmentId &&
     review.sceneAssetId === asset.assetId &&
     review.sceneAssetSha256 === asset.sha256 &&
