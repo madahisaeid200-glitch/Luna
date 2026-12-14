@@ -32,6 +32,7 @@ export function buildServerEpisodeQaGate({ episodeId, readiness = {} } = {}) {
     blockers,
     clientEvidenceIgnored: true,
     identityVerified: false,
+    biometricRecognitionPerformed: false,
     humanReviewRequired: true,
     generationAuthorized: false,
     generationStarted: false,
