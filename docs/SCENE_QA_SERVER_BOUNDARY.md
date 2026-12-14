@@ -6,13 +6,13 @@ This document is deliberately conservative. The pure validator in `diagnostics/s
 
 ## Current verified state
 
-- `worker.js` exposes only a fail-closed `episode_qa` stub: it returns HTTP 503 with `SCENE_QA_STORAGE_NOT_CONFIGURED`, `REVIEW`, and all identity/generation authorization flags false. It performs no storage or provider request.
+- `worker.js` now includes the PR #45 server episode-QA gate. It returns HTTP 200 with `REVIEW` and explicit readiness blockers; private R2 round-trip, trusted vision, and trusted video-decoder readiness remain false until separately verified. The route performs no storage or provider request.
 - The v1 validator is not imported or invoked by the Worker.
 - The Producer still performs visual QA and fictional-character appearance checks in browser code. Those checks are useful as a preview/advisory gate, but browser state and reports are user-controlled and are not trusted authorization.
 - Scene images and local QA state may be stored in browser-local storage. This is not equivalent to private server-side asset storage.
 - No verified R2 binding for scene assets or owner-approved LUNA/LEO anchors is configured in this branch.
-- The Worker cost firewall blocks `image`, `image_edit`, and `video` unless `LUNA_IMAGE_GENERATION_ENABLED === "true"`. It is a branch change only until separately reviewed, merged, and deployed.
-- In addition, the Worker now rejects every `video` request with `SERVER_SCENE_QA_NOT_AVAILABLE` before the Wan handler, even if the owner opens the image/video cost window. Browser `qaPassed` and `identityPassed` flags cannot bypass this server-side stop. This is still a branch-only change until reviewed, merged, and deployed.
+- The Worker has a shared default-closed cost firewall for `image`, `image_edit`, and `video`, before any generation provider call. It is a branch-only change until separately reviewed, merged, and deployed.
+- The Worker rejects every `video` request with `SERVER_SCENE_QA_NOT_AVAILABLE` even if the owner opens the cost window; the Wan generation submission handler is removed. Read-only Wan metadata diagnostics remain separate. Browser `qaPassed` and `identityPassed` flags cannot bypass this server-side stop. This is still a branch-only change until reviewed, merged, and deployed.
 
 ## Required trust flow before any trusted PASS
 
@@ -38,7 +38,7 @@ This document is deliberately conservative. The pure validator in `diagnostics/s
 
 ## Integration blockers
 
-Implementation must wait until the owner supplies the exact name of a dedicated private **Preview-only** R2 bucket and separately approves the actual LUNA and LEO reference images that will become character anchors. Do not invent bucket names or substitute generated examples for owner-approved anchors. Production storage and generation remain out of scope.
+Trusted scene-QA implementation and Preview validation must wait until the owner supplies the exact name of a dedicated private **Preview-only** R2 bucket and separately approves the actual LUNA and LEO reference images that will become character anchors. Do not invent bucket names or substitute generated examples for owner-approved anchors. Production storage and generation remain out of scope.
 
 ## Acceptance tests for the future server integration
 
