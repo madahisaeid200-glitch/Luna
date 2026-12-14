@@ -274,3 +274,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 
 ### Next single action
 Inspect the exact Library image candidates from 2026-11-19 and 2026-11-21, compare them against the conversation chronology, and update the registry with exact IDs and visual observations only. Do not start motion generation until the user explicitly approves the exact LUNA and LEO image versions.
+
+
+### Visual inventory continuation — 2026-12-14
+- Inspected five exact Library images created on 2026-11-19 between 08:26 and 08:34 UTC: one six-panel black-clad portrait collage and four couple portraits. The couple portraits share a similar brunette female / dark-haired male appearance, but none is mapped to a specific approval statement. The collage is not a clean reference frame.
+- Inspected five additional LUNA-oriented Library images created on 2026-11-19 between 11:12 and 11:16 UTC: three single portraits and two multi-panel collages. They show a brunette woman with light-looking eyes; the set includes hand-to-cheek poses and strongly emphasized body proportions / lingerie styling. These are not suitable as production references without further owner review and are not evidence of final approval.
+- The dark-hair/light-eyes request from 08:33 UTC cannot safely be mapped to these 11:12 UTC files solely from timestamp proximity; no exact prompt-to-image or feedback-to-image link was recovered.
+- The image inspection expands the candidate inventory but does not resolve the canonical identity. LUNA and LEO remain UNVERIFIED. No production video test is authorized by this evidence.
