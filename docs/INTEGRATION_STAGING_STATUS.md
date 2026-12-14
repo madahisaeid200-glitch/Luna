@@ -29,9 +29,11 @@ The conflicting runtime files have also been integrated deliberately:
 
 ## Validation status
 
-- First staging push run: GitHub Actions run #1552. The static/QA job passed 27 tests but failed to load the Worker in one test harness because that test used a data-URL module import with relative Worker imports. The separate Production auth and Cloudflare binding-name audit jobs passed.
-- Test harness corrected to import the Worker module directly: commit `ec5a42281b31e0dd1f69dc9ccc9f773b82ad12de`.
-- Follow-up GitHub Actions run #1553 was triggered for that correction; its final result must be checked before this branch is considered green.
+- Initial staging runs exposed test-contract and harness mismatches, not production runtime failures. Production auth and Cloudflare secret-name audit jobs passed on each observed run.
+- Both Worker test suites now import `worker.js` directly rather than through a data URL, so relative diagnostic-module imports resolve correctly.
+- The server episode-QA response explicitly reports `biometricRecognitionPerformed: false` and `noProviderRequestStarted: true`.
+- The test contracts now match the single shared cost firewall: all three generation modes are rejected with `IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL` while closed; video remains independently hard-blocked with `SERVER_SCENE_QA_NOT_AVAILABLE` even when the cost window is open.
+- Several intermediate runs (#1552–#1568) failed while these mismatches were being corrected. The newest complete run after the latest test and Worker changes must be checked; do not mark the branch green until the full static/QA job succeeds.
 - Offline R2 tests use an in-memory bucket. They do not prove real Cloudflare R2 connectivity.
 - No Preview R2 bucket name has been supplied or confirmed; `wrangler.toml` still has an empty `[previews]` block and no R2 binding.
 - No Preview owner secret has been provisioned; no R2 bucket, secret, Preview deployment, Production Worker, or generation setting has been changed.
