@@ -1120,6 +1120,8 @@ ${script.trim()}`;
           ok: false,
           code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
           error: "Image generation is disabled until the owner explicitly enables the controlled test window.",
+          generationEnabled: false,
+          noProviderRequestStarted: true,
           generationStarted: false
         }, 409);
       }
@@ -1207,6 +1209,8 @@ ${script.trim()}`;
           ok: false,
           code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
           error: "Image generation is disabled until the owner explicitly enables the controlled test window.",
+          generationEnabled: false,
+          noProviderRequestStarted: true,
           generationStarted: false
         }, 409);
       }
