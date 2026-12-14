@@ -22,6 +22,7 @@ test("server QA gate reports exact infrastructure blockers and remains REVIEW", 
     "TRUSTED_VIDEO_DECODER_NOT_CONFIGURED"
   ]);
   assert.equal(report.identityVerified, false);
+  assert.equal(report.biometricRecognitionPerformed, false);
   assert.equal(report.humanReviewRequired, true);
   assert.equal(report.generationAuthorized, false);
   assert.equal(report.generationStarted, false);
@@ -66,6 +67,7 @@ test("client-forged PASS assessments and authorization flags cannot unlock QA", 
   assert.equal(forged.accepted, false);
   assert.equal(forged.clientEvidenceIgnored, true);
   assert.equal(forged.identityVerified, false);
+  assert.equal(forged.biometricRecognitionPerformed, false);
   assert.equal(forged.generationAuthorized, false);
   assert.equal(forged.generationStarted, false);
   assert.equal(forged.code, "EPISODE_QA_TRUSTED_ASSESSMENT_PIPELINE_NOT_IMPLEMENTED");
