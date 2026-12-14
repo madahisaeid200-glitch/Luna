@@ -91,8 +91,12 @@ jobs:
           const videoDeny = worker.slice(videoDenyStart, videoDenyEnd);
           assert.match(videoDeny, /SERVER_SCENE_QA_NOT_AVAILABLE/);
           assert.match(videoDeny, /noProviderRequestStarted: true/);
-          assert.doesNotMatch(worker, /gradio_api|generate_video|api\\.hf\\.space/,
-            'No video-provider submission implementation may remain in the Worker');
+          assert.doesNotMatch(worker, /gradio_api\\/call\\/generate_video|\\/run\\/generate_video|gradio_api\\/upload|event_id/,
+            'No video-provider upload or generation submission implementation may remain in the Worker');
+          assert.match(worker, /if \\(mode === "video_health"\\)/,
+            'Read-only video endpoint diagnostics may remain available');
+          assert.match(worker, /space \\+ "\\/gradio_api\\/info"/,
+            'Video health may inspect metadata only, never submit a generation job');
           assert.match(html, /id="lunaAccessToken"/,
             'Producer must provide a private token input');
           assert.match(html, /headers\.set\('Authorization', 'Bearer ' \+ lunaAccessToken\)/,
