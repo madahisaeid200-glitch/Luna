@@ -316,3 +316,27 @@ This entry distinguishes code present on draft branches from features active in 
 
 ### Explicit status correction
 The earlier phrase “persistent storage architecture” refers to design and draft-branch implementation only. As of this checkpoint, **persistent R2 storage is not active in Production or Preview**. This distinction must be maintained in every future status report.
+
+
+## 2026-12-14 — Integration conflict analysis (follow-up)
+
+### CI correction
+- The documentation checkpoint commit `d094dd38502cea1284abac5575cdabba514f6fe2` on PR #51 now has a completed successful GitHub Actions run: run #49224421565 (run number 1548, workflow “LUNA pull request quality gates”).
+- This validates the PR #51 branch's configured quality-gate workflow for that commit only. It does not validate R2, Preview runtime behavior, media generation, or character identity.
+
+### Exact overlap findings from current PR heads
+All three implementation PRs target the same `main` base commit `cba4a208c3298739d6950c72edf93948713c99d7`; each has a different Worker/Producer/workflow proposal.
+
+- PR #45 head `12b8cadcd335cb4c66f50857788de2ef55ecaeed` — successful recorded quality-gates run #49087995448. Adds bounded JSON parsing, private R2 image put/get, owner-token-protected immutable character-anchor approval/retrieval, advisory-vs-trusted vision envelopes, episode QA endpoint, and a video provider handler guarded by both the owner cost flag and a server QA gate. Its Preview smoke was previously reported skipped because no exact Preview deployment was provisioned.
+- PR #46 head `3a8ebcf462594ebb3fa3135a55dd3066a26c7444` — successful recorded quality-gates run #49073970269. Adds a versioned scene-QA/scene-asset-ownership contract and a strict Worker video rejection. Its workflow explicitly asserts exactly one video route that returns `SERVER_SCENE_QA_NOT_AVAILABLE`, no video provider submission code, and no active `if (mode === "video") {` provider handler.
+- PR #50 head `b8d46d8a60a247950fe8aa9bec12eecfbd219312` — no pull-request workflow run is recorded for this head. Adds a shared default-closed `image`/`image_edit`/`video` cost firewall and an offline regression test. Its workflow patch still expects the older CORS header string `Authorization, Content-Type`, whereas PR #45 expands CORS for `X-LUNA-Owner-Token`; this assertion must be reconciled rather than copied verbatim.
+
+### Integration decision
+- Do **not** merge PR #45, #46, or #50 independently. Their Worker and workflow contracts are not interchangeable.
+- The direct semantic conflict is video handling: PR #45 retains a video handler behind two gates, while PR #46 requires that no provider handler exist at all until trusted scene QA is implemented. For the current project state, the safer invariant is PR #46's hard rejection/no provider submission, while retaining PR #45's authenticated R2/owner-anchor work behind explicit storage and owner-authorization checks.
+- Retain one and only one shared default-closed cost guard for image, image_edit, and video, positioned after request authentication/body validation and before any generation route. Keep read-only health/ping and non-generation script/TTS paths available as intended, subject to their own safety checks.
+- Preserve PR #45's owner-token CORS header and never weaken owner-only anchor approval to the ordinary Producer token.
+- The integrated workflow must test the final chosen Worker contract, not retain mutually contradictory assertions from the source PRs.
+
+### Next engineering action
+Create a dedicated integration branch from current `main`, then port only the non-conflicting modules/tests and implement the single fail-closed Worker contract above. Run the complete offline quality-gate suite on that branch. Do not deploy, configure secrets, create/modify R2 buckets, or enable generation as part of this integration step.
