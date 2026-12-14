@@ -495,3 +495,36 @@ test("character anchor routes require the separate owner credential even with a 
   assert.equal((await unconfigured.json()).code, "OWNER_AUTH_NOT_CONFIGURED");
   assert.equal(bucket.objects.size, 0);
 });
+
+test("persisted character anchor rejects approval sidecar text/metadata size disagreement", async () => {
+  const bucket = memoryBucket();
+  const upload = await worker.fetch(post({
+    mode: "asset_put", episodeId: "episode-anchor-sidecar-01", image: pngDataUrl
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
+  assert.equal(upload.status, 200);
+  const manifest = (await upload.json()).manifest;
+
+  const approved = await worker.fetch(post({
+    mode: "character_anchor_approve",
+    character: "LUNA",
+    decision: "APPROVE",
+    storageKey: manifest.storageKey,
+    checks: ownerReviewChecks
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
+  assert.equal(approved.status, 200);
+  const approval = (await approved.json()).approval;
+  const key = "character-anchors/LUNA/" + approval.approvalId + ".approval.json";
+  const record = bucket.objects.get(key);
+  const originalText = await record.text();
+  record.text = async () => originalText + " ";
+
+  const restored = await worker.fetch(post({
+    mode: "character_anchor_get",
+    character: "LUNA",
+    approvalId: approval.approvalId
+  }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
+
+  assert.equal(restored.status, 409);
+  assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_SIZE_MISMATCH");
+});
+
