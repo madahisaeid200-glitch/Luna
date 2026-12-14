@@ -51,8 +51,10 @@ export function readOwnerAdminEnvironment(env = process.env) {
   try { parsed = new URL(workerUrl); } catch {
     return { ok: false, error: "LUNA_WORKER_URL must be a valid HTTPS URL." };
   }
-  if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") {
-    return { ok: false, error: "LUNA_WORKER_URL must use HTTPS (localhost is allowed for local tests)." };
+  const localHost = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+  const allowedWorkerHost = parsed.hostname === "orange-firefly-6434.madahisaeid200.workers.dev" || localHost;
+  if (!allowedWorkerHost || (parsed.protocol !== "https:" && !localHost)) {
+    return { ok: false, error: "LUNA_WORKER_URL must use the configured LUNA Worker host over HTTPS (localhost is allowed for local tests)." };
   }
   if (parsed.username || parsed.password || parsed.search || parsed.hash) {
     return { ok: false, error: "LUNA_WORKER_URL must not contain credentials, query parameters, or a fragment." };
