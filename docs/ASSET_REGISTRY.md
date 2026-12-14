@@ -90,3 +90,39 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+## Additional Library recovery — 2026-12-14 (assets created 2026-11-30 to 2026-12-01)
+
+The following standalone Library images were retrieved by semantic search and visually inspected on 2026-12-14. Their exact Library file IDs and Library timestamps are recorded below. These are inventory records only; none is promoted to canonical status.
+
+| Library file ID | Filename | Library created (UTC) | Provisional grouping | Visual observation | Status / restrictions |
+|---|---|---|---|---|---|
+| file_00000000186481f59fbca0b5dd353795 | Professional Studio Portrait.png | 2026-11-30 06:00:42 | LUNA candidate | Front-facing studio portrait; long dark-brown hair, light hazel/gray-green eyes, black top/blazer, plain gray background. | **REJECTED** — user explicitly said «این آخریه نه» on 2026-11-30 06:05:55 UTC. Do not reuse as LUNA reference. |
+| file_00000000195881f58bc26a98aada8572 | Professional Studio Headshot.png | 2026-11-30 06:29:52 | LUNA candidate | Front-facing studio headshot; long dark-brown hair, light gray-green/hazel eyes, drop earrings, black blazer, plain gray background. | UNVERIFIED; later solo candidate, no exact approval evidence recovered. |
+| file_00000000c2c881f591e2d1d42d543a6a | Elegant Studio Beauty Portrait.png | 2026-11-30 06:34:00 | LUNA candidate | Three-quarter studio portrait; long dark-brown hair, green-gray eyes, black blazer, plain gray background. | UNVERIFIED; no exact approval evidence recovered. |
+| file_000000005e90824392cba3f379280a23 | Cinematic Portrait in Black Attire.png | 2026-12-01 06:03:41 | LEO candidate | Close portrait; dark wavy hair, blue/gray-green eyes, short beard/stubble, black shirt and blazer, warm upscale interior. | UNVERIFIED; no exact approval evidence recovered. |
+
+### User-feedback mapping and safeguards
+- The 2026-11-30 rejection «این آخریه نه» is mapped to Professional Studio Portrait.png based on the recovered conversation record. That image is excluded from all future candidate selection.
+- The user clarified that the earlier preferred image was a **single-person** portrait. The exact filename/Library ID of that preferred image has not yet been established. Do not guess that it is either later studio image listed above.
+- The two later female studio images and the December 1 male portrait are newly inventoried comparison candidates only. Their visual inspection does not establish that the user approved them.
+- Canonical LUNA and LEO references remain UNVERIFIED. Do not start image-to-video generation until exact references and explicit approvals are recovered.
+
+
+### Extended Library inventory — additional 2026-11-30 to 2026-12-01 portraits
+
+A second inventory pass found five more standalone portraits in the Library. All five were opened and visually inspected on 2026-12-14.
+
+| Library file ID | Filename | Library created (UTC) | Provisional grouping | Visual observation | Status / restrictions |
+|---|---|---|---|---|---|
+| file_00000000a05881f5a1ab0ae5edc5ff07 | Luna’s Elegant Parisian Night Portrait.png | 2026-11-30 06:20:30 | LUNA candidate | Single-person chest-up portrait, chestnut-brown hair, light eyes, black outfit; hand supports cheek, Paris-like night window in background. | UNVERIFIED; hand/face occlusion makes it a weak first motion-test source. |
+| file_000000005a9881f585d1597f1b3873e7 | Elegant Woman in Luxurious Interior.png | 2026-11-30 06:31:57 | LUNA candidate | Single-person portrait, dark-brown hair, green-gray eyes, black off-shoulder outfit; hand rests against cheek. | UNVERIFIED; hand/face occlusion; no approval evidence. |
+| file_00000000fd7c81f5b01c0f57c128e7d0 | Elegant Luna Portrait with White Roses.png | 2026-11-30 06:35:30 | LUNA candidate | Single-person portrait, chestnut-brown hair, green-gray eyes, black off-shoulder outfit, jewelry and white roses; hand supports cheek. | UNVERIFIED; hand/face occlusion; no approval evidence. |
+| file_00000000369c82439910098b4bee51e4 | Refined Portrait in a Sophisticated Study.png | 2026-12-01 05:56:15 | LEO candidate | Close single-person portrait, dark wavy hair, blue-gray/green eyes, light stubble, black shirt and blazer; hands do not obscure face. | UNVERIFIED; candidate only, no approval evidence. |
+| file_00000000fe48824389870708d0545713 | Relaxed Portrait in a Modern Lounge.png | 2026-12-01 05:56:17 | LEO candidate | Seated single-person portrait, dark wavy hair, blue-gray/green eyes, short beard, black shirt; face unobstructed, forearm/watch visible. | UNVERIFIED; candidate only, no approval evidence. |
+
+### Visual suitability notes
+- The three additional LUNA portraits share a hand-against-cheek pose. This repeats the previously documented motion-test concern; none should be treated as a clean neutral-pose reference without review.
+- The two additional LEO portraits appear to be a closely related face/look in different framing. Their visual similarity is an inventory observation only and does not prove continuity or user approval.
+- The preferred earlier single-person portrait mentioned by the user remains unidentified. Do not infer that it is any of these three LUNA files merely because they are single-person portraits.
