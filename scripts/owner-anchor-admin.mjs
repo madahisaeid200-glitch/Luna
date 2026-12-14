@@ -65,6 +65,21 @@ export function readOwnerAdminEnvironment(env = process.env) {
   return { ok: true, workerUrl: parsed.toString(), accessToken, ownerToken };
 }
 
+export function buildOwnerFetchOptions(config, body) {
+  return {
+    method: "POST",
+    redirect: "error",
+    headers: {
+      "Authorization": "Bearer " + config.accessToken,
+      "X-LUNA-Owner-Token": "Bearer " + config.ownerToken,
+      "Content-Type": "application/json",
+      "Origin": WORKER_ORIGIN
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20_000)
+  };
+}
+
 export function buildOwnerRequest(command, args) {
   if (command === "approve") {
     return {
@@ -132,17 +147,7 @@ async function run() {
   const body = buildOwnerRequest(parsed.command, parsed);
   let response;
   try {
-    response = await fetch(config.workerUrl, {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + config.accessToken,
-        "X-LUNA-Owner-Token": "Bearer " + config.ownerToken,
-        "Content-Type": "application/json",
-        "Origin": WORKER_ORIGIN
-      },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000)
-    });
+    response = await fetch(config.workerUrl, buildOwnerFetchOptions(config, body));
   } catch {
     throw new Error("Worker request failed before a response was received. Check the URL and network; credentials were not displayed.");
   }
