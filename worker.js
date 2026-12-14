@@ -481,8 +481,6 @@ export default {
     if (mode === "video") return json({
       error: "Video generation is blocked until trusted server-side scene QA and owner review are integrated.",
       code: "SERVER_SCENE_QA_NOT_AVAILABLE",
-  status: "REVIEW",
-  accepted: false,
       status: "REVIEW",
       accepted: false,
       generationEnabled: false,
