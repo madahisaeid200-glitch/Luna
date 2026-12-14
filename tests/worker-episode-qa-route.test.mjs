@@ -219,7 +219,7 @@ test("video generation is hard-denied before any provider route even when the co
 
   const result = await response.json();
   assert.equal(response.status, 503);
-  assert.equal(result.status, undefined);
+  assert.equal(result.status, "REVIEW");
   assert.equal(result.accepted, false);
   assert.equal(result.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
   assert.equal(result.generationEnabled, false);
