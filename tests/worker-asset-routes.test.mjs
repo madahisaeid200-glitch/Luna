@@ -528,3 +528,20 @@ test("persisted character anchor rejects approval sidecar text/metadata size dis
   assert.equal((await restored.json()).code, "CHARACTER_ANCHOR_APPROVAL_SIZE_MISMATCH");
 });
 
+test("asset retrieval rejects invalid Producer credentials before touching private storage", async () => {
+  let reads = 0;
+  const bucket = {
+    async get() { reads++; return null; },
+    async put() { throw new Error("asset retrieval must not write"); }
+  };
+  const response = await worker.fetch(post({
+    mode: "asset_get",
+    storageKey: "episodes/episode-auth-01/assets/asset-auth-01/" + "a".repeat(64)
+  }, "invalid-producer-token"), {
+    LUNA_ACCESS_TOKEN: token,
+    LUNA_ASSETS: bucket
+  });
+  assert.equal(response.status, 401);
+  assert.equal(reads, 0);
+});
+
