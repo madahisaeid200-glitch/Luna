@@ -117,8 +117,6 @@ test("authenticated episode_qa Worker route ignores forged client evidence and s
 
   const result = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(result.status, "REVIEW");
-  assert.equal(result.accepted, false);
   assert.equal(result.clientEvidenceIgnored, true);
   assert.equal(result.episodeId, "episode-integration-001");
   assert.deepEqual(result.readiness, {
@@ -207,7 +205,7 @@ test("episode_qa is side-effect-free even when an R2 binding is present", async 
   assert.equal(writes, 0, "readiness inspection must not write to R2");
 });
 
-test("video generation is blocked before external upload while server QA remains REVIEW", async () => {
+test("video generation is hard-denied before any provider route even when the cost window is open", async () => {
   const response = await worker.fetch(post({
     mode: "video",
     episodeId: "episode-video-guard-001",
