@@ -132,6 +132,13 @@ The following exact Library files were visually opened during the 2026-12-14 rec
 | file_0000000058448210935e50b42b0aa83b | Luxe Nighttime Portrait Collage.png | 2026-11-19 11:16:32 | Multi-panel collage with close-up, side pose, and full-body lingerie image. | UNVERIFIED; collage and wardrobe/body styling unsuitable as canonical production reference. |
 | file_00000000c5748210811358e33c6aa794 | Glamorous Luxe Suite Portraits.png | 2026-11-19 11:16:33 | Multi-panel collage with close-up and full-body lingerie poses; hand near cheek in main panel. | UNVERIFIED; collage, hand-face occlusion, and styling/proportions conflict with natural luxury target. |
 
+### Time-adjacent candidate to the 2026-11-19 dark-hair / light-eyes request
+
+- The user requested the LUNA dark-hair / light-eyes experiment at 2026-11-19 08:33:15 UTC.
+- `Glamorous Couple in Evening Attire.png` (Library ID `file_0000000058148210b32709dc28498779`) was created at 08:33:41 UTC, 26 seconds later. It visually shows a brunette woman with light-looking eyes beside the dark-haired male character. This is a plausible time-adjacent output of that experiment, but the available conversation record does not confirm the prompt-to-file link or show explicit approval.
+- `Glamorous Couple in Warm Luxury.png` (Library ID `file_000000009ee48210935885a5db4b110d`) was created at 08:34:38 UTC and may be a subsequent variation; this association is also unverified.
+- Both files remain UNVERIFIED. The time proximity must not be converted into an approval claim. The user's later feedback is not available in the retrieved conversation context.
+
 ### Inspection conclusion
 - The 11:12–11:16 group visually resembles the requested brunette / light-eyed LUNA experiment, but the available records do not prove these exact files were the outputs shown after the 08:33 request. Do not infer approval from appearance or timestamps.
 - The four couple portraits are candidates only; they do not prove that either character's separate face is approved or stable across shots.
