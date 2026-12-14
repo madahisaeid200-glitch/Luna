@@ -39,7 +39,7 @@ test("image, image_edit, and video are rejected before any provider call while t
       assert.equal(response.status, 409, mode + " must be rejected");
       assert.equal(
         body.code,
-        mode === "video" ? "SERVER_SCENE_QA_NOT_AVAILABLE" : "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
+        "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
       );
       assert.equal(body.generationEnabled, false);
       assert.equal(body.noProviderRequestStarted, true);
