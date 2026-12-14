@@ -46,13 +46,13 @@ jobs:
           assert.ok(generationGuardStart >= 0 && generationGuardEnd > generationGuardStart,
             'Media generation cost firewall must run before any Worker mode handler');
           const generationGuard = worker.slice(generationGuardStart, generationGuardEnd);
-          assert.match(generationGuard, /new Set\\(\\["image", "image_edit", "video"\\]\\)/,
+          assert.match(generationGuard, /new Set\(\["image", "image_edit", "video"\]\)/,
             'Image, reference-image edit, and video must all be protected');
-          assert.match(generationGuard, /env\\.LUNA_IMAGE_GENERATION_ENABLED !== "true"/,
+          assert.match(generationGuard, /env\.LUNA_IMAGE_GENERATION_ENABLED !== "true"/,
             'Generation must remain disabled unless the owner explicitly opens the test flag');
           assert.match(generationGuard, /IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL/);
           assert.match(generationGuard, /noProviderRequestStarted: true/);
-          assert.match(generationGuard, /\\}, 409\\)/);
+          assert.match(generationGuard, /\}, 409\)/);
 assert.match(worker, /env\.LUNA_ACCESS_TOKEN/,
             'Every Worker POST must be protected by the private owner token');
           assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
