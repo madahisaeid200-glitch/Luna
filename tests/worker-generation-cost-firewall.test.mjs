@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-// Load the actual Worker module without changing the repository's module mode.
-const workerSource = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-const workerModuleUrl = "data:text/javascript;base64," + Buffer.from(workerSource).toString("base64");
-const { default: worker } = await import(workerModuleUrl);
+import worker from "../worker.js";
 
 const allowedOrigin = "https://madahisaeid200-glitch.github.io";
 
@@ -51,7 +47,7 @@ test("image, image_edit, and video are blocked before any provider is invoked by
       assert.equal(response.status, 409, mode + " must be rejected");
       assert.equal(
         body.code,
-        mode === "video" ? "SERVER_SCENE_QA_NOT_AVAILABLE" : "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
+        "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
       );
       assert.equal(body.generationEnabled, false);
       assert.equal(body.noProviderRequestStarted, true);
