@@ -4,6 +4,7 @@ import {
   REQUIRED_CHECKS,
   WORKER_ORIGIN,
   buildOwnerRequest,
+  buildOwnerFetchOptions,
   parseOwnerAdminArgs,
   readOwnerAdminEnvironment
 } from "../scripts/owner-anchor-admin.mjs";
@@ -58,4 +59,15 @@ test("owner admin requires two distinct credentials and a safe HTTPS Worker URL"
   assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "http://localhost:8787/" }).ok, true);
   assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "https://user:pass@example.workers.dev" }).ok, false);
   assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_OWNER_TOKEN: "" }).ok, false);
+});
+
+test("owner credential requests refuse redirects to prevent credential forwarding", () => {
+  const options = buildOwnerFetchOptions({
+    accessToken: "producer-secret",
+    ownerToken: "owner-secret"
+  }, { mode: "character_anchor_get" });
+  assert.equal(options.redirect, "error");
+  assert.equal(options.method, "POST");
+  assert.equal(options.headers.Authorization, "Bearer producer-secret");
+  assert.equal(options.headers["X-LUNA-Owner-Token"], "Bearer owner-secret");
 });
