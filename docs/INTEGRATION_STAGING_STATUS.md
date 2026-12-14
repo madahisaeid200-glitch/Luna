@@ -33,7 +33,7 @@ The conflicting runtime files have also been integrated deliberately:
 - Both Worker test suites now import `worker.js` directly rather than through a data URL, so relative diagnostic-module imports resolve correctly.
 - The server episode-QA response explicitly reports `biometricRecognitionPerformed: false` and `noProviderRequestStarted: true`.
 - The test contracts now match the single shared cost firewall: all three generation modes are rejected with `IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL` while closed; video remains independently hard-blocked with `SERVER_SCENE_QA_NOT_AVAILABLE` even when the cost window is open.
-- Several intermediate runs (#1552–#1568) failed while these mismatches were being corrected. The newest complete run after the latest test and Worker changes must be checked; do not mark the branch green until the full static/QA job succeeds.
+- Intermediate runs (#1552–#1573) exposed and corrected these mismatches. The integrated branch then passed the complete workflow in run #1577: static/QA suite, Worker and Producer syntax/safeguard checks, read-only Production auth check, and Cloudflare secret-name audit all succeeded. Exact Preview smoke was skipped because this is a branch push, not a PR run. This CI success covers offline contracts and read-only diagnostics only; it does not prove real R2 connectivity, trusted scene QA, or media generation.
 - Offline R2 tests use an in-memory bucket. They do not prove real Cloudflare R2 connectivity.
 - No Preview R2 bucket name has been supplied or confirmed; `wrangler.toml` still has an empty `[previews]` block and no R2 binding.
 - No Preview owner secret has been provisioned; no R2 bucket, secret, Preview deployment, Production Worker, or generation setting has been changed.
