@@ -415,9 +415,9 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
     image: pngDataUrl,
     prompt: "A harmless test scene"
   }), { LUNA_ACCESS_TOKEN: token, LUNA_OWNER_TOKEN: ownerToken, LUNA_ASSETS: bucket });
-  assert.equal(video.status, 409);
+  assert.equal(video.status, 503);
   const firewall = await video.json();
-  assert.equal(firewall.code, "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL");
+  assert.equal(firewall.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
   assert.equal(firewall.generationEnabled, false);
   assert.equal(firewall.noProviderRequestStarted, true);
   assert.equal(firewall.generationAuthorized, false);
@@ -435,7 +435,7 @@ test("LEO anchor remains character-scoped and does not unlock video generation",
     LUNA_ASSETS: bucket,
     LUNA_IMAGE_GENERATION_ENABLED: "true"
   });
-  assert.equal(qaLocked.status, 409);
+  assert.equal(qaLocked.status, 503);
   const gate = await qaLocked.json();
   assert.equal(gate.generationAuthorized, false);
   assert.equal(gate.generationStarted, false);
