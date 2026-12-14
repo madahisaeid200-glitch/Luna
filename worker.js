@@ -252,22 +252,21 @@ export default {
     }
     const body = parsedBody.value;
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
-    // Shared default-closed cost firewall. This executes before every generation route.
-    const generationModes = new Set(["image", "image_edit", "video"]);
-    if (generationModes.has(mode) && env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
-      return json({
-        ok: false,
-        error: "Image and video generation are disabled by the owner-controlled cost firewall.",
-        code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
-        generationEnabled: false,
-        noProviderRequestStarted: true,
-        generationAuthorized: false,
-        generationStarted: false
-      }, 409);
-    }
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST responded. AI and private asset binding presence are diagnostic only; R2 write/read has not been verified." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
     if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId, readiness: { privateAssetBindingPresent: Boolean(env.LUNA_ASSETS), privateAssetRoundTripVerified: false, trustedVisionProviderConfigured: false, trustedVideoDecoderConfigured: false } }));
+
+// Absolute video deny: client QA flags and the cost-window variable cannot authorize video.
+// Keep this before every provider route; no video provider submission code is retained.
+if (mode === "video") return json({
+  error: "Video generation is blocked until trusted server-side scene QA and owner review are integrated.",
+  code: "SERVER_SCENE_QA_NOT_AVAILABLE",
+  generationEnabled: false,
+  noProviderRequestStarted: true,
+  identityVerified: false,
+  generationAuthorized: false,
+  generationStarted: false
+}, 409);
 
     // Private R2 asset routes. They remain unavailable until LUNA_ASSETS is bound.
     // Asset IDs, timestamps, hashes and storage keys are generated/derived server-side.
@@ -463,33 +462,40 @@ export default {
       return json({ ok: true, receivedImageChars: body.image.length, mimeType: body.image.slice(5, body.image.indexOf(";")), message: "The full compressed image reached the Worker and was parsed successfully." });
     }
     if (mode === "video_health") {
-      try {
-        const space = "https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space";
-        const response = await fetch(space + "/gradio_api/info");
-        if (!response.ok) return json({ ok: false, engine: "Wan2.2-14B-Fast-I2V", httpStatus: response.status, error: "Wan Space API information endpoint is not reachable." }, 502);
-        const info = await response.json();
-        const endpoints = Object.keys(info.named_endpoints || {});
-        const ready = endpoints.some(name => name.replace(/^\/+/, "") === "generate_video");
-        return json({ ok: ready, engine: "Wan2.2-14B-Fast-I2V", spaceStatus: "reachable", endpointAvailable: ready, endpoints, freeGpuQuota: "Hugging Face ZeroGPU quota applies per user; no GPU generation was started." }, ready ? 200 : 503);
-      } catch (error) {
-        return json({ ok: false, engine: "Wan2.2-14B-Fast-I2V", error: String(error?.message || error).slice(0, 500) }, 502);
-      }
+      return json({
+        ok: false,
+        engine: "disabled",
+        code: "SERVER_SCENE_QA_NOT_AVAILABLE",
+        generationEnabled: false,
+        noProviderRequestStarted: true
+      }, 503);
     }
 
-    // Video stays hard-blocked until trusted server-side scene QA and owner review exist.
-    // This rejection is independent of the cost window and precedes every provider call.
-    if (mode === "video") return json({
-      error: "Video generation is blocked until trusted server-side scene QA and owner review are integrated.",
-      code: "SERVER_SCENE_QA_NOT_AVAILABLE",
-      status: "REVIEW",
-      accepted: false,
-      generationEnabled: false,
-      noProviderRequestStarted: true,
-      identityVerified: false,
-      generationAuthorized: false,
-      generationStarted: false
-    }, 409);
 
+    // Generation is blocked until trusted, server-owned episode QA can authorize it.
+    // The current gate always returns REVIEW, so no unverified reference can reach Wan.
+    if (mode === "video") {
+      // Independent owner-controlled cost firewall: even a future QA PASS must not
+      // reach Wan unless the owner explicitly opens a limited test window.
+      if (env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
+        return json({
+          error: "Video generation is disabled by the owner-controlled cost firewall.",
+          code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
+          generationEnabled: false,
+          noProviderRequestStarted: true,
+          generationAuthorized: false,
+          generationStarted: false
+        }, 409);
+      }
+      const generationGate = buildServerEpisodeQaGate({ episodeId: body.episodeId });
+      if (generationGate.generationAuthorized !== true) {
+        return json({
+          ...generationGate,
+          error: "Video generation is locked until trusted server-side episode QA and asset provenance are configured.",
+          mode: "video"
+        }, 409);
+      }
+    }
 
     // Keyless TTS.ai + Kokoro fallback; no Cloudflare AI quota or user API key required. CDN allowlist accepts tts.ai subdomains.
     if (mode === "tts") {
