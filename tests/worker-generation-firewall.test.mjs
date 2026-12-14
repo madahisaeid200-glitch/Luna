@@ -33,7 +33,7 @@ test("image, image_edit, and video are rejected before any provider call while t
       AI: { run: async () => { aiCalls++; throw new Error("Workers AI must not run."); } }
     };
 
-    for (const mode of ["image", "image_edit", "video"]) {
+    for (const mode of ["image", "image_edit"]) {
       const response = await postMode(mode, env);
       const body = await response.json();
       assert.equal(response.status, 409, mode + " must be rejected");
@@ -44,6 +44,12 @@ test("image, image_edit, and video are rejected before any provider call while t
       assert.equal(body.generationEnabled, false);
       assert.equal(body.noProviderRequestStarted, true);
     }
+
+    const videoResponse = await postMode("video", env, { qaPassed: true, generationAuthorized: true });
+    const videoBody = await videoResponse.json();
+    assert.equal(videoResponse.status, 503);
+    assert.equal(videoBody.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
+    assert.equal(videoBody.noProviderRequestStarted, true);
 
     assert.equal(fetchCalls, 0, "No external provider fetch may occur");
     assert.equal(aiCalls, 0, "Workers AI must not be invoked");
@@ -78,7 +84,7 @@ test("video remains blocked even when the owner cost window is open and browser 
     });
     const body = await response.json();
 
-    assert.equal(response.status, 409);
+    assert.equal(response.status, 503);
     assert.equal(body.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
     assert.equal(body.generationEnabled, false);
     assert.equal(body.noProviderRequestStarted, true);
