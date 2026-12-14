@@ -139,6 +139,21 @@ test("does not perform unsafe rollback when manifest persistence fails", async (
 });
 
 
+
+test("rejects manifest text whose actual UTF-8 byte length differs from R2 metadata", async () => {
+  const bucket = memoryBucket();
+  const manifest = await putVerifiedImageAsset({
+    bucket, assetId: "asset-store-manifest-integrity-01", episodeId: "episode-store-manifest-integrity-01",
+    mimeType: "image/png", bytes: png
+  });
+  const sidecar = bucket.objects.get(manifest.storageKey + ".manifest.json");
+  const originalText = await sidecar.text();
+  sidecar.text = async () => originalText + " ";
+  const result = await getVerifiedImageAsset({ bucket, storageKey: manifest.storageKey });
+  assert.equal(result.valid, false);
+  assert.equal(result.code, "ASSET_MANIFEST_SIZE_MISMATCH");
+});
+
 test("rejects oversized manifest sidecars before reading their text", async () => {
   const bucket = memoryBucket();
   const manifest = await putVerifiedImageAsset({
