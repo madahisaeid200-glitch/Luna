@@ -46,13 +46,16 @@ test("CLI sends the exact allowed Worker Origin required by POST policy", () => 
 
 test("owner admin requires two distinct credentials and a safe HTTPS Worker URL", () => {
   const base = {
-    LUNA_WORKER_URL: "https://example.workers.dev/",
+    LUNA_WORKER_URL: "https://orange-firefly-6434.madahisaeid200.workers.dev/",
     LUNA_ACCESS_TOKEN: "producer-secret",
     LUNA_OWNER_TOKEN: "owner-secret"
   };
   assert.equal(readOwnerAdminEnvironment(base).ok, true);
   assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_OWNER_TOKEN: "producer-secret" }).ok, false);
-  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "http://example.workers.dev" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "http://orange-firefly-6434.madahisaeid200.workers.dev" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "https://attacker.example/" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "https://attacker.workers.dev/" }).ok, false);
+  assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "http://localhost:8787/" }).ok, true);
   assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_WORKER_URL: "https://user:pass@example.workers.dev" }).ok, false);
   assert.equal(readOwnerAdminEnvironment({ ...base, LUNA_OWNER_TOKEN: "" }).ok, false);
 });
