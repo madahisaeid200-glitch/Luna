@@ -40,8 +40,8 @@ jobs:
             'Image and image-edit generation must remain default-closed');
           assert.match(producer, /ویدئوی Wan قفل است/,
             'Producer must clearly disclose that Wan video is locked');
-          assert.match(producer, /el\\('makePreviewVideo'\\)\\.disabled=true/,
+          assert.ok(producer.includes("el('makePreviewVideo').disabled=true"),
             'Producer must never enable direct Wan video generation');
-          assert.match(producer, /el\\('generateWanClips'\\)\\.disabled=true/,
+          assert.ok(producer.includes("el('generateWanClips').disabled=true"),
             'Producer must never enable multi-clip Wan generation');
           NODE
