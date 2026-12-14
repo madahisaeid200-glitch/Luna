@@ -40,7 +40,7 @@ test("image, image_edit, and video are blocked before any provider is invoked by
       // LUNA_IMAGE_GENERATION_ENABLED intentionally omitted: default must be closed.
     };
 
-    for (const mode of ["image", "image_edit", "video"]) {
+    for (const mode of ["image", "image_edit"]) {
       const response = await postMode(mode, env);
       const body = await response.json();
 
@@ -52,6 +52,12 @@ test("image, image_edit, and video are blocked before any provider is invoked by
       assert.equal(body.generationEnabled, false);
       assert.equal(body.noProviderRequestStarted, true);
     }
+
+    const videoResponse = await postMode("video", env);
+    const videoBody = await videoResponse.json();
+    assert.equal(videoResponse.status, 503);
+    assert.equal(videoBody.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
+    assert.equal(videoBody.noProviderRequestStarted, true);
 
     assert.equal(externalFetchCalls, 0, "No external image/video provider may be contacted");
     assert.equal(workersAiCalls, 0, "Workers AI must not be invoked");
