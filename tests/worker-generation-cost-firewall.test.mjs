@@ -49,7 +49,10 @@ test("image, image_edit, and video are blocked before any provider is invoked by
       const body = await response.json();
 
       assert.equal(response.status, 409, mode + " must be rejected");
-      assert.equal(body.code, "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL");
+      assert.equal(
+        body.code,
+        mode === "video" ? "SERVER_SCENE_QA_NOT_AVAILABLE" : "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
+      );
       assert.equal(body.generationEnabled, false);
       assert.equal(body.noProviderRequestStarted, true);
     }
