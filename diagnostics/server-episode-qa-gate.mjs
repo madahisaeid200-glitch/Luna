@@ -36,6 +36,7 @@ export function buildServerEpisodeQaGate({ episodeId, readiness = {} } = {}) {
     humanReviewRequired: true,
     generationAuthorized: false,
     generationStarted: false,
+    noProviderRequestStarted: true,
     interpretation: "Infrastructure readiness is diagnostic only. No trusted server-side media assessment pipeline is active; client-supplied assessments and approval flags are never accepted."
   };
 }
