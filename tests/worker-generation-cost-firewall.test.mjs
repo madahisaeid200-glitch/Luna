@@ -49,7 +49,7 @@ test("image, image_edit, and video are blocked before any provider is invoked by
         body.code,
         "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
       );
-      assert.equal(body.generationEnabled, false);
+      assert.equal(body.generationStarted, false);
       assert.equal(body.noProviderRequestStarted, true);
     }
 
