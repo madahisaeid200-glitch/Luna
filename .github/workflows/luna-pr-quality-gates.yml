@@ -27,6 +27,7 @@ jobs:
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
           const worker = fs.readFileSync('worker.js', 'utf8');
+          const producer = fs.readFileSync('producer.html', 'utf8');
           const start = worker.indexOf('if (mode === "video")');
           const end = worker.indexOf('if (mode === "tts")', start);
           assert.ok(start >= 0 && end > start, 'Missing hard-denied video route');
@@ -37,4 +38,10 @@ jobs:
           assert.doesNotMatch(route, /\.run\s*\(/, 'Video mode must not call a model binding');
           assert.match(worker, /LUNA_IMAGE_GENERATION_ENABLED !== "true"/,
             'Image and image-edit generation must remain default-closed');
+          assert.match(producer, /ویدئوی Wan قفل است/,
+            'Producer must clearly disclose that Wan video is locked');
+          assert.match(producer, /el\\('makePreviewVideo'\\)\\.disabled=true/,
+            'Producer must never enable direct Wan video generation');
+          assert.match(producer, /el\\('generateWanClips'\\)\\.disabled=true/,
+            'Producer must never enable multi-clip Wan generation');
           NODE
