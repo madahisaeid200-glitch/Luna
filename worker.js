@@ -252,19 +252,6 @@ export default {
     }
     const body = parsedBody.value;
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
-    // Shared default-closed cost firewall. This executes before every generation route.
-    const generationModes = new Set(["image", "image_edit", "video"]);
-    if (generationModes.has(mode) && env.LUNA_IMAGE_GENERATION_ENABLED !== "true") {
-      return json({
-        ok: false,
-        error: "Image and video generation are disabled by the owner-controlled cost firewall.",
-        code: "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL",
-        generationEnabled: false,
-        noProviderRequestStarted: true,
-        generationAuthorized: false,
-        generationStarted: false
-      }, 409);
-    }
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), assetsConfigured: Boolean(env.LUNA_ASSETS), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST responded. AI and private asset binding presence are diagnostic only; R2 write/read has not been verified." });
     // Fail-closed QA endpoint: only episodeId is read; client assessments/flags are ignored.
     if (mode === "episode_qa") return json(buildServerEpisodeQaGate({ episodeId: body.episodeId, readiness: { privateAssetBindingPresent: Boolean(env.LUNA_ASSETS), privateAssetRoundTripVerified: false, trustedVisionProviderConfigured: false, trustedVideoDecoderConfigured: false } }));
@@ -476,22 +463,18 @@ export default {
       }
     }
 
-    // Video stays hard-blocked until trusted server-side scene QA and owner review exist.
-    // This rejection is independent of the cost window and precedes every provider call.
+    // HARD SAFETY POLICY: video generation is not implemented for this release.
+    // No provider URL, request, queue submission, or generation code is reachable.
     if (mode === "video") return json({
-      error: "Video generation is blocked until trusted server-side scene QA and owner review are integrated.",
+      ok: false,
       code: "SERVER_SCENE_QA_NOT_AVAILABLE",
-      status: "REVIEW",
-      accepted: false,
+      error: "Video generation remains disabled until trusted server-side scene QA, temporal QA, and owner review are implemented.",
       generationEnabled: false,
       noProviderRequestStarted: true,
-      identityVerified: false,
       generationAuthorized: false,
       generationStarted: false
-    }, 409);
+    }, 503);
 
-
-    // Keyless TTS.ai + Kokoro fallback; no Cloudflare AI quota or user API key required. CDN allowlist accepts tts.ai subdomains.
     if (mode === "tts") {
       const speech = String(body.text || "").trim();
       const lang = String(body.lang || "en").slice(0, 8);
