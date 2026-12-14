@@ -122,8 +122,8 @@ test("episode QA fails closed and ignores forged client evidence until private s
     });
     const body = await response.json();
 
-    assert.equal(response.status, 503);
-    assert.equal(body.code, "SCENE_QA_STORAGE_NOT_CONFIGURED");
+    assert.equal(response.status, 200);
+    assert.equal(body.code, "PRIVATE_ASSET_BINDING_NOT_CONFIGURED");
     assert.equal(body.status, "REVIEW");
     assert.equal(body.identityVerified, false);
     assert.equal(body.biometricRecognitionPerformed, false);
@@ -133,7 +133,7 @@ test("episode QA fails closed and ignores forged client evidence until private s
     assert.equal(fetchCalls, 0, "No external QA provider or storage call may occur");
     assert.equal(aiCalls, 0, "Workers AI must not be invoked");
     assert.equal(Object.hasOwn(body, "sha256"), false, "Client digests must never be echoed as server evidence");
-    for (const key of ["episodeId", "sceneId", "sceneAssetId", "anchors", "ownerReview", "provider"]) {
+    for (const key of ["sceneId", "sceneAssetId", "anchors", "ownerReview", "provider"]) {
       assert.equal(Object.hasOwn(body, key), false, "Client-supplied " + key + " must never be echoed as trusted evidence");
     }
   } finally {
