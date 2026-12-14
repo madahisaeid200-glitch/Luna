@@ -254,3 +254,89 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 1. Reconcile PR #37 with current main without losing its six-file backup-export work; retain draft status until real-browser verification is complete.
 2. Recover exact LUNA/LEO candidate-to-feedback mapping and prepare the review set; keep all candidates non-canonical until explicit approval.
 3. Continue only after the real mobile download test or character-reference evidence is available; do not claim either as complete based on CI or documentation.
+
+
+## 11. Session checkpoint — 2026-12-14
+
+### Work completed
+- Re-read this ledger and the asset registry before continuing, as required by the project operating rules.
+- Recovered additional historical conversation evidence for the 2026-11-19 LUNA/LEO visual review and recorded the exact feedback separately from image-file inventory.
+- Confirmed that the 2026-10-28 FLUX image-generation attempt failed with an unsupported `/seed` property; no successful canonical image or approved asset ID can be inferred from that attempt.
+- Confirmed that the 2026-12-03 continuity/QA discussion required separate LUNA and LEO reference IDs and SHA-256 values, but did not identify final approved images or establish explicit image approval.
+- No candidate has been promoted. Both canonical visual references remain **UNVERIFIED**.
+- No new portrait was generated, no image/video provider was called, no quota was consumed, and no production deployment or secret change was made.
+
+### New binding interpretation
+- The 2026-11-19 feedback rejects the then-current pair of faces; it must not be silently mapped to a later Library file without exact image-to-message evidence.
+- “LEO بد نیست” is provisional feedback only, not approval.
+- The dark-hair/light-eyes LUNA request is an experiment instruction, not approval of any resulting portrait.
+- The next creative task is asset-to-conversation reconciliation: inspect the exact candidate Library images and identify which image was visible at each relevant feedback turn. If that mapping or explicit final approval cannot be established, keep the status UNVERIFIED.
+
+### Next single action
+Inspect the exact Library image candidates from 2026-11-19 and 2026-11-21, compare them against the conversation chronology, and update the registry with exact IDs and visual observations only. Do not start motion generation until the user explicitly approves the exact LUNA and LEO image versions.
+
+
+### Visual inventory continuation — 2026-12-14
+- Inspected five exact Library images created on 2026-11-19 between 08:26 and 08:34 UTC: one six-panel black-clad portrait collage and four couple portraits. The couple portraits share a similar brunette female / dark-haired male appearance, but none is mapped to a specific approval statement. The collage is not a clean reference frame.
+- Inspected five additional LUNA-oriented Library images created on 2026-11-19 between 11:12 and 11:16 UTC: three single portraits and two multi-panel collages. They show a brunette woman with light-looking eyes; the set includes hand-to-cheek poses and strongly emphasized body proportions / lingerie styling. These are not suitable as production references without further owner review and are not evidence of final approval.
+- The dark-hair/light-eyes request from 08:33 UTC cannot safely be mapped to these 11:12 UTC files solely from timestamp proximity; no exact prompt-to-image or feedback-to-image link was recovered.
+- The image inspection expands the candidate inventory but does not resolve the canonical identity. LUNA and LEO remain UNVERIFIED. No production video test is authorized by this evidence.
+
+
+## 2026-12-14 — Engineering integration checkpoint
+
+This entry distinguishes code present on draft branches from features active in Production.
+
+### Durable project records and backups
+- The repository-root `PROJECT_LEDGER.md` on `main` is the project control record. This continuation is recorded on the documentation branch for review; it is not yet merged.
+- PR #37 (`feat/producer-full-backup-export`) remains OPEN / DRAFT. Its implementation exports browser-local profile, episodes, and IndexedDB images, and adds a journaled restore foundation. It is **not cloud synchronization or server-side durable storage**.
+- PR #37's own report says its latest recorded CI run #616 passed four jobs, but real Android Chrome populated-data export, actual downloaded-file digest verification, mobile quota/memory behavior, stale-tab coordination, and cross-device restore remain unverified. No restore UI is enabled. Keep it draft and unmerged.
+- Backup export is a recovery bridge, not a substitute for server-side asset persistence.
+
+### Private asset storage and character anchors
+- PR #45 (`feat/luna-episode-qa-contract`) remains OPEN / DRAFT. Its latest recorded quality-gates run #49087995448 completed successfully; Preview smoke was skipped because no Preview deployment is provisioned.
+- The branch contains tested offline implementations for authenticated image upload/readback, server-generated SHA-256 manifests, immutable owner-reviewed character-anchor records, and fail-closed episode QA contracts.
+- The current `main` `wrangler.toml` contains no `LUNA_ASSETS` R2 binding. PR #45's `docs/R2_PROVISIONING_CHECKLIST.md` explicitly requires an owner-created private Preview bucket with an exact confirmed name, a separate Preview `LUNA_ACCESS_TOKEN`, and an independent `LUNA_OWNER_TOKEN`. The owner token is not configured and the Preview bucket does not exist/has not been confirmed.
+- Therefore the R2 routes are not operational in the deployed Worker. No real R2 round-trip, persistent character-anchor approval, or Production asset storage has been verified. Do not claim cloud persistence is active.
+- Production R2 provisioning is a separate later phase and requires separate owner confirmation and approval. Never point Preview at Production storage.
+
+### QA and generation safeguards / branch integration
+- PR #46 (`feat/scene-qa-v1-contract`) is a separate overlapping proposal. It and PR #45 both change `worker.js`, `producer.html`, and the quality-gates workflow. They must not be merged independently or assumed equivalent; reconcile their contracts and tests first.
+- PR #45 itself contains a default-closed media-generation firewall and blocks video until trusted server-side QA is available.
+- PR #50 (`fix/main-worker-generation-cost-firewall`) is OPEN and non-draft, but the latest head has no recorded pull-request workflow runs. Its change overlaps the generation firewall in PR #45. Do not merge either independently without comparing the exact final Worker behavior and running the full quality gates on a reconciled branch.
+- No production deploy, R2 write, secret update, image/video generation, or paid provider call was performed during this review.
+
+### Next engineering sequence
+1. Reconcile PR #45, #46, and #50 into one reviewed Worker/Producer/workflow change set; preserve the strongest fail-closed behavior and eliminate duplicate/conflicting route logic.
+2. Keep the generation firewall closed and run the complete CI suite on the reconciled branch.
+3. Prepare the Preview R2 setup instructions for the owner. Do not invent bucket names or secrets; wait for the owner-created exact Preview bucket and separately configured Preview credentials before any real storage test.
+4. Verify a synthetic PNG upload/readback and server-side digest in Preview before storing real character images.
+5. Only after durable storage works, resume exact Library-to-conversation reconciliation and owner approval of the two canonical character anchors.
+6. Keep browser backup PR #37 separate as a local portability/recovery feature; do not represent it as cloud persistence.
+
+### Explicit status correction
+The earlier phrase “persistent storage architecture” refers to design and draft-branch implementation only. As of this checkpoint, **persistent R2 storage is not active in Production or Preview**. This distinction must be maintained in every future status report.
+
+
+## 2026-12-14 — Integration conflict analysis (follow-up)
+
+### CI correction
+- The documentation checkpoint commit `d094dd38502cea1284abac5575cdabba514f6fe2` on PR #51 now has a completed successful GitHub Actions run: run #49224421565 (run number 1548, workflow “LUNA pull request quality gates”).
+- This validates the PR #51 branch's configured quality-gate workflow for that commit only. It does not validate R2, Preview runtime behavior, media generation, or character identity.
+
+### Exact overlap findings from current PR heads
+All three implementation PRs target the same `main` base commit `cba4a208c3298739d6950c72edf93948713c99d7`; each has a different Worker/Producer/workflow proposal.
+
+- PR #45 head `12b8cadcd335cb4c66f50857788de2ef55ecaeed` — successful recorded quality-gates run #49087995448. Adds bounded JSON parsing, private R2 image put/get, owner-token-protected immutable character-anchor approval/retrieval, advisory-vs-trusted vision envelopes, episode QA endpoint, and a video provider handler guarded by both the owner cost flag and a server QA gate. Its Preview smoke was previously reported skipped because no exact Preview deployment was provisioned.
+- PR #46 head `3a8ebcf462594ebb3fa3135a55dd3066a26c7444` — successful recorded quality-gates run #49073970269. Adds a versioned scene-QA/scene-asset-ownership contract and a strict Worker video rejection. Its workflow explicitly asserts exactly one video route that returns `SERVER_SCENE_QA_NOT_AVAILABLE`, no video provider submission code, and no active `if (mode === "video") {` provider handler.
+- PR #50 head `b8d46d8a60a247950fe8aa9bec12eecfbd219312` — no pull-request workflow run is recorded for this head. Adds a shared default-closed `image`/`image_edit`/`video` cost firewall and an offline regression test. Its workflow patch still expects the older CORS header string `Authorization, Content-Type`, whereas PR #45 expands CORS for `X-LUNA-Owner-Token`; this assertion must be reconciled rather than copied verbatim.
+
+### Integration decision
+- Do **not** merge PR #45, #46, or #50 independently. Their Worker and workflow contracts are not interchangeable.
+- The direct semantic conflict is video handling: PR #45 retains a video handler behind two gates, while PR #46 requires that no provider handler exist at all until trusted scene QA is implemented. For the current project state, the safer invariant is PR #46's hard rejection/no provider submission, while retaining PR #45's authenticated R2/owner-anchor work behind explicit storage and owner-authorization checks.
+- Retain one and only one shared default-closed cost guard for image, image_edit, and video, positioned after request authentication/body validation and before any generation route. Keep read-only health/ping and non-generation script/TTS paths available as intended, subject to their own safety checks.
+- Preserve PR #45's owner-token CORS header and never weaken owner-only anchor approval to the ordinary Producer token.
+- The integrated workflow must test the final chosen Worker contract, not retain mutually contradictory assertions from the source PRs.
+
+### Next engineering action
+Create a dedicated integration branch from current `main`, then port only the non-conflicting modules/tests and implement the single fail-closed Worker contract above. Run the complete offline quality-gate suite on that branch. Do not deploy, configure secrets, create/modify R2 buckets, or enable generation as part of this integration step.
