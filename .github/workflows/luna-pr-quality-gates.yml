@@ -148,15 +148,19 @@ jobs:
             'Keyless Murakumo fallback must be wired into screenplay, director, and production-pack routes');
 
           assert.match(html, /id="characterAnchorReview"/,
-            'Producer must expose the owner-reviewed character anchor workflow');
+            'Producer must expose the private character-reference candidate workflow');
           assert.match(html, /mode:'asset_put'/,
-            'Character anchor UI must upload reference images through the private asset route');
+            'Character anchor UI must upload candidate images through the private asset route');
           assert.match(html, /mode:'asset_get'/,
-            'Character anchor UI must read back the exact stored reference image before review');
-          assert.match(html, /mode:'character_anchor_approve'/,
-            'Character anchor UI must submit explicit owner approval only after review');
-          assert.match(html, /mode:'character_anchor_get'/,
-            'Character anchor UI must support verified approval retrieval');
+            'Character anchor UI must read back the exact stored candidate image before review');
+          assert.doesNotMatch(html, /mode:'character_anchor_approve'|mode:'character_anchor_get'/,
+            'Browser UI must never invoke owner-only approval or retrieval routes');
+          assert.match(html, /payload\?\.mode==='character_anchor_approve'\|\|payload\?\.mode==='character_anchor_get'/,
+            'Browser helper must explicitly reject owner-only operations');
+          assert.match(html, /id="anchorStorageKey"/,
+            'Producer must expose the exact private storage key for the local owner CLI');
+          assert.match(html, /OWNER_ANCHOR_ADMIN\.md/,
+            'Producer must direct the owner to the separate local approval procedure');
           for (const key of ['faceAppearanceReviewed','hairAndStyleReviewed','neckAndBodyContinuityReviewed',
             'bodyProportionsReviewed','handsAndAnatomyReviewed','lightingAndImageQualityReviewed',
             'characterDistinctnessReviewed']) {
