@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-// Import the real Worker module as ESM without changing the repository's module mode.
-const workerSource = await readFile(new URL("../worker.js", import.meta.url), "utf8");
-const workerModuleUrl = "data:text/javascript;base64," + Buffer.from(workerSource).toString("base64");
-const { default: worker } = await import(workerModuleUrl);
+import worker from "../worker.js";
 
 const allowedOrigin = "https://madahisaeid200-glitch.github.io";
 
