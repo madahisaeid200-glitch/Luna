@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - name: Parse Worker JavaScript
         run: node --check worker.js
+      - name: Exercise default-closed media generation firewall
+        run: node --test tests/worker-generation-cost-firewall.test.mjs
       - name: Parse producer scripts and test episode safeguards
         run: |
           node <<'NODE'
@@ -356,7 +358,7 @@ assert.match(worker, /env\.LUNA_ACCESS_TOKEN/,
     steps:
       - name: Verify Preview health and reject a dummy token
         env:
-          PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
+          PREVIEW_WORKER_URL: https://b834e152-orange-firefly-6434.madahisaeid200.workers.dev/
           ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
         run: |
           node <<'NODE'
