@@ -281,3 +281,38 @@ Inspect the exact Library image candidates from 2026-11-19 and 2026-11-21, compa
 - Inspected five additional LUNA-oriented Library images created on 2026-11-19 between 11:12 and 11:16 UTC: three single portraits and two multi-panel collages. They show a brunette woman with light-looking eyes; the set includes hand-to-cheek poses and strongly emphasized body proportions / lingerie styling. These are not suitable as production references without further owner review and are not evidence of final approval.
 - The dark-hair/light-eyes request from 08:33 UTC cannot safely be mapped to these 11:12 UTC files solely from timestamp proximity; no exact prompt-to-image or feedback-to-image link was recovered.
 - The image inspection expands the candidate inventory but does not resolve the canonical identity. LUNA and LEO remain UNVERIFIED. No production video test is authorized by this evidence.
+
+
+## 2026-12-14 — Engineering integration checkpoint
+
+This entry distinguishes code present on draft branches from features active in Production.
+
+### Durable project records and backups
+- The repository-root `PROJECT_LEDGER.md` on `main` is the project control record. This continuation is recorded on the documentation branch for review; it is not yet merged.
+- PR #37 (`feat/producer-full-backup-export`) remains OPEN / DRAFT. Its implementation exports browser-local profile, episodes, and IndexedDB images, and adds a journaled restore foundation. It is **not cloud synchronization or server-side durable storage**.
+- PR #37's own report says its latest recorded CI run #616 passed four jobs, but real Android Chrome populated-data export, actual downloaded-file digest verification, mobile quota/memory behavior, stale-tab coordination, and cross-device restore remain unverified. No restore UI is enabled. Keep it draft and unmerged.
+- Backup export is a recovery bridge, not a substitute for server-side asset persistence.
+
+### Private asset storage and character anchors
+- PR #45 (`feat/luna-episode-qa-contract`) remains OPEN / DRAFT. Its latest recorded quality-gates run #49087995448 completed successfully; Preview smoke was skipped because no Preview deployment is provisioned.
+- The branch contains tested offline implementations for authenticated image upload/readback, server-generated SHA-256 manifests, immutable owner-reviewed character-anchor records, and fail-closed episode QA contracts.
+- The current `main` `wrangler.toml` contains no `LUNA_ASSETS` R2 binding. PR #45's `docs/R2_PROVISIONING_CHECKLIST.md` explicitly requires an owner-created private Preview bucket with an exact confirmed name, a separate Preview `LUNA_ACCESS_TOKEN`, and an independent `LUNA_OWNER_TOKEN`. The owner token is not configured and the Preview bucket does not exist/has not been confirmed.
+- Therefore the R2 routes are not operational in the deployed Worker. No real R2 round-trip, persistent character-anchor approval, or Production asset storage has been verified. Do not claim cloud persistence is active.
+- Production R2 provisioning is a separate later phase and requires separate owner confirmation and approval. Never point Preview at Production storage.
+
+### QA and generation safeguards / branch integration
+- PR #46 (`feat/scene-qa-v1-contract`) is a separate overlapping proposal. It and PR #45 both change `worker.js`, `producer.html`, and the quality-gates workflow. They must not be merged independently or assumed equivalent; reconcile their contracts and tests first.
+- PR #45 itself contains a default-closed media-generation firewall and blocks video until trusted server-side QA is available.
+- PR #50 (`fix/main-worker-generation-cost-firewall`) is OPEN and non-draft, but the latest head has no recorded pull-request workflow runs. Its change overlaps the generation firewall in PR #45. Do not merge either independently without comparing the exact final Worker behavior and running the full quality gates on a reconciled branch.
+- No production deploy, R2 write, secret update, image/video generation, or paid provider call was performed during this review.
+
+### Next engineering sequence
+1. Reconcile PR #45, #46, and #50 into one reviewed Worker/Producer/workflow change set; preserve the strongest fail-closed behavior and eliminate duplicate/conflicting route logic.
+2. Keep the generation firewall closed and run the complete CI suite on the reconciled branch.
+3. Prepare the Preview R2 setup instructions for the owner. Do not invent bucket names or secrets; wait for the owner-created exact Preview bucket and separately configured Preview credentials before any real storage test.
+4. Verify a synthetic PNG upload/readback and server-side digest in Preview before storing real character images.
+5. Only after durable storage works, resume exact Library-to-conversation reconciliation and owner approval of the two canonical character anchors.
+6. Keep browser backup PR #37 separate as a local portability/recovery feature; do not represent it as cloud persistence.
+
+### Explicit status correction
+The earlier phrase “persistent storage architecture” refers to design and draft-branch implementation only. As of this checkpoint, **persistent R2 storage is not active in Production or Preview**. This distinction must be maintained in every future status report.
