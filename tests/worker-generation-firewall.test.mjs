@@ -41,7 +41,7 @@ test("image, image_edit, and video are rejected before any provider call while t
         body.code,
         "IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL"
       );
-      assert.equal(body.generationEnabled, false);
+      assert.equal(body.generationStarted, false);
       assert.equal(body.noProviderRequestStarted, true);
     }
 
@@ -86,7 +86,7 @@ test("video remains blocked even when the owner cost window is open and browser 
 
     assert.equal(response.status, 503);
     assert.equal(body.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
-    assert.equal(body.generationEnabled, false);
+    assert.equal(body.generationStarted, false);
     assert.equal(body.noProviderRequestStarted, true);
     assert.equal(body.identityVerified, false);
     assert.equal(body.generationAuthorized, false);
