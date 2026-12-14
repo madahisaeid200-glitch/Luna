@@ -254,3 +254,23 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 1. Reconcile PR #37 with current main without losing its six-file backup-export work; retain draft status until real-browser verification is complete.
 2. Recover exact LUNA/LEO candidate-to-feedback mapping and prepare the review set; keep all candidates non-canonical until explicit approval.
 3. Continue only after the real mobile download test or character-reference evidence is available; do not claim either as complete based on CI or documentation.
+
+
+## 11. Session checkpoint — 2026-12-14
+
+### Work completed
+- Re-read this ledger and the asset registry before continuing, as required by the project operating rules.
+- Recovered additional historical conversation evidence for the 2026-11-19 LUNA/LEO visual review and recorded the exact feedback separately from image-file inventory.
+- Confirmed that the 2026-10-28 FLUX image-generation attempt failed with an unsupported `/seed` property; no successful canonical image or approved asset ID can be inferred from that attempt.
+- Confirmed that the 2026-12-03 continuity/QA discussion required separate LUNA and LEO reference IDs and SHA-256 values, but did not identify final approved images or establish explicit image approval.
+- No candidate has been promoted. Both canonical visual references remain **UNVERIFIED**.
+- No new portrait was generated, no image/video provider was called, no quota was consumed, and no production deployment or secret change was made.
+
+### New binding interpretation
+- The 2026-11-19 feedback rejects the then-current pair of faces; it must not be silently mapped to a later Library file without exact image-to-message evidence.
+- “LEO بد نیست” is provisional feedback only, not approval.
+- The dark-hair/light-eyes LUNA request is an experiment instruction, not approval of any resulting portrait.
+- The next creative task is asset-to-conversation reconciliation: inspect the exact candidate Library images and identify which image was visible at each relevant feedback turn. If that mapping or explicit final approval cannot be established, keep the status UNVERIFIED.
+
+### Next single action
+Inspect the exact Library image candidates from 2026-11-19 and 2026-11-21, compare them against the conversation chronology, and update the registry with exact IDs and visual observations only. Do not start motion generation until the user explicitly approves the exact LUNA and LEO image versions.
