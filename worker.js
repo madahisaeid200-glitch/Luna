@@ -468,6 +468,10 @@ export default {
     if (mode === "video") return json({
       ok: false,
       code: "SERVER_SCENE_QA_NOT_AVAILABLE",
+      status: "REVIEW",
+      accepted: false,
+      identityVerified: false,
+      biometricRecognitionPerformed: false,
       error: "Video generation remains disabled until trusted server-side scene QA, temporal QA, and owner review are implemented.",
       generationEnabled: false,
       noProviderRequestStarted: true,
