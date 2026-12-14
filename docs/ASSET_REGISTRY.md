@@ -90,3 +90,26 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+## Recovered approval evidence — 2026-12-14
+
+This section records conversation feedback recovered after the initial inventory. It does not identify a specific Library image unless direct image-to-message evidence exists.
+
+| Conversation time (UTC) | Recovered feedback | Interpretation | Exact asset mapping |
+|---|---|---|---|
+| 2026-11-19 08:24:23 | «قیافه هاشونو دوست ندار نه لونا نه لیو» | REJECTED: both faces shown in that turn. | Not conclusively mapped to a Library file. |
+| 2026-11-19 08:25:57 | «خیلی خوشکل و جذاب» | Design requirement for both characters; not asset approval. | None. |
+| 2026-11-19 08:31:42 | «لئو بد نیست» | LEO candidate shown in that exchange was provisionally acceptable as a comparison lead only; not final approval. | Not conclusively mapped to a Library file. |
+| 2026-11-19 08:31:42 | «دختره ولی نه دوست ندارم» | REJECTED: LUNA candidate shown in that exchange. | Not conclusively mapped to a Library file. |
+| 2026-11-19 08:33:15 | Request to test LUNA with dark hair and light eyes. | EXPERIMENT requested; no resulting image is approved by this statement. | No exact output confirmed. |
+
+### Additional chronology checks
+- 2026-10-28: the recorded FLUX image-generation attempt failed with error 5006 because the request included unsupported `/seed`. A later statement that the parameter was removed is not evidence that a successful canonical image was produced or approved.
+- 2026-12-03: the project discussion confirmed that LUNA and LEO must each have separate reference IDs and SHA-256 values. It did not name the final image files or record explicit approval of either exact image.
+
+### Binding asset rules
+- Keep both canonical references UNVERIFIED until exact image-to-message mapping and explicit approval are established.
+- Do not relabel the LEO “not bad” candidate as APPROVED.
+- Do not treat the dark-hair/light-eyes request as approval of a generated LUNA portrait.
+- Do not use any of these provisional candidates for production motion generation.
