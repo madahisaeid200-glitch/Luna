@@ -223,9 +223,12 @@ test("video generation is blocked before external upload while server QA remains
   assert.equal(response.status, 409);
   assert.equal(result.status, "REVIEW");
   assert.equal(result.accepted, false);
+  assert.equal(result.code, "SERVER_SCENE_QA_NOT_AVAILABLE");
+  assert.equal(result.generationEnabled, false);
+  assert.equal(result.noProviderRequestStarted, true);
+  assert.equal(result.identityVerified, false);
   assert.equal(result.generationAuthorized, false);
   assert.equal(result.generationStarted, false);
-  assert.equal(result.code, "PRIVATE_ASSET_BINDING_NOT_CONFIGURED");
 });
 
 test("episode_qa route rejects missing or invalid owner credentials before routing", async () => {
