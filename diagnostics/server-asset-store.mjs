@@ -90,7 +90,11 @@ export async function getVerifiedImageAsset({ bucket, storageKey } = {}) {
 
   let manifest;
   try {
-    manifest = JSON.parse(await manifestObject.text());
+    const rawManifest = await manifestObject.text();
+    if (new TextEncoder().encode(rawManifest).byteLength !== manifestObject.size) {
+      return { valid: false, code: "ASSET_MANIFEST_SIZE_MISMATCH" };
+    }
+    manifest = JSON.parse(rawManifest);
   } catch {
     return { valid: false, code: "ASSET_MANIFEST_UNREADABLE" };
   }
