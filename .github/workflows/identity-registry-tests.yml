@@ -1,0 +1,30 @@
+name: LUNA identity registry tests
+
+on:
+  pull_request:
+    paths:
+      - "worker.js"
+      - "tests/**"
+      - ".github/workflows/identity-registry-tests.yml"
+  push:
+    branches: ["feat/private-canonical-identity-registry"]
+    paths:
+      - "worker.js"
+      - "tests/**"
+      - ".github/workflows/identity-registry-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  identity-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check Worker
+        run: node --check worker.js
+      - name: Test private identity registry
+        run: node --test tests/identity-registry.test.mjs
