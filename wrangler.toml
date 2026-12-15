@@ -6,6 +6,11 @@ workers_dev = true
 [ai]
 binding = "AI"
 
+[[r2_buckets]]
+binding = "IDENTITY_BUCKET"
+bucket_name = "luna-identity-assets"
+preview_bucket_name = "luna-identity-assets-preview"
+
 [previews]
 # Preview builds intentionally omit the production AI binding; keyless fallbacks remain available.
 
