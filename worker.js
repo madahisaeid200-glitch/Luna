@@ -506,7 +506,11 @@ export default {
             "Content-Type": videoType.includes("video") ? videoType : "video/mp4",
             "Content-Disposition": "attachment; filename=\"LUNA-Wan2.2-I2V.mp4\"",
             "Cache-Control": "no-store",
-            "X-LUNA-Video-Engine": "Wan2.2-14B-Fast-I2V"
+            "X-LUNA-Video-Engine": "Wan2.2-14B-Fast-I2V",
+            "X-LUNA-Identity-Source": "private-r2-canonical",
+            "X-LUNA-Character": characterId,
+            "X-LUNA-Identity-Version": canonicalPackVersion,
+            "X-LUNA-Identity-SHA256": imageDataHash
           }
         });
       } catch (error) {
