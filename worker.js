@@ -397,8 +397,30 @@ export default {
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
-      return json({ error: "Character video generation is paused until the source scene has verified canonical identity lineage and the provider adapter confirms the reference was transmitted.", code: "IDENTITY_LINEAGE_REQUIRED" }, 409);
-      const imageData = typeof body.image === "string" ? body.image : "";
+      // Resolve the approved portrait server-side. Never trust a browser-supplied image
+      // as the identity source for a character video job.
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "Select LUNA or LEO for a canonical-reference video job.", code: "CHARACTER_REQUIRED" }, 400);
+      const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+      if (!canonical || canonical.status !== "APPROVED" || !canonical.assetId || !canonical.sha256 || !canonical.packVersion) {
+        return json({ error: "No approved canonical portrait exists for " + characterId + ". Upload and explicitly approve one in Producer first.", code: "CANONICAL_IDENTITY_MISSING" }, 409);
+      }
+      const referenceObject = await env.IDENTITY_BUCKET.get(canonical.assetId);
+      if (!referenceObject) return json({ error: "The approved canonical portrait is missing from private storage.", code: "CANONICAL_ASSET_MISSING" }, 409);
+      if (referenceObject.size > 6_000_000) return json({ error: "The approved canonical portrait exceeds the 6 MB video reference limit.", code: "CANONICAL_ASSET_TOO_LARGE" }, 413);
+      const referenceBytes = new Uint8Array(await referenceObject.arrayBuffer());
+      const referenceDigest = await crypto.subtle.digest("SHA-256", referenceBytes);
+      const referenceSha = Array.from(new Uint8Array(referenceDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+      if (referenceSha !== canonical.sha256 || (referenceObject.customMetadata?.sha256 && referenceObject.customMetadata.sha256 !== referenceSha)) {
+        return json({ error: "The approved canonical portrait failed its SHA-256 integrity check.", code: "CANONICAL_HASH_MISMATCH" }, 409);
+      }
+      let referenceBinary = "";
+      for (let offset = 0; offset < referenceBytes.length; offset += 0x8000) referenceBinary += String.fromCharCode(...referenceBytes.subarray(offset, offset + 0x8000));
+      const referenceMime = canonical.mimeType || referenceObject.httpMetadata?.contentType || "image/jpeg";
+      const imageData = "data:" + referenceMime + ";base64," + btoa(referenceBinary);
+      const imageDataHash = referenceSha;
+      const canonicalPackVersion = canonical.packVersion;
       const promptText = String(body.prompt || "").trim().slice(0, 1800);
       const durationSeconds = Math.max(0.5, Math.min(5, Number(body.durationSeconds) || 3.5));
       const steps = Math.max(1, Math.min(8, Math.round(Number(body.steps) || 4)));
