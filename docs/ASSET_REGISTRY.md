@@ -90,3 +90,28 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+## Recovered contact-sheet inventory — reviewed 2026-12-15
+
+The two contact-sheet files below were materialized from the Library and compared byte-for-byte. Their SHA-256 values are identical, so the second is an exact duplicate of the first. Neither file is a clean generation reference; each is a 3×3 comparison sheet with labels.
+
+| Library file ID | Filename | SHA-256 | Status / use |
+|---|---|---|---|
+| file_0000000020b48210bb91df26324ba7a3 | luna_candidates_contact.png | 926f6693171f7f86fac350335cab90e5fa571caf11f375687d68aa5d52c06072 | UNVERIFIED contact sheet; comparison only |
+| file_000000000bb48210a8c0e411e57c18af | luna_candidates_contact(1).png | 926f6693171f7f86fac350335cab90e5fa571caf11f375687d68aa5d52c06072 | EXACT BYTE DUPLICATE of the preceding sheet; do not treat as a second candidate |
+
+The sheet contains multiple LUNA-looking female portrait variants and multiple LEO-looking male portrait variants. The neutral studio female portrait is a useful candidate for a controlled review because the face is unobstructed and lighting/background are simple. The dark-suited male portrait is similarly useful as a neutral comparison frame. These are technical candidate assessments only, not canonical approvals. The sheet itself is not a suitable model input because it contains several faces and text labels.
+
+Additional individual Library candidates surfaced in the same inventory and remain UNVERIFIED:
+
+| Library file ID | Filename | Provisional character | Known restriction |
+|---|---|---|---|
+| file_00000000c2c881f591e2d1d42d543a6a | Elegant Studio Beauty Portrait.png | LUNA candidate | Neutral studio portrait; no approval evidence |
+| file_00000000195881f58bc26a98aada8572 | Professional Studio Headshot.png | LUNA candidate | Neutral studio portrait; no approval evidence |
+| file_00000000fd7c81f5b01c0f57c128e7d0 | Elegant Luna Portrait with White Roses.png | LUNA candidate | Hand touches cheek; occlusion/motion review needed |
+| file_000000005e90824392cba3f379280a23 | Cinematic Portrait in Black Attire.png | LEO candidate | Neutral dark-attire portrait; no approval evidence |
+| file_00000000369c82439910098b4bee51e4 | Refined Portrait in a Sophisticated Study.png | LEO candidate | Seated/angled portrait; no approval evidence |
+| file_00000000fe48824389870708d0545713 | Relaxed Portrait in a Modern Lounge.png | LEO candidate | Seated pose; no approval evidence |
+
+No Library image was deleted or promoted. The private R2 identity vault is still the intended project source of truth after setup; these Library files remain historical candidates, not active canonical references. Before any cleanup, retain an immutable inventory and confirm which exact files are safe to archive or remove.

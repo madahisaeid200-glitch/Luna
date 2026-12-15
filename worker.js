@@ -188,6 +188,193 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
+    // Private, project-level canonical identity registry. R2 is the source of truth;
+    // browser IndexedDB must remain a cache only.
+    const identityJson = async (key) => {
+      if (!env.IDENTITY_BUCKET) return null;
+      const object = await env.IDENTITY_BUCKET.get(key);
+      if (!object) return null;
+      try { return await object.json(); } catch { return null; }
+    };
+    const identityUnavailable = () => json({
+      error: "The private identity asset store is not configured.",
+      code: "IDENTITY_STORE_UNAVAILABLE",
+      details: "Create the private Cloudflare R2 bucket and bind it as IDENTITY_BUCKET before using canonical identity storage."
+    }, 503);
+    if (mode === "identity_status") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characters = {};
+      for (const characterId of ["LUNA", "LEO"]) {
+        const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+        const listed = await env.IDENTITY_BUCKET.list({ prefix: "identity/candidates/" + characterId + "/", limit: 50 });
+        characters[characterId] = {
+          canonical,
+          candidates: (listed.objects || []).map(object => ({
+            assetId: object.key,
+            sha256: object.customMetadata?.sha256 || "",
+            mimeType: object.customMetadata?.mimeType || "",
+            size: object.size,
+            uploadedAt: object.uploaded?.toISOString?.() || null
+          }))
+        };
+      }
+      return json({ ok: true, sourceOfTruth: "private-r2", characters });
+    }
+    if (mode === "identity_upload") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "characterId must be LUNA or LEO." }, 400);
+      const dataUrl = typeof body.image === "string" ? body.image : "";
+      const match = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match || dataUrl.length > 8_000_000) return json({ error: "Upload a PNG, JPEG or WebP image smaller than 6 MB." }, 400);
+      const mimeType = match[1].toLowerCase();
+      const binary = atob(match[2]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      if (!bytes.length || bytes.length > 6_000_000) return json({ error: "Image file is empty or exceeds 6 MB." }, 413);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
+      const assetId = "identity/candidates/" + characterId + "/" + sha256 + "." + extension;
+      const existing = await env.IDENTITY_BUCKET.head(assetId);
+      if (!existing) {
+        await env.IDENTITY_BUCKET.put(assetId, bytes, {
+          httpMetadata: { contentType: mimeType, cacheControl: "private, no-store" },
+          customMetadata: { characterId, sha256, mimeType, status: "UNVERIFIED", uploadedAt: new Date().toISOString() }
+        });
+      }
+      return json({ ok: true, assetId, characterId, sha256, mimeType, bytes: bytes.length, status: "UNVERIFIED", duplicate: Boolean(existing) }, 201);
+    }
+    if (mode === "identity_derived_register") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "characterId must be LUNA or LEO." }, 400);
+      const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+      if (!canonical || canonical.status !== "APPROVED" || !canonical.sha256 || !canonical.packVersion) {
+        return json({ error: "An approved canonical identity is required before registering a derived image.", code: "CANONICAL_IDENTITY_MISSING" }, 409);
+      }
+      if (body.canonicalPackVersion !== canonical.packVersion || body.canonicalSha256 !== canonical.sha256) {
+        return json({ error: "The submitted canonical identity version is stale or does not match the current approved reference.", code: "CANONICAL_VERSION_MISMATCH" }, 409);
+      }
+      const parentAssetId = String(body.parentAssetId || "");
+      if (parentAssetId !== canonical.assetId) {
+        return json({ error: "Only a direct canonical reference can be registered until trusted derived-parent validation is implemented.", code: "UNTRUSTED_PARENT_ASSET" }, 409);
+      }
+      const dataUrl = typeof body.image === "string" ? body.image : "";
+      const match = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match || dataUrl.length > 8_000_000) return json({ error: "Upload a PNG, JPEG or WebP image smaller than 6 MB." }, 400);
+      const mimeType = match[1].toLowerCase();
+      const binary = atob(match[2]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      if (!bytes.length || bytes.length > 6_000_000) return json({ error: "Image file is empty or exceeds 6 MB." }, 413);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
+      const assetId = "identity/derived/" + characterId + "/" + sha256 + "." + extension;
+      const lineage = {
+        assetId, characterId, sha256, mimeType, bytes: bytes.length,
+        status: "UNVERIFIED_DERIVATION",
+        canonicalPackVersion: canonical.packVersion,
+        canonicalSha256: canonical.sha256,
+        parentAssetId: canonical.assetId,
+        claimedProvider: String(body.provider || "unspecified").slice(0, 80),
+        claimedModel: String(body.model || "unspecified").slice(0, 120),
+        providerJobId: String(body.providerJobId || "").slice(0, 160) || null,
+        registeredAt: new Date().toISOString(),
+        verification: "Upload and metadata are recorded; provider-side reference transmission has not been independently attested."
+      };
+      if (!await env.IDENTITY_BUCKET.head(assetId)) {
+        await env.IDENTITY_BUCKET.put(assetId, bytes, {
+          httpMetadata: { contentType: mimeType, cacheControl: "private, no-store" },
+          customMetadata: { characterId, sha256, mimeType, status: lineage.status, canonicalPackVersion: canonical.packVersion, canonicalSha256: canonical.sha256, parentAssetId: canonical.assetId }
+        });
+      }
+      await env.IDENTITY_BUCKET.put("identity/lineage/" + characterId + "/" + sha256 + ".json", JSON.stringify(lineage), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
+      });
+      return json({ ok: true, lineage }, 201);
+    }
+    if (mode === "identity_manifest") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characters = {};
+      for (const characterId of ["LUNA", "LEO"]) {
+        const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+        characters[characterId] = canonical && canonical.status === "APPROVED" && canonical.assetId && canonical.sha256
+          ? { status: "APPROVED", packVersion: canonical.packVersion, assetId: canonical.assetId, sha256: canonical.sha256, mimeType: canonical.mimeType }
+          : { status: "MISSING" };
+      }
+      const ready = Object.values(characters).every(item => item.status === "APPROVED");
+      return json({ ok: true, ready, sourceOfTruth: "private-r2", characters, generationEnabled: false, note: "A manifest confirms approved references exist; provider adapters and derived-asset lineage are still required before generation." });
+    }
+    if (mode === "identity_asset_get") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const assetId = String(body.assetId || "");
+      const candidateMatch = assetId.match(/^identity\/(?:candidates|derived)\/(LUNA|LEO)\/([a-f0-9]{64})\.(png|jpg|webp)$/i);
+      const canonicalMatch = assetId.match(/^identity\/canonical\/(LUNA|LEO)$/i);
+      let objectKey = assetId;
+      let expectedSha = "";
+      if (canonicalMatch) {
+        const canonical = await identityJson(assetId + ".json");
+        if (!canonical || canonical.status !== "APPROVED" || !canonical.assetId || !canonical.sha256) return json({ error: "No approved canonical identity exists for this character." }, 404);
+        objectKey = canonical.assetId;
+        expectedSha = canonical.sha256;
+      } else if (!candidateMatch) {
+        return json({ error: "Invalid candidate or canonical identity asset ID." }, 400);
+      }
+      const object = await env.IDENTITY_BUCKET.get(objectKey);
+      if (!object) return json({ error: "Identity asset not found." }, 404);
+      if (object.size > 6_000_000) return json({ error: "Identity asset exceeds the preview limit." }, 413);
+      const bytes = new Uint8Array(await object.arrayBuffer());
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const actualSha = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      if ((expectedSha && actualSha !== expectedSha) || (object.customMetadata?.sha256 && actualSha !== object.customMetadata.sha256)) {
+        return json({ error: "Identity asset integrity check failed.", code: "IDENTITY_HASH_MISMATCH" }, 409);
+      }
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      const mimeType = object.customMetadata?.mimeType || object.httpMetadata?.contentType || "image/jpeg";
+      return json({ ok: true, assetId: objectKey, sha256: actualSha, mimeType, image: "data:" + mimeType + ";base64," + btoa(binary) });
+    }
+    if (mode === "identity_approve") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      const assetId = String(body.assetId || "");
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "characterId must be LUNA or LEO." }, 400);
+      if (body.confirmation !== "APPROVE_CANONICAL_IDENTITY") return json({ error: "Explicit canonical identity approval is required." }, 400);
+      const expectedPrefix = "identity/candidates/" + characterId + "/";
+      if (!assetId.startsWith(expectedPrefix) || !/^[a-f0-9]{64}\.(png|jpg|webp)$/i.test(assetId.slice(expectedPrefix.length))) {
+        return json({ error: "Candidate asset does not belong to this character or has an invalid ID." }, 400);
+      }
+      const candidate = await env.IDENTITY_BUCKET.head(assetId);
+      if (!candidate || candidate.customMetadata?.characterId !== characterId) return json({ error: "Candidate image was not found in the private identity store." }, 404);
+      const canonicalKey = "identity/canonical/" + characterId + ".json";
+      const current = await identityJson(canonicalKey);
+      const currentVersion = current?.packVersion || null;
+      const expectedVersion = body.expectedCurrentVersion || null;
+      if (currentVersion !== expectedVersion) return json({ error: "Canonical pack changed since it was reviewed. Refresh identity status before approving.", code: "IDENTITY_VERSION_CONFLICT", currentVersion }, 409);
+      const nextVersion = (current?.versionNumber || 0) + 1;
+      const record = {
+        characterId,
+        packVersion: characterId + "-REF-v" + nextVersion,
+        versionNumber: nextVersion,
+        assetId,
+        sha256: candidate.customMetadata?.sha256 || "",
+        mimeType: candidate.customMetadata?.mimeType || "",
+        bytes: candidate.size,
+        status: "APPROVED",
+        approvalMethod: "explicit-producer-confirmation",
+        approvedAt: new Date().toISOString(),
+        supersedes: currentVersion
+      };
+      await env.IDENTITY_BUCKET.put("identity/history/" + characterId + "/" + record.packVersion + ".json", JSON.stringify(record), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
+      });
+      await env.IDENTITY_BUCKET.put(canonicalKey, JSON.stringify(record), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
+      });
+      return json({ ok: true, canonical: record });
+    }
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
@@ -210,7 +397,30 @@ export default {
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
-      const imageData = typeof body.image === "string" ? body.image : "";
+      // Resolve the approved portrait server-side. Never trust a browser-supplied image
+      // as the identity source for a character video job.
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "Select LUNA or LEO for a canonical-reference video job.", code: "CHARACTER_REQUIRED" }, 400);
+      const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+      if (!canonical || canonical.status !== "APPROVED" || !canonical.assetId || !canonical.sha256 || !canonical.packVersion) {
+        return json({ error: "No approved canonical portrait exists for " + characterId + ". Upload and explicitly approve one in Producer first.", code: "CANONICAL_IDENTITY_MISSING" }, 409);
+      }
+      const referenceObject = await env.IDENTITY_BUCKET.get(canonical.assetId);
+      if (!referenceObject) return json({ error: "The approved canonical portrait is missing from private storage.", code: "CANONICAL_ASSET_MISSING" }, 409);
+      if (referenceObject.size > 6_000_000) return json({ error: "The approved canonical portrait exceeds the 6 MB video reference limit.", code: "CANONICAL_ASSET_TOO_LARGE" }, 413);
+      const referenceBytes = new Uint8Array(await referenceObject.arrayBuffer());
+      const referenceDigest = await crypto.subtle.digest("SHA-256", referenceBytes);
+      const referenceSha = Array.from(new Uint8Array(referenceDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+      if (referenceSha !== canonical.sha256 || (referenceObject.customMetadata?.sha256 && referenceObject.customMetadata.sha256 !== referenceSha)) {
+        return json({ error: "The approved canonical portrait failed its SHA-256 integrity check.", code: "CANONICAL_HASH_MISMATCH" }, 409);
+      }
+      let referenceBinary = "";
+      for (let offset = 0; offset < referenceBytes.length; offset += 0x8000) referenceBinary += String.fromCharCode(...referenceBytes.subarray(offset, offset + 0x8000));
+      const referenceMime = canonical.mimeType || referenceObject.httpMetadata?.contentType || "image/jpeg";
+      const imageData = "data:" + referenceMime + ";base64," + btoa(referenceBinary);
+      const imageDataHash = referenceSha;
+      const canonicalPackVersion = canonical.packVersion;
       const promptText = String(body.prompt || "").trim().slice(0, 1800);
       const durationSeconds = Math.max(0.5, Math.min(5, Number(body.durationSeconds) || 3.5));
       const steps = Math.max(1, Math.min(8, Math.round(Number(body.steps) || 4)));
@@ -232,7 +442,8 @@ export default {
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         const form = new FormData();
         form.append("files", new Blob([bytes], { type: mime }), "luna-reference." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
-        const uploadResponse = await wanFetch(space + "/gradio_api/upload", { method: "POST", body: form }, 20_000);
+        const hfHeaders = env.HF_TOKEN ? { "X-HF-Authorization": "Bearer " + env.HF_TOKEN } : {};
+        const uploadResponse = await wanFetch(space + "/gradio_api/upload", { method: "POST", headers: hfHeaders, body: form }, 20_000);
         if (!uploadResponse.ok) throw new Error("Wan reference upload failed (HTTP " + uploadResponse.status + ").");
         const uploaded = await uploadResponse.json();
         const uploadedPath = Array.isArray(uploaded) ? uploaded[0] : uploaded?.path;
@@ -252,7 +463,7 @@ export default {
         };
         const submitResponse = await wanFetch(space + "/gradio_api/call/generate_video", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...hfHeaders },
           body: JSON.stringify(payload)
         }, 20_000);
         if (!submitResponse.ok) {
@@ -261,15 +472,26 @@ export default {
         }
         const submitted = await submitResponse.json();
         if (!submitted?.event_id) throw new Error("Wan did not return a generation job ID.");
-        const resultResponse = await wanFetch(space + "/gradio_api/call/generate_video/" + encodeURIComponent(submitted.event_id), {}, 180_000);
+        const resultResponse = await wanFetch(space + "/gradio_api/call/generate_video/" + encodeURIComponent(submitted.event_id), { headers: hfHeaders }, 180_000);
         if (!resultResponse.ok) throw new Error("Wan result polling failed (HTTP " + resultResponse.status + ").");
         const eventText = await resultResponse.text();
-        const dataLines = eventText.split(/\r?\n/).filter(line => line.startsWith("data:"));
+        // Gradio streams multiple SSE events (progress, complete, or error).
+        // Never treat an arbitrary JSON progress payload as a finished video.
+        const sseEvents = eventText.split(/\r?\n\r?\n/).map(block => {
+          const eventLine = block.split(/\r?\n/).find(line => line.startsWith("event:"));
+          const dataLines = block.split(/\r?\n/).filter(line => line.startsWith("data:"));
+          return {
+            event: eventLine ? eventLine.slice(6).trim() : "message",
+            data: dataLines.map(line => line.slice(5).trim()).join("\n")
+          };
+        }).filter(item => item.data);
+        const errorEvent = sseEvents.find(item => item.event === "error");
+        if (errorEvent) throw new Error("Wan generation event failed: " + errorEvent.data.slice(0, 400));
+        const completeEvent = [...sseEvents].reverse().find(item => item.event === "complete");
+        if (!completeEvent) throw new Error("Wan stream ended without an explicit complete event: " + eventText.slice(-500));
         let resultData = null;
-        for (let i = dataLines.length - 1; i >= 0; i--) {
-          try { resultData = JSON.parse(dataLines[i].slice(5).trim()); break; } catch {}
-        }
-        if (!resultData) throw new Error("Wan returned no completed video result: " + eventText.slice(-500));
+        try { resultData = JSON.parse(completeEvent.data); } catch {}
+        if (!resultData) throw new Error("Wan completion event contained invalid JSON: " + completeEvent.data.slice(0, 400));
         const findFile = (value) => {
           if (!value) return null;
           if (Array.isArray(value)) { for (const item of value) { const found = findFile(item); if (found) return found; } }
@@ -285,7 +507,7 @@ export default {
         if (!fileUrl && file.path) fileUrl = "/gradio_api/file=" + encodeURIComponent(file.path);
         if (fileUrl.startsWith("/")) fileUrl = space + fileUrl;
         if (!/^https:\/\/zerogpu-aoti-wan2-2-fp8da-aoti-faster\.hf\.space\//.test(fileUrl)) throw new Error("Wan returned an unexpected video URL.");
-        const videoResponse = await wanFetch(fileUrl, {}, 20_000);
+        const videoResponse = await wanFetch(fileUrl, { headers: hfHeaders }, 20_000);
         if (!videoResponse.ok) throw new Error("Wan video download failed (HTTP " + videoResponse.status + ").");
         const videoType = videoResponse.headers.get("Content-Type") || "video/mp4";
         if (!videoType.includes("video") && !fileUrl.toLowerCase().endsWith(".mp4")) throw new Error("Wan result is not a video file (" + videoType + ").");
@@ -296,7 +518,11 @@ export default {
             "Content-Type": videoType.includes("video") ? videoType : "video/mp4",
             "Content-Disposition": "attachment; filename=\"LUNA-Wan2.2-I2V.mp4\"",
             "Cache-Control": "no-store",
-            "X-LUNA-Video-Engine": "Wan2.2-14B-Fast-I2V"
+            "X-LUNA-Video-Engine": "Wan2.2-14B-Fast-I2V",
+            "X-LUNA-Identity-Source": "private-r2-canonical",
+            "X-LUNA-Character": characterId,
+            "X-LUNA-Identity-Version": canonicalPackVersion,
+            "X-LUNA-Identity-SHA256": imageDataHash
           }
         });
       } catch (error) {
@@ -934,6 +1160,7 @@ ${script.trim()}`;
     // Mobile-safe reference-image edit: use a normal JSON response rather than a
     // ReadableStream. Some Android/Chrome network paths stall before exposing stream headers.
     if (mode === "image_edit") {
+      return json({ error: "Character image generation is paused until an approved canonical identity manifest and source-image lineage are wired into the provider adapter.", code: "IDENTITY_PIPELINE_NOT_READY" }, 409);
       if (!env.AI) return json({
         error: "Reference-image editing is unavailable on this Preview because its Cloudflare Workers AI binding is intentionally disabled.",
         code: "REFERENCE_EDIT_REQUIRES_WORKERS_AI",
@@ -1012,6 +1239,7 @@ ${script.trim()}`;
     // Generate one real scene image. Cloudflare FLUX is primary; Murakumo Hokusai
     // is a no-key portrait fallback so the daily Cloudflare neuron cap is not a hard stop.
     if (mode === "image") {
+      return json({ error: "Text-only character image generation is disabled. Upload and approve canonical references, then use a provider route that accepts those exact references.", code: "IDENTITY_REFERENCE_REQUIRED" }, 409);
       if (typeof script !== "string" || !script.trim()) return json({ error: "Create the video production pack first." }, 400);
       const prompt = script.trim().slice(0, 2000);
       const generationStartedAt = Date.now();
