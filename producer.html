@@ -45,6 +45,19 @@
 <p class="hint" id="characterStatus" role="status">مشخصات اولیه آماده است.</p>
 </section>
 
+<section class="panel" id="canonicalIdentity">
+<div class="eyebrow">CANONICAL IDENTITY · PRIVATE PROJECT VAULT</div>
+<h2>مرجع دائمی چهره‌ها / Identity Vault</h2>
+<p class="hint">این بخش تصاویر کاندید را در مخزن خصوصی پروژه ذخیره می‌کند. هیچ تصویری خودکار تأیید نمی‌شود؛ فقط تصویری که خودت صریحاً تأیید کنی مرجع رسمی خواهد شد.</p>
+<div class="layout">
+ <div><h3>LUNA</h3><input id="identityLunaFile" type="file" accept="image/png,image/jpeg,image/webp"><button id="uploadIdentityLuna" type="button">ذخیره کاندید LUNA در مخزن خصوصی</button></div>
+ <div><h3>LEO</h3><input id="identityLeoFile" type="file" accept="image/png,image/jpeg,image/webp"><button id="uploadIdentityLeo" type="button">ذخیره کاندید LEO در مخزن خصوصی</button></div>
+</div>
+<div class="actions"><button id="refreshIdentityVault" type="button">بازیابی وضعیت و تصاویر ذخیره‌شده</button></div>
+<p class="hint" id="identityVaultStatus" role="status">برای اتصال به مخزن خصوصی، Worker باید به R2 متصل شده باشد.</p>
+<div id="identityVaultResults"></div>
+</section>
+
 <section class="panel" id="visualProduction">
 <div class="eyebrow">IMAGE → VIDEO · FIRST TEST</div><h2>ساخت تصویر و ویدئوی آزمایشی / Image-to-video test</h2>
 <p class="hint">پس از ساخت تصویر مرجع، Wan 2.2 آن را به یک کلیپ واقعی و متحرک تبدیل می‌کند. تولید از GPU ابری رایگان Hugging Face استفاده می‌کند و ممکن است در صف بماند.</p>
@@ -88,6 +101,58 @@ try{fillCharacterProfile(JSON.parse(localStorage.getItem('lunaCharacterProfile')
 function saveCharacterProfile(showMessage=true){const p=readCharacterProfile();if(!p.lunaName||!p.leoName||!p.lunaLook||!p.leoLook){el('characterStatus').textContent='برای هر دو شخصیت نام و ظاهر وارد کن.';return null}localStorage.setItem('lunaCharacterProfile',JSON.stringify(p));if(showMessage)el('characterStatus').textContent='مشخصات ذخیره شد؛ تولیدهای بعدی از این پروفایل استفاده می‌کنند.';return p}
 el('saveCharacters').onclick=()=>saveCharacterProfile(true);
 el('resetCharacters').onclick=()=>{fillCharacterProfile(null);localStorage.removeItem('lunaCharacterProfile');el('characterStatus').textContent='مشخصات اولیه بازگردانده شد. برای ذخیره دوباره، دکمه ذخیره را بزن.'};
+async function identityVaultPost(payload){
+ const endpoint=(el('aiEndpoint')?.value||'').trim().replace(/\/$/,'');
+ if(!endpoint)throw new Error('آدرس Worker تنظیم نشده است.');
+ const response=await lunaWorkerFetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
+ const raw=await response.text();let data;try{data=JSON.parse(raw)}catch(e){throw new Error('پاسخ مخزن هویت قابل خواندن نیست (HTTP '+response.status+').')}
+ if(!response.ok||data.error)throw new Error(data.error||('HTTP '+response.status));
+ return data;
+}
+function identityFileDataUrl(file){return new Promise((resolve,reject)=>{if(!file)return reject(new Error('ابتدا یک تصویر انتخاب کن.'));if(file.size>6000000)return reject(new Error('حجم تصویر باید کمتر از ۶ مگابایت باشد.'));const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود.'));reader.readAsDataURL(file);});}
+function identityText(tag,content){const node=document.createElement(tag);node.textContent=content;return node;}
+async function loadIdentityVault(){
+ const status=el('identityVaultStatus'),results=el('identityVaultResults');status.textContent='در حال بازیابی مخزن خصوصی…';results.replaceChildren();
+ try{
+  const data=await identityVaultPost({mode:'identity_status'});
+  for(const characterId of ['LUNA','LEO']){
+   const record=data.characters?.[characterId]||{canonical:null,candidates:[]};
+   const section=document.createElement('div');section.className='panel';section.style.marginTop='14px';
+   section.append(identityText('h3',characterId+' · '+(record.canonical?.packVersion||'هنوز مرجع رسمی ندارد')));
+   if(record.canonical) section.append(identityText('p','مرجع رسمی: '+record.canonical.assetId+' | SHA-256: '+record.canonical.sha256+' | تأیید: '+record.canonical.approvedAt));
+   else section.append(identityText('p','هیچ تصویر رسمی برای این شخصیت تأیید نشده است.'));
+   const candidates=(record.candidates||[]).slice(-8).reverse();
+   if(!candidates.length)section.append(identityText('p','هنوز تصویر کاندیدی در مخزن نیست.'));
+   for(const candidate of candidates){
+    const card=document.createElement('div');card.style.cssText='display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;padding:12px;border:1px solid #7775;border-radius:12px;margin:10px 0';
+    const img=document.createElement('img');img.alt=characterId+' candidate';img.style.cssText='width:130px;height:160px;object-fit:cover;border-radius:8px;background:#8882';
+    const info=document.createElement('div');info.style.cssText='min-width:180px;flex:1';
+    info.append(identityText('p','SHA-256: '+candidate.sha256));
+    info.append(identityText('p','وضعیت: کاندید تأییدنشده · '+Math.round((candidate.size||0)/1024)+' KB'));
+    const approve=document.createElement('button');approve.type='button';approve.textContent='تأیید این تصویر به‌عنوان چهره رسمی '+characterId;
+    approve.onclick=async()=>{
+      if(!confirm('آیا دقیقاً همین تصویر را به‌عنوان مرجع رسمی و نسخه جدید '+characterId+' تأیید می‌کنی؟'))return;
+      approve.disabled=true;
+      try{await identityVaultPost({mode:'identity_approve',characterId,assetId:candidate.assetId,expectedCurrentVersion:record.canonical?.packVersion||null,confirmation:'APPROVE_CANONICAL_IDENTITY'});status.textContent='مرجع رسمی '+characterId+' ثبت شد.';await loadIdentityVault();}
+      catch(error){status.textContent='تأیید انجام نشد: '+error.message;approve.disabled=false;}
+    };
+    info.append(approve);card.append(img,info);section.append(card);
+    try{const asset=await identityVaultPost({mode:'identity_asset_get',assetId:candidate.assetId});img.src=asset.image;}catch(error){img.alt='بارگذاری تصویر ناموفق: '+error.message;}
+   }
+   results.append(section);
+  }
+  status.textContent='مخزن خصوصی بازیابی شد. هیچ کاندیدی بدون تأیید صریح تو مرجع رسمی نمی‌شود.';
+ }catch(error){status.textContent='مخزن هویت فعلاً در دسترس نیست: '+error.message;}
+}
+async function uploadIdentityCandidate(characterId){
+ const input=el(characterId==='LUNA'?'identityLunaFile':'identityLeoFile'),status=el('identityVaultStatus');
+ try{status.textContent='در حال ذخیره تصویر '+characterId+' در مخزن خصوصی…';const image=await identityFileDataUrl(input.files?.[0]);const data=await identityVaultPost({mode:'identity_upload',characterId,image});status.textContent='تصویر کاندید '+characterId+' با SHA-256 ذخیره شد؛ هنوز مرجع رسمی نیست.';input.value='';await loadIdentityVault();}
+ catch(error){status.textContent='ذخیره تصویر ناموفق بود: '+error.message;}
+}
+el('uploadIdentityLuna').onclick=()=>uploadIdentityCandidate('LUNA');
+el('uploadIdentityLeo').onclick=()=>uploadIdentityCandidate('LEO');
+el('refreshIdentityVault').onclick=loadIdentityVault;
+
 const ui={
 fa:{subtitle:'استودیو آماده‌سازی قسمت‌ها',heading:'کارگاه تولید قسمت LUNA',description:'ایده قسمت را وارد کن و یک پیش‌نویس منظم شامل شروع جذاب، صحنه‌ها، دیالوگ و پایان بامزه بساز.',notice:'آدرس Worker امن تنظیم شده است. آزمایش اتصال فقط دسترسی شبکه را تأیید می‌کند؛ تولید واقعی زمانی تأیید می‌شود که مدل پاسخ معتبر بدهد.',settingsTitle:'تنظیمات قسمت',titleLabel:'عنوان یا ایده قسمت',premiseLabel:'اتفاق اصلی / سوءتفاهم',durationLabel:'مدت ویدیو',toneLabel:'حال‌وهوای داستان',langLabel:'زبان متن خروجی',generate:'ساخت پیش‌نویس قسمت',save:'ذخیره در داشبورد',saveHint:'ذخیره در همین مرورگر انجام می‌شود؛ برای انتقال به دستگاه دیگر باید خروجی را کپی کنی.',outputEyebrow:'پیش‌نویس سناریو',outputTitle:'پیش‌نویس داستان',placeholder:'برای شروع، عنوان و اتفاق اصلی را وارد کن و روی «ساخت پیش‌نویس قسمت» بزن.',copy:'کپی متن',download:'دانلود فایل متنی',checkTitle:'چک‌لیست قبل از تولید ویدیو',checks:['شروع ۲ ثانیه اول کنجکاوی ایجاد می‌کند.','شوخی قابل فهم است و شخصیت‌ها را ثابت نگه می‌دارد.','پایان، مخاطب را به قسمت بعدی کنجکاو می‌کند.','اگر شخصیت‌ها AI هستند، شفافیت لازم در انتشار رعایت می‌شود.'],back:'بازگشت به داشبورد',button:'English',missing:'لطفاً عنوان و اتفاق اصلی را وارد کن.',saved:'پیش‌نویس در داشبورد این مرورگر ذخیره شد.',copied:'متن کپی شد.'},
 en:{subtitle:'Episode planning studio',heading:'LUNA Episode Workshop',description:'Enter an episode idea to draft a hook, scenes, dialogue beats and a funny ending.',notice:'The secure Worker address is configured. A connection test confirms network access only; real AI generation is confirmed only after a valid model response.',settingsTitle:'Episode settings',titleLabel:'Episode title or idea',premiseLabel:'Main event / misunderstanding',durationLabel:'Video length',toneLabel:'Story tone',langLabel:'Output language',generate:'Generate episode draft',save:'Save to dashboard',saveHint:'Drafts save in this browser only. Copy or download the text to move it to another device.',outputEyebrow:'SCRIPT DRAFT',outputTitle:'Story draft',placeholder:'Enter a title and the main event, then select Generate episode draft.',copy:'Copy text',download:'Download text file',checkTitle:'Before video production',checks:['The first 2 seconds create curiosity.','The joke is clear and character voices stay consistent.','The ending makes viewers curious about the next episode.','Clearly disclose that the characters are AI when publishing.'],back:'Back to dashboard',button:'فارسی',missing:'Please enter a title and the main event.',saved:'Draft saved to this browser’s dashboard.',copied:'Text copied.'}
