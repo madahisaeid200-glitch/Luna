@@ -54,6 +54,33 @@ These are unverified candidates, not approved canonical identities.
 - No Cloudflare quota was consumed by this research.
 - No deployment or paid provider was used.
 
+## Resize implementation investigation
+
+### Preferred free-path candidate: jSquash
+
+- The upstream project explicitly targets Browser and Web Worker runtimes, including Cloudflare Workers, and states that it avoids dynamic code execution that Cloudflare disallows.
+- It provides separate PNG, JPEG, and WebP decoders, plus a WASM-based resize package.
+- The Cloudflare Worker example requires explicit WASM module imports/initialization; this is not a drop-in dependency.
+- The resize API accepts decoded ImageData and explicit width/height; the documented default algorithm is Lanczos3 and the default fit mode is stretch. Production code must instead preserve aspect ratio with contain/scale-to-fit logic and never stretch a portrait.
+- The project repository currently has no root package.json/package-lock.json. Integrating jSquash therefore requires introducing a pinned build setup and a CI bundle check, not just adding imports to worker.js.
+- Candidate pinned upstream package versions to evaluate: @jsquash/png 3.1.1, @jsquash/jpeg 1.6.0, @jsquash/webp 1.5.0, and @jsquash/resize 2.1.1. Verify exact package tarballs, exported entry points, WASM file paths, and compatibility together before committing a dependency lock.
+- Official jSquash README and package references:
+  - https://github.com/jamsinclair/jSquash
+  - https://www.npmjs.com/package/@jsquash/png
+  - https://www.npmjs.com/package/@jsquash/jpeg
+  - https://www.npmjs.com/package/@jsquash/webp
+  - https://www.npmjs.com/package/@jsquash/resize
+
+### Rejected as default: Cloudflare image transformation subrequest
+
+Cloudflare documents `fetch(url, { cf: { image: { fit: "scale-down", width, height } } })` for Worker image resizing, including workers.dev-hosted Workers. However, transformations are billed to the account that owns the Worker. This is not the default route while the project requirement is to prefer free quota and avoid unapproved charges:
+- https://developers.cloudflare.com/images/optimization/transformations/transform-via-workers/
+
+### Worker runtime constraint
+
+Cloudflare Workers disallows dynamic WebAssembly compilation/instantiation from arbitrary buffers, so the jSquash WASM modules must be statically bundled/imported and initialized using the documented package pattern. A local Node unit test alone is not sufficient; CI must run a Wrangler dry-run bundle and a Worker-compatible test with the actual imported WASM modules:
+- https://developers.cloudflare.com/workers/runtime-apis/web-standards/
+
 ## Next engineering task
 
-Select and test a deterministic Cloudflare-Worker-compatible image resize implementation (including PNG/JPEG/WebP support and dimension validation) before changing the route. The resize must happen server-side after canonical SHA-256 verification. If no reliable Worker-compatible implementation is available, keep the route disabled rather than weakening identity integrity.
+Create a small isolated resize prototype with pinned jSquash packages and lockfile, statically import the required decoder/resize/encoder WASM assets, and add CI that runs both deterministic image fixtures (PNG/JPEG/WebP) and `wrangler deploy --dry-run`. Only after that passes should the code be integrated into the authenticated canonical-R2 path. Keep the production `image_edit` route disabled until this prototype and the canonical derivative lineage tests pass.
