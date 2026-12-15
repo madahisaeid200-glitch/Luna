@@ -90,3 +90,41 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+## 2026-12-15 — December 14 contact-sheet audit and quarantine
+
+### Source inventory
+A recursive Library image inventory on 2026-12-15 found two December 14 contact-sheet files and six individual portraits dated November 30–December 1. The two contact sheets have identical dimensions/content on visual inspection and identical byte size (1,039,999 bytes), but remain separate Library records. The contact sheets are comparison sheets only, not canonical reference packs.
+
+| Library file ID | Library file ID (persistent) | Filename | Created (UTC) | Character grouping | Direct visual observation | Status / use |
+|---|---|---|---|---|---|---|
+| file_0000000020b48210bb91df26324ba7a3 | libfile_f7509bbaed98819199ff0b64fcb179bb | luna_candidates_contact.png | 2026-12-14 11:32:44 | Mixed LUNA/LEO candidate contact sheet | Nine tiles: three LUNA-looking portraits and three LEO-looking portraits repeated across source variations; visible face differences between LUNA tiles, and some different LEO crops/expressions. | EXPERIMENTAL; quarantine from production inputs; comparison only |
+| file_000000000bb48210a8c0e411e57c18af | libfile_346c3758b1688191a6cb1b8b79ffd440 | luna_candidates_contact(1).png | 2026-12-14 11:32:46 | Duplicate contact-sheet record | Visually identical to the preceding contact sheet; same byte size. | SUPERSEDED duplicate record for selection purposes; retain as audit evidence; do not use in production |
+| file_00000000c2c881f591e2d1d42d543a6a | libfile_105c16885c5c81919bf53927f837bd84 | Elegant Studio Beauty Portrait.png | 2026-11-30 06:34:00 | LUNA candidate | Solo head-and-shoulders portrait; dark chestnut hair, light hazel/green-looking eyes, black blazer, neutral background; clean unobstructed face. | UNVERIFIED; isolated comparison candidate only |
+| file_00000000195881f58bc26a98aada8572 | libfile_fd2d9813a3d881918579f8eaf4a13116 | Professional Studio Headshot.png | 2026-11-30 06:29:52 | LUNA candidate | Contact-sheet view shows a similar but not demonstrably identical woman/face; exact lineage to the other portraits is not established. | UNVERIFIED; isolated comparison candidate only |
+| file_00000000fd7c81f5b01c0f57c128e7d0 | libfile_c4324608a93c81918ff7cde3a0b07b6a | Elegant Luna Portrait with White Roses.png | 2026-11-30 06:35:30 | LUNA candidate | Long chestnut hair, light eyes, warm luxury setting; hand pressed against cheek/side of face. | UNVERIFIED; exclude from motion input due hand/face occlusion |
+| file_000000005a9881f585d1597f1b3873e7 | libfile_48e3333af1608191bed3200dfc0e66c6 | Elegant Woman in Luxurious Interior.png | 2026-11-30 06:31:57 | LUNA candidate | Warm interior, chestnut hair/light eyes; hand touches cheek; similar styling but identity lineage is not established. | UNVERIFIED; exclude from motion input due hand/face occlusion |
+| file_000000005e90824392cba3f379280a23 | libfile_05a47c183620819198f5081dacad371f | Cinematic Portrait in Black Attire.png | 2026-12-01 06:03:41 | LEO candidate | Solo male portrait, dark wavy hair, stubble, black suit/shirt; face unobstructed. | UNVERIFIED; isolated comparison candidate only |
+| file_00000000369c82439910098b4bee51e4 | libfile_2d13595b767481918f9d2aa76081c722 | Refined Portrait in a Sophisticated Study.png | 2026-12-01 05:56:15 | LEO candidate | Solo male portrait with similar broad styling but distinct crop/lighting and no proven exact identity lineage. | UNVERIFIED; isolated comparison candidate only |
+| file_00000000fe48824389870708d0545713 | libfile_c473f28f9bb08191af3acfebbbd9ea3a | Relaxed Portrait in a Modern Lounge.png | 2026-12-01 05:56:17 | LEO candidate | Solo male seated portrait; dark wavy hair and stubble; face visible, different framing and lighting. | UNVERIFIED; isolated comparison candidate only |
+
+### Audit findings
+- The December 14 contact sheet is not one fixed model: it combines multiple LUNA-looking portraits and multiple LEO-looking portraits. The individual tiles are not backed by a recorded parent/child generation lineage in the available Library metadata.
+- The two contact-sheet files are visually duplicate records; they are not two independent candidate sets.
+- The November 30 LUNA portraits share a general styling direction but are not proven to be the same exact face. Two have a hand against the cheek, which is unsuitable for a first motion reference.
+- The December 1 LEO portraits share a broad visual concept, but their exact face lineage and relationship to the user's earlier feedback are not established. Do not silently call them one approved identity.
+- No saved Reference Image entry exists in the dedicated Reference Images collection as of this audit (the collection returned an empty list). This is separate from the Library, which contains the historical files listed above.
+- The exact canonical LUNA and LEO rows above remain UNVERIFIED. No asset has been approved by this audit.
+
+### Quarantine / deletion boundary
+- Immediately exclude all December 14 contact sheets and all unapproved November 30–December 1 portraits from any production or image-to-video input selection.
+- Preserve the original Library records and exact IDs as audit evidence. Do not permanently delete files until the user explicitly confirms which exact records should be deleted; deleting records now would risk destroying lineage evidence and would not create a canonical identity.
+- Do not use any of these images as a seed/reference for new generation until the exact parent asset and explicit approval are recorded.
+- Do not start Wan-Animate-2 or any paid/free generation job on these assets.
+
+### Next required work
+1. Recover the exact original/candidate image shown when the user gave the “LEO بد نیست” feedback and the exact LUNA image they rejected; map by conversation attachment, not filename proximity.
+2. Build two independent comparison packs with stable candidate IDs and parent-image digests; no couple collage as the identity anchor.
+3. Keep the packs in review-only state until the user approves one exact LUNA image and one exact LEO image.
+4. Only then create a single saved reference image per character and derive controlled angle views from that locked source.
