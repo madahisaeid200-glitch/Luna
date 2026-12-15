@@ -188,6 +188,99 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid JSON body. Send a JSON object with Content-Type: application/json." }, 400); }
     const { title, premise, duration, tone, language, mode, script, characterProfile } = body || {};
+    // Private, project-level canonical identity registry. R2 is the source of truth;
+    // browser IndexedDB must remain a cache only.
+    const identityJson = async (key) => {
+      if (!env.IDENTITY_BUCKET) return null;
+      const object = await env.IDENTITY_BUCKET.get(key);
+      if (!object) return null;
+      try { return await object.json(); } catch { return null; }
+    };
+    const identityUnavailable = () => json({
+      error: "The private identity asset store is not configured.",
+      code: "IDENTITY_STORE_UNAVAILABLE",
+      details: "Create the private Cloudflare R2 bucket and bind it as IDENTITY_BUCKET before using canonical identity storage."
+    }, 503);
+    if (mode === "identity_status") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characters = {};
+      for (const characterId of ["LUNA", "LEO"]) {
+        const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+        const listed = await env.IDENTITY_BUCKET.list({ prefix: "identity/candidates/" + characterId + "/", limit: 50 });
+        characters[characterId] = {
+          canonical,
+          candidates: (listed.objects || []).map(object => ({
+            assetId: object.key,
+            sha256: object.customMetadata?.sha256 || "",
+            mimeType: object.customMetadata?.mimeType || "",
+            size: object.size,
+            uploadedAt: object.uploaded?.toISOString?.() || null
+          }))
+        };
+      }
+      return json({ ok: true, sourceOfTruth: "private-r2", characters });
+    }
+    if (mode === "identity_upload") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "characterId must be LUNA or LEO." }, 400);
+      const dataUrl = typeof body.image === "string" ? body.image : "";
+      const match = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match || dataUrl.length > 8_000_000) return json({ error: "Upload a PNG, JPEG or WebP image smaller than 6 MB." }, 400);
+      const mimeType = match[1].toLowerCase();
+      const binary = atob(match[2]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      if (!bytes.length || bytes.length > 6_000_000) return json({ error: "Image file is empty or exceeds 6 MB." }, 413);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
+      const assetId = "identity/candidates/" + characterId + "/" + sha256 + "." + extension;
+      const existing = await env.IDENTITY_BUCKET.head(assetId);
+      if (!existing) {
+        await env.IDENTITY_BUCKET.put(assetId, bytes, {
+          httpMetadata: { contentType: mimeType, cacheControl: "private, no-store" },
+          customMetadata: { characterId, sha256, mimeType, status: "UNVERIFIED", uploadedAt: new Date().toISOString() }
+        });
+      }
+      return json({ ok: true, assetId, characterId, sha256, mimeType, bytes: bytes.length, status: "UNVERIFIED", duplicate: Boolean(existing) }, 201);
+    }
+    if (mode === "identity_approve") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      const assetId = String(body.assetId || "");
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "characterId must be LUNA or LEO." }, 400);
+      if (body.confirmation !== "APPROVE_CANONICAL_IDENTITY") return json({ error: "Explicit canonical identity approval is required." }, 400);
+      const expectedPrefix = "identity/candidates/" + characterId + "/";
+      if (!assetId.startsWith(expectedPrefix) || !/^[a-f0-9]{64}\.(png|jpg|webp)$/i.test(assetId.slice(expectedPrefix.length))) {
+        return json({ error: "Candidate asset does not belong to this character or has an invalid ID." }, 400);
+      }
+      const candidate = await env.IDENTITY_BUCKET.head(assetId);
+      if (!candidate || candidate.customMetadata?.characterId !== characterId) return json({ error: "Candidate image was not found in the private identity store." }, 404);
+      const canonicalKey = "identity/canonical/" + characterId + ".json";
+      const current = await identityJson(canonicalKey);
+      const currentVersion = current?.packVersion || null;
+      const expectedVersion = body.expectedCurrentVersion || null;
+      if (currentVersion !== expectedVersion) return json({ error: "Canonical pack changed since it was reviewed. Refresh identity status before approving.", code: "IDENTITY_VERSION_CONFLICT", currentVersion }, 409);
+      const nextVersion = (current?.versionNumber || 0) + 1;
+      const record = {
+        characterId,
+        packVersion: characterId + "-REF-v" + nextVersion,
+        versionNumber: nextVersion,
+        assetId,
+        sha256: candidate.customMetadata?.sha256 || "",
+        mimeType: candidate.customMetadata?.mimeType || "",
+        bytes: candidate.size,
+        status: "APPROVED",
+        approvalMethod: "explicit-producer-confirmation",
+        approvedAt: new Date().toISOString(),
+        supersedes: currentVersion
+      };
+      await env.IDENTITY_BUCKET.put(canonicalKey, JSON.stringify(record), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
+      });
+      return json({ ok: true, canonical: record });
+    }
     if (mode === "ping") return json({ ok: true, aiBinding: Boolean(env.AI), service: "LUNA AI Worker", receivedContentType: request.headers.get("Content-Type") || "", message: "Authenticated POST and AI binding status are available." });
     if (mode === "image_ping") {
       if (typeof body.image !== "string" || !/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(body.image)) return json({ ok: false, error: "Image data URL missing or unsupported." }, 400);
