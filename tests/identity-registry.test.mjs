@@ -327,3 +327,19 @@ test("video rejects a stream without an explicit complete event", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+
+import { getIdentityDerivativeSize } from "../tools/identity-resize/geometry.mjs";
+
+test("identity derivative geometry preserves aspect ratio and stays below 512px", () => {
+  assert.deepEqual(getIdentityDerivativeSize(1086, 1448), { width: 382, height: 510 });
+  assert.deepEqual(getIdentityDerivativeSize(1312, 1199), { width: 510, height: 466 });
+  assert.deepEqual(getIdentityDerivativeSize(400, 300), { width: 400, height: 300 });
+  assert.deepEqual(getIdentityDerivativeSize(1, 9000), { width: 1, height: 510 });
+});
+
+test("identity derivative geometry rejects invalid dimensions and unsafe provider limits", () => {
+  assert.throws(() => getIdentityDerivativeSize(0, 100));
+  assert.throws(() => getIdentityDerivativeSize(100, 100, 512), /512px limit/);
+  assert.throws(() => getIdentityDerivativeSize(1.5, 100));
+});
