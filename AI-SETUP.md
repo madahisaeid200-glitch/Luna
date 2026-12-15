@@ -188,4 +188,16 @@ After creating the buckets, deploy the Worker from the identity-vault branch and
 
 A candidate upload is **not** canonical approval. LUNA and LEO remain unapproved until the owner reviews the exact preview and explicitly presses its approval button. Re-approval creates a new pack version and preserves the previous canonical record only in the version history policy; before production, extend this registry to keep immutable historical canonical records rather than overwriting the pointer.
 
+
+
+### Optional Hugging Face ZeroGPU quota token
+
+The Wan 2.2 video adapter can forward a Hugging Face token to the Space upload, job submission, polling, and video-download requests. This lets Hugging Face apply the account's eligible ZeroGPU quota instead of relying only on the unauthenticated public allowance.
+
+1. Create or use a Hugging Face account and create a token with the minimum permissions required to access the public Space.
+2. In Cloudflare Workers & Pages → orange-firefly-6434 → Settings → Variables and Secrets, add a **Secret** named exactly `HF_TOKEN`.
+3. Never paste the token into this repository, GitHub Pages, browser code, or chat. Do not configure paid billing for this test.
+4. The Worker treats this token as optional; without it, requests use the public unauthenticated quota and may be throttled.
+5. A configured token only enables quota attribution. It does not prove that the Space is available, that the account has remaining free GPU time, or that a video job will succeed. Verify with a controlled test after the identity R2 buckets and approved canonical portrait are configured.
+
 The current identity-vault implementation is a storage and approval foundation. It does not yet make image/video generation cross-provider identity-safe: provider adapters must still transmit the approved reference bytes, persist derived-image lineage, and reject providers that cannot accept references. Do not enable production video until those gates and tests are complete.
