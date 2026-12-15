@@ -274,7 +274,7 @@ test("video rejects a Wan error event instead of accepting its JSON as a complet
     if (url.endsWith("/gradio_api/upload")) return new Response(JSON.stringify(["/tmp/gradio/luna-reference.png"]), { status: 200 });
     if (url.endsWith("/gradio_api/call/generate_video")) return new Response(JSON.stringify({ event_id: "wan-error-job" }), { status: 200 });
     if (url.endsWith("/gradio_api/call/generate_video/wan-error-job")) {
-      return new Response('event: error\\ndata: {"message":"GPU queue failed"}\\n\\n', { status: 200 });
+      return new Response('event: error\ndata: {"message":"GPU queue failed"}\n\n', { status: 200 });
     }
     throw new Error("Unexpected Wan request: " + url);
   };
@@ -308,7 +308,7 @@ test("video rejects a stream without an explicit complete event", async () => {
     if (url.endsWith("/gradio_api/upload")) return new Response(JSON.stringify(["/tmp/gradio/leo-reference.png"]), { status: 200 });
     if (url.endsWith("/gradio_api/call/generate_video")) return new Response(JSON.stringify({ event_id: "wan-progress-job" }), { status: 200 });
     if (url.endsWith("/gradio_api/call/generate_video/wan-progress-job")) {
-      return new Response('event: progress\\ndata: {"progress":0.9}\\n\\n', { status: 200 });
+      return new Response('event: progress\ndata: {"progress":0.9}\n\n', { status: 200 });
     }
     throw new Error("Unexpected Wan request: " + url);
   };
