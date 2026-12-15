@@ -245,6 +245,19 @@ export default {
       }
       return json({ ok: true, assetId, characterId, sha256, mimeType, bytes: bytes.length, status: "UNVERIFIED", duplicate: Boolean(existing) }, 201);
     }
+    if (mode === "identity_asset_get") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const assetId = String(body.assetId || "");
+      if (!/^identity\\/candidates\\/(LUNA|LEO)\\/[a-f0-9]{64}\\.(png|jpg|webp)$/i.test(assetId)) return json({ error: "Invalid candidate asset ID." }, 400);
+      const object = await env.IDENTITY_BUCKET.get(assetId);
+      if (!object) return json({ error: "Candidate asset not found." }, 404);
+      if (object.size > 6_000_000) return json({ error: "Candidate asset exceeds the preview limit." }, 413);
+      const bytes = new Uint8Array(await object.arrayBuffer());
+      let binary = "";
+      for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+      const mimeType = object.customMetadata?.mimeType || object.httpMetadata?.contentType || "image/jpeg";
+      return json({ ok: true, assetId, sha256: object.customMetadata?.sha256 || "", mimeType, image: "data:" + mimeType + ";base64," + btoa(binary) });
+    }
     if (mode === "identity_approve") {
       if (!env.IDENTITY_BUCKET) return identityUnavailable();
       const characterId = String(body.characterId || "").toUpperCase();
