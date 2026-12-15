@@ -475,12 +475,23 @@ export default {
         const resultResponse = await wanFetch(space + "/gradio_api/call/generate_video/" + encodeURIComponent(submitted.event_id), { headers: hfHeaders }, 180_000);
         if (!resultResponse.ok) throw new Error("Wan result polling failed (HTTP " + resultResponse.status + ").");
         const eventText = await resultResponse.text();
-        const dataLines = eventText.split(/\r?\n/).filter(line => line.startsWith("data:"));
+        // Gradio streams multiple SSE events (progress, complete, or error).
+        // Never treat an arbitrary JSON progress payload as a finished video.
+        const sseEvents = eventText.split(/\r?\n\r?\n/).map(block => {
+          const eventLine = block.split(/\r?\n/).find(line => line.startsWith("event:"));
+          const dataLines = block.split(/\r?\n/).filter(line => line.startsWith("data:"));
+          return {
+            event: eventLine ? eventLine.slice(6).trim() : "message",
+            data: dataLines.map(line => line.slice(5).trim()).join("\n")
+          };
+        }).filter(item => item.data);
+        const errorEvent = sseEvents.find(item => item.event === "error");
+        if (errorEvent) throw new Error("Wan generation event failed: " + errorEvent.data.slice(0, 400));
+        const completeEvent = [...sseEvents].reverse().find(item => item.event === "complete");
+        if (!completeEvent) throw new Error("Wan stream ended without an explicit complete event: " + eventText.slice(-500));
         let resultData = null;
-        for (let i = dataLines.length - 1; i >= 0; i--) {
-          try { resultData = JSON.parse(dataLines[i].slice(5).trim()); break; } catch {}
-        }
-        if (!resultData) throw new Error("Wan returned no completed video result: " + eventText.slice(-500));
+        try { resultData = JSON.parse(completeEvent.data); } catch {}
+        if (!resultData) throw new Error("Wan completion event contained invalid JSON: " + completeEvent.data.slice(0, 400));
         const findFile = (value) => {
           if (!value) return null;
           if (Array.isArray(value)) { for (const item of value) { const found = findFile(item); if (found) return found; } }
