@@ -245,6 +245,56 @@ export default {
       }
       return json({ ok: true, assetId, characterId, sha256, mimeType, bytes: bytes.length, status: "UNVERIFIED", duplicate: Boolean(existing) }, 201);
     }
+    if (mode === "identity_derived_register") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characterId = String(body.characterId || "").toUpperCase();
+      if (!["LUNA", "LEO"].includes(characterId)) return json({ error: "characterId must be LUNA or LEO." }, 400);
+      const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+      if (!canonical || canonical.status !== "APPROVED" || !canonical.sha256 || !canonical.packVersion) {
+        return json({ error: "An approved canonical identity is required before registering a derived image.", code: "CANONICAL_IDENTITY_MISSING" }, 409);
+      }
+      if (body.canonicalPackVersion !== canonical.packVersion || body.canonicalSha256 !== canonical.sha256) {
+        return json({ error: "The submitted canonical identity version is stale or does not match the current approved reference.", code: "CANONICAL_VERSION_MISMATCH" }, 409);
+      }
+      const parentAssetId = String(body.parentAssetId || "");
+      if (parentAssetId !== canonical.assetId) {
+        return json({ error: "Only a direct canonical reference can be registered until trusted derived-parent validation is implemented.", code: "UNTRUSTED_PARENT_ASSET" }, 409);
+      }
+      const dataUrl = typeof body.image === "string" ? body.image : "";
+      const match = dataUrl.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match || dataUrl.length > 8_000_000) return json({ error: "Upload a PNG, JPEG or WebP image smaller than 6 MB." }, 400);
+      const mimeType = match[1].toLowerCase();
+      const binary = atob(match[2]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      if (!bytes.length || bytes.length > 6_000_000) return json({ error: "Image file is empty or exceeds 6 MB." }, 413);
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const sha256 = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
+      const assetId = "identity/derived/" + characterId + "/" + sha256 + "." + extension;
+      const lineage = {
+        assetId, characterId, sha256, mimeType, bytes: bytes.length,
+        status: "UNVERIFIED_DERIVATION",
+        canonicalPackVersion: canonical.packVersion,
+        canonicalSha256: canonical.sha256,
+        parentAssetId: canonical.assetId,
+        claimedProvider: String(body.provider || "unspecified").slice(0, 80),
+        claimedModel: String(body.model || "unspecified").slice(0, 120),
+        providerJobId: String(body.providerJobId || "").slice(0, 160) || null,
+        registeredAt: new Date().toISOString(),
+        verification: "Upload and metadata are recorded; provider-side reference transmission has not been independently attested."
+      };
+      if (!await env.IDENTITY_BUCKET.head(assetId)) {
+        await env.IDENTITY_BUCKET.put(assetId, bytes, {
+          httpMetadata: { contentType: mimeType, cacheControl: "private, no-store" },
+          customMetadata: { characterId, sha256, mimeType, status: lineage.status, canonicalPackVersion: canonical.packVersion, canonicalSha256: canonical.sha256, parentAssetId: canonical.assetId }
+        });
+      }
+      await env.IDENTITY_BUCKET.put("identity/lineage/" + characterId + "/" + sha256 + ".json", JSON.stringify(lineage), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
+      });
+      return json({ ok: true, lineage }, 201);
+    }
     if (mode === "identity_manifest") {
       if (!env.IDENTITY_BUCKET) return identityUnavailable();
       const characters = {};
@@ -260,7 +310,7 @@ export default {
     if (mode === "identity_asset_get") {
       if (!env.IDENTITY_BUCKET) return identityUnavailable();
       const assetId = String(body.assetId || "");
-      const candidateMatch = assetId.match(/^identity\/candidates\/(LUNA|LEO)\/([a-f0-9]{64})\.(png|jpg|webp)$/i);
+      const candidateMatch = assetId.match(/^identity\/(?:candidates|derived)\/(LUNA|LEO)\/([a-f0-9]{64})\.(png|jpg|webp)$/i);
       const canonicalMatch = assetId.match(/^identity\/canonical\/(LUNA|LEO)$/i);
       let objectKey = assetId;
       let expectedSha = "";
