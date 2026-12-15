@@ -230,7 +230,7 @@ test("video sends the exact approved canonical bytes to Wan and forwards the HF 
       return new Response(JSON.stringify({ event_id: "wan-test-job" }), { status: 200 });
     }
     if (url.endsWith("/gradio_api/call/generate_video/wan-test-job")) {
-      return new Response('event: complete\\ndata: [{"url":"https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/file=video.mp4"}]\\n\\n', { status: 200 });
+      return new Response('event: complete\ndata: [{"url":"https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/file=video.mp4"}]\n\n', { status: 200 });
     }
     if (url.endsWith("/file=video.mp4")) {
       return new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), {
