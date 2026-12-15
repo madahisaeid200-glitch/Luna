@@ -319,6 +319,7 @@ export default {
     // Real generative image-to-video through the public Hugging Face Wan 2.2 14B Fast Space.
     // This route does not consume Cloudflare Workers AI neurons.
     if (mode === "video") {
+      return json({ error: "Character video generation is paused until the source scene has verified canonical identity lineage and the provider adapter confirms the reference was transmitted.", code: "IDENTITY_LINEAGE_REQUIRED" }, 409);
       const imageData = typeof body.image === "string" ? body.image : "";
       const promptText = String(body.prompt || "").trim().slice(0, 1800);
       const durationSeconds = Math.max(0.5, Math.min(5, Number(body.durationSeconds) || 3.5));
@@ -1043,6 +1044,7 @@ ${script.trim()}`;
     // Mobile-safe reference-image edit: use a normal JSON response rather than a
     // ReadableStream. Some Android/Chrome network paths stall before exposing stream headers.
     if (mode === "image_edit") {
+      return json({ error: "Character image generation is paused until an approved canonical identity manifest and source-image lineage are wired into the provider adapter.", code: "IDENTITY_PIPELINE_NOT_READY" }, 409);
       if (!env.AI) return json({
         error: "Reference-image editing is unavailable on this Preview because its Cloudflare Workers AI binding is intentionally disabled.",
         code: "REFERENCE_EDIT_REQUIRES_WORKERS_AI",
@@ -1121,6 +1123,7 @@ ${script.trim()}`;
     // Generate one real scene image. Cloudflare FLUX is primary; Murakumo Hokusai
     // is a no-key portrait fallback so the daily Cloudflare neuron cap is not a hard stop.
     if (mode === "image") {
+      return json({ error: "Text-only character image generation is disabled. Upload and approve canonical references, then use a provider route that accepts those exact references.", code: "IDENTITY_REFERENCE_REQUIRED" }, 409);
       if (typeof script !== "string" || !script.trim()) return json({ error: "Create the video production pack first." }, 400);
       const prompt = script.trim().slice(0, 2000);
       const generationStartedAt = Date.now();
