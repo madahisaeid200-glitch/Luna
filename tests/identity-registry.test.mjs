@@ -202,3 +202,59 @@ test("video jobs reject browser images and require an approved private canonical
   assert.equal(rejected.response.status, 409);
   assert.equal(rejected.data.code, "CANONICAL_IDENTITY_MISSING");
 });
+
+
+test("video sends the exact approved canonical bytes to Wan and forwards the HF quota token", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LUNA", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  await post({
+    mode: "identity_approve", characterId: "LUNA", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, headers: new Headers(init.headers || {}) });
+    if (url.endsWith("/gradio_api/upload")) {
+      const form = init.body;
+      const file = form.get("files");
+      assert.deepEqual(new Uint8Array(await file.arrayBuffer()), new TextEncoder().encode("hello"));
+      return new Response(JSON.stringify(["/tmp/gradio/luna-reference.png"]), { status: 200 });
+    }
+    if (url.endsWith("/gradio_api/call/generate_video")) {
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.data[0].path, "/tmp/gradio/luna-reference.png");
+      assert.equal(payload.data[1], "LUNA smiles naturally at the camera.");
+      return new Response(JSON.stringify({ event_id: "wan-test-job" }), { status: 200 });
+    }
+    if (url.endsWith("/gradio_api/call/generate_video/wan-test-job")) {
+      return new Response('event: complete\\ndata: [{"url":"https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/file=video.mp4"}]\\n\\n', { status: 200 });
+    }
+    if (url.endsWith("/file=video.mp4")) {
+      return new Response(new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112]), {
+        status: 200, headers: { "Content-Type": "video/mp4" }
+      });
+    }
+    throw new Error("Unexpected Wan request: " + url);
+  };
+
+  try {
+    const request = new Request("https://worker.example/", {
+      method: "POST",
+      headers: { Origin: "https://madahisaeid200-glitch.github.io", Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "video", characterId: "LUNA", prompt: "LUNA smiles naturally at the camera." })
+    });
+    const response = await worker.fetch(request, {
+      LUNA_ACCESS_TOKEN: token, IDENTITY_BUCKET: bucket, HF_TOKEN: "hf-test-token"
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("X-LUNA-Identity-Source"), "private-r2-canonical");
+    assert.equal(response.headers.get("X-LUNA-Identity-SHA256"), upload.data.sha256);
+    assert.equal(calls.length, 4);
+    for (const call of calls) assert.equal(call.headers.get("X-HF-Authorization"), "Bearer hf-test-token");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
