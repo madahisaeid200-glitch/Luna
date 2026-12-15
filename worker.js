@@ -245,18 +245,46 @@ export default {
       }
       return json({ ok: true, assetId, characterId, sha256, mimeType, bytes: bytes.length, status: "UNVERIFIED", duplicate: Boolean(existing) }, 201);
     }
+    if (mode === "identity_manifest") {
+      if (!env.IDENTITY_BUCKET) return identityUnavailable();
+      const characters = {};
+      for (const characterId of ["LUNA", "LEO"]) {
+        const canonical = await identityJson("identity/canonical/" + characterId + ".json");
+        characters[characterId] = canonical && canonical.status === "APPROVED" && canonical.assetId && canonical.sha256
+          ? { status: "APPROVED", packVersion: canonical.packVersion, assetId: canonical.assetId, sha256: canonical.sha256, mimeType: canonical.mimeType }
+          : { status: "MISSING" };
+      }
+      const ready = Object.values(characters).every(item => item.status === "APPROVED");
+      return json({ ok: true, ready, sourceOfTruth: "private-r2", characters, generationEnabled: false, note: "A manifest confirms approved references exist; provider adapters and derived-asset lineage are still required before generation." });
+    }
     if (mode === "identity_asset_get") {
       if (!env.IDENTITY_BUCKET) return identityUnavailable();
       const assetId = String(body.assetId || "");
-      if (!/^identity\/candidates\/(LUNA|LEO)\/[a-f0-9]{64}\.(png|jpg|webp)$/i.test(assetId)) return json({ error: "Invalid candidate asset ID." }, 400);
-      const object = await env.IDENTITY_BUCKET.get(assetId);
-      if (!object) return json({ error: "Candidate asset not found." }, 404);
-      if (object.size > 6_000_000) return json({ error: "Candidate asset exceeds the preview limit." }, 413);
+      const candidateMatch = assetId.match(/^identity\/candidates\/(LUNA|LEO)\/([a-f0-9]{64})\.(png|jpg|webp)$/i);
+      const canonicalMatch = assetId.match(/^identity\/canonical\/(LUNA|LEO)$/i);
+      let objectKey = assetId;
+      let expectedSha = "";
+      if (canonicalMatch) {
+        const canonical = await identityJson(assetId + ".json");
+        if (!canonical || canonical.status !== "APPROVED" || !canonical.assetId || !canonical.sha256) return json({ error: "No approved canonical identity exists for this character." }, 404);
+        objectKey = canonical.assetId;
+        expectedSha = canonical.sha256;
+      } else if (!candidateMatch) {
+        return json({ error: "Invalid candidate or canonical identity asset ID." }, 400);
+      }
+      const object = await env.IDENTITY_BUCKET.get(objectKey);
+      if (!object) return json({ error: "Identity asset not found." }, 404);
+      if (object.size > 6_000_000) return json({ error: "Identity asset exceeds the preview limit." }, 413);
       const bytes = new Uint8Array(await object.arrayBuffer());
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      const actualSha = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+      if ((expectedSha && actualSha !== expectedSha) || (object.customMetadata?.sha256 && actualSha !== object.customMetadata.sha256)) {
+        return json({ error: "Identity asset integrity check failed.", code: "IDENTITY_HASH_MISMATCH" }, 409);
+      }
       let binary = "";
       for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
       const mimeType = object.customMetadata?.mimeType || object.httpMetadata?.contentType || "image/jpeg";
-      return json({ ok: true, assetId, sha256: object.customMetadata?.sha256 || "", mimeType, image: "data:" + mimeType + ";base64," + btoa(binary) });
+      return json({ ok: true, assetId: objectKey, sha256: actualSha, mimeType, image: "data:" + mimeType + ";base64," + btoa(binary) });
     }
     if (mode === "identity_approve") {
       if (!env.IDENTITY_BUCKET) return identityUnavailable();
