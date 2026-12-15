@@ -181,7 +181,7 @@ test("derived scene image is stored with explicit unverified lineage and can be 
   assert.equal(derived.response.status, 201);
   assert.equal(derived.data.lineage.status, "UNVERIFIED_DERIVATION");
   assert.equal(derived.data.lineage.parentAssetId, canonical.assetId);
-  assert.match(derived.data.lineage.assetId, /^identity\\/derived\\/LEO\\//);
+  assert.equal(derived.data.lineage.assetId.startsWith("identity/derived/LEO/"), true);
   const preview = await post({ mode: "identity_asset_get", assetId: derived.data.lineage.assetId }, bucket);
   assert.equal(preview.response.status, 200);
   assert.equal(preview.data.sha256, derived.data.lineage.sha256);
