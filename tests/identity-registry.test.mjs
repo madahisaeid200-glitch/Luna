@@ -190,3 +190,15 @@ test("derived scene image is stored with explicit unverified lineage and can be 
   const lineage = await lineageObject.json();
   assert.equal(lineage.verification.includes("not been independently attested"), true);
 });
+
+
+test("video jobs reject browser images and require an approved private canonical identity", async () => {
+  const bucket = new MemoryR2();
+  const rejected = await post({
+    mode: "video", characterId: "LUNA",
+    image: "data:image/png;base64,aGVsbG8=",
+    prompt: "LUNA smiles naturally at the camera."
+  }, bucket);
+  assert.equal(rejected.response.status, 409);
+  assert.equal(rejected.data.code, "CANONICAL_IDENTITY_MISSING");
+});
