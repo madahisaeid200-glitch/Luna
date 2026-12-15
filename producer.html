@@ -620,12 +620,7 @@ el('generateSceneImage').onclick=async()=>{
           data=editData;referenceEditUsed=true;
         }catch(editError){
           referenceEditError=String(editError?.message||editError||'reference edit unavailable').slice(0,260);
-          const fallbackController=new AbortController(),fallbackTimer=setTimeout(()=>fallbackController.abort(),110000);let fallbackResponse;
-          try{
-            fallbackResponse=await lunaWorkerFetch(endpoint,{method:'POST',mode:'cors',cache:'no-store',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({mode:'image',script:prompt,characterProfile:profile}),signal:fallbackController.signal});
-          }finally{clearTimeout(fallbackTimer);}
-          data=await fallbackResponse.json();
-          if(!fallbackResponse.ok||data.error||!data.image)throw new Error('ویرایش با حفظ مرجع ناموفق بود: '+referenceEditError+'؛ تولید جایگزین هم شکست خورد: '+(data.error||'خطای نامشخص')+(data.details?' — '+data.details:''));
+          throw new Error('برای جلوگیری از تغییر چهره، تولید متنی جایگزین پس از شکست ویرایش مرجع ممنوع است. درخواست متوقف شد: '+referenceEditError);
         }
         const dataUrl='data:'+(data.mimeType||'image/jpeg')+';base64,'+data.image;
         el('visualStatus').textContent='در حال کنترل کیفیت تصویر صحنه '+shot.id+'…';
@@ -737,6 +732,9 @@ el('testImageUpload').onclick=async()=>{
   restoreLatestLunaImage();
  el('viewGeneratedVideo').onclick=async()=>{const video=el('generatedVideoPreview');if(!video.src){el('visualStatus').textContent='هنوز ویدئویی برای پخش آماده نیست.';return;}el('sceneImageWrap').scrollIntoView({behavior:'smooth',block:'center'});try{await video.play();}catch(e){el('visualStatus').textContent='ویدئو آماده است؛ برای شروع، دکمه ▶ داخل خود ویدئو را لمس کن. مرورگر پخش خودکار را محدود کرده است.';video.focus();}};
  el('makePreviewVideo').onclick=async()=>{
+   el('visualStatus').textContent='تولید ویدئو قفل است: هنوز مرجع تصویری رسمی و تأییدشده برای LUNA و LEO با شناسه نسخه‌دار و قابل بازیابی بین دستگاه‌ها ثبت نشده است. ابتدا سیستم هویت دیجیتال و مرجع‌های رسمی باید تکمیل شوند.';
+   logLunaDiagnostic('identity-lock-block','Blocked video generation because no approved project-level canonical identity pack exists',{reason:'canonical reference registry not implemented'});
+   return;
    if(!firstSceneQaPassed){el('visualStatus').textContent='ابتدا تصویر صحنه اول را از کنترل کیفیت عبور بده.';return;}
    if(!generatedImageData){alert('اول تصویر مرجع صحنه را بساز.');return;}
    const button=el('makePreviewVideo');
