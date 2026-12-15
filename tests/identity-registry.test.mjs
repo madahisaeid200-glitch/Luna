@@ -258,3 +258,72 @@ test("video sends the exact approved canonical bytes to Wan and forwards the HF 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("video rejects a Wan error event instead of accepting its JSON as a completed video", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LUNA", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  await post({
+    mode: "identity_approve", characterId: "LUNA", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    if (url.endsWith("/gradio_api/upload")) return new Response(JSON.stringify(["/tmp/gradio/luna-reference.png"]), { status: 200 });
+    if (url.endsWith("/gradio_api/call/generate_video")) return new Response(JSON.stringify({ event_id: "wan-error-job" }), { status: 200 });
+    if (url.endsWith("/gradio_api/call/generate_video/wan-error-job")) {
+      return new Response('event: error\\ndata: {"message":"GPU queue failed"}\\n\\n', { status: 200 });
+    }
+    throw new Error("Unexpected Wan request: " + url);
+  };
+
+  try {
+    const request = new Request("https://worker.example/", {
+      method: "POST",
+      headers: { Origin: "https://madahisaeid200-glitch.github.io", Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "video", characterId: "LUNA", prompt: "LUNA smiles naturally." })
+    });
+    const response = await worker.fetch(request, { LUNA_ACCESS_TOKEN: token, IDENTITY_BUCKET: bucket });
+    assert.equal(response.status, 502);
+    const data = await response.json();
+    assert.match(data.details, /Wan generation event failed/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("video rejects a stream without an explicit complete event", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LEO", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  await post({
+    mode: "identity_approve", characterId: "LEO", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/gradio_api/upload")) return new Response(JSON.stringify(["/tmp/gradio/leo-reference.png"]), { status: 200 });
+    if (url.endsWith("/gradio_api/call/generate_video")) return new Response(JSON.stringify({ event_id: "wan-progress-job" }), { status: 200 });
+    if (url.endsWith("/gradio_api/call/generate_video/wan-progress-job")) {
+      return new Response('event: progress\\ndata: {"progress":0.9}\\n\\n', { status: 200 });
+    }
+    throw new Error("Unexpected Wan request: " + url);
+  };
+
+  try {
+    const request = new Request("https://worker.example/", {
+      method: "POST",
+      headers: { Origin: "https://madahisaeid200-glitch.github.io", Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "video", characterId: "LEO", prompt: "LEO turns toward the camera." })
+    });
+    const response = await worker.fetch(request, { LUNA_ACCESS_TOKEN: token, IDENTITY_BUCKET: bucket });
+    assert.equal(response.status, 502);
+    const data = await response.json();
+    assert.match(data.details, /without an explicit complete event/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
