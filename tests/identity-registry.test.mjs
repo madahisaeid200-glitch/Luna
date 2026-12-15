@@ -138,3 +138,55 @@ test("tampered canonical asset fails closed on preview", async () => {
   assert.equal(preview.response.status, 409);
   assert.equal(preview.data.code, "IDENTITY_HASH_MISMATCH");
 });
+
+
+test("derived scene image requires the exact current canonical version and direct parent", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LUNA", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  await post({
+    mode: "identity_approve", characterId: "LUNA", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+  const canonical = (await post({ mode: "identity_manifest" }, bucket)).data.characters.LUNA;
+  const stale = await post({
+    mode: "identity_derived_register", characterId: "LUNA",
+    canonicalPackVersion: "LUNA-REF-v0", canonicalSha256: canonical.sha256,
+    parentAssetId: canonical.assetId, image: "data:image/png;base64,aGVsbG8="
+  }, bucket);
+  assert.equal(stale.response.status, 409);
+  assert.equal(stale.data.code, "CANONICAL_VERSION_MISMATCH");
+  const wrongParent = await post({
+    mode: "identity_derived_register", characterId: "LUNA",
+    canonicalPackVersion: canonical.packVersion, canonicalSha256: canonical.sha256,
+    parentAssetId: "identity/derived/LUNA/untrusted.png", image: "data:image/png;base64,aGVsbG8="
+  }, bucket);
+  assert.equal(wrongParent.response.status, 409);
+  assert.equal(wrongParent.data.code, "UNTRUSTED_PARENT_ASSET");
+});
+
+test("derived scene image is stored with explicit unverified lineage and can be hash-verified", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LEO", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  await post({
+    mode: "identity_approve", characterId: "LEO", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+  const canonical = (await post({ mode: "identity_manifest" }, bucket)).data.characters.LEO;
+  const derived = await post({
+    mode: "identity_derived_register", characterId: "LEO",
+    canonicalPackVersion: canonical.packVersion, canonicalSha256: canonical.sha256,
+    parentAssetId: canonical.assetId, provider: "test-provider", model: "test-model",
+    providerJobId: "job-123", image: "data:image/png;base64,d29ybGQ="
+  }, bucket);
+  assert.equal(derived.response.status, 201);
+  assert.equal(derived.data.lineage.status, "UNVERIFIED_DERIVATION");
+  assert.equal(derived.data.lineage.parentAssetId, canonical.assetId);
+  assert.match(derived.data.lineage.assetId, /^identity\\/derived\\/LEO\\//);
+  const preview = await post({ mode: "identity_asset_get", assetId: derived.data.lineage.assetId }, bucket);
+  assert.equal(preview.response.status, 200);
+  assert.equal(preview.data.sha256, derived.data.lineage.sha256);
+  const lineageObject = await bucket.get("identity/lineage/LEO/" + derived.data.lineage.sha256 + ".json");
+  assert.ok(lineageObject);
+  const lineage = await lineageObject.json();
+  assert.equal(lineage.verification.includes("not been independently attested"), true);
+});
