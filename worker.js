@@ -442,7 +442,8 @@ export default {
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
         const form = new FormData();
         form.append("files", new Blob([bytes], { type: mime }), "luna-reference." + (mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg"));
-        const uploadResponse = await wanFetch(space + "/gradio_api/upload", { method: "POST", body: form }, 20_000);
+        const hfHeaders = env.HF_TOKEN ? { "X-HF-Authorization": "Bearer " + env.HF_TOKEN } : {};
+        const uploadResponse = await wanFetch(space + "/gradio_api/upload", { method: "POST", headers: hfHeaders, body: form }, 20_000);
         if (!uploadResponse.ok) throw new Error("Wan reference upload failed (HTTP " + uploadResponse.status + ").");
         const uploaded = await uploadResponse.json();
         const uploadedPath = Array.isArray(uploaded) ? uploaded[0] : uploaded?.path;
@@ -462,7 +463,7 @@ export default {
         };
         const submitResponse = await wanFetch(space + "/gradio_api/call/generate_video", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...hfHeaders },
           body: JSON.stringify(payload)
         }, 20_000);
         if (!submitResponse.ok) {
@@ -471,7 +472,7 @@ export default {
         }
         const submitted = await submitResponse.json();
         if (!submitted?.event_id) throw new Error("Wan did not return a generation job ID.");
-        const resultResponse = await wanFetch(space + "/gradio_api/call/generate_video/" + encodeURIComponent(submitted.event_id), {}, 180_000);
+        const resultResponse = await wanFetch(space + "/gradio_api/call/generate_video/" + encodeURIComponent(submitted.event_id), { headers: hfHeaders }, 180_000);
         if (!resultResponse.ok) throw new Error("Wan result polling failed (HTTP " + resultResponse.status + ").");
         const eventText = await resultResponse.text();
         const dataLines = eventText.split(/\r?\n/).filter(line => line.startsWith("data:"));
@@ -495,7 +496,7 @@ export default {
         if (!fileUrl && file.path) fileUrl = "/gradio_api/file=" + encodeURIComponent(file.path);
         if (fileUrl.startsWith("/")) fileUrl = space + fileUrl;
         if (!/^https:\/\/zerogpu-aoti-wan2-2-fp8da-aoti-faster\.hf\.space\//.test(fileUrl)) throw new Error("Wan returned an unexpected video URL.");
-        const videoResponse = await wanFetch(fileUrl, {}, 20_000);
+        const videoResponse = await wanFetch(fileUrl, { headers: hfHeaders }, 20_000);
         if (!videoResponse.ok) throw new Error("Wan video download failed (HTTP " + videoResponse.status + ").");
         const videoType = videoResponse.headers.get("Content-Type") || "video/mp4";
         if (!videoType.includes("video") && !fileUrl.toLowerCase().endsWith(".mp4")) throw new Error("Wan result is not a video file (" + videoType + ").");
