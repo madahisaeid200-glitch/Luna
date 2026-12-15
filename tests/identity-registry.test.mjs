@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
+
+const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+const moduleUrl = "data:text/javascript;base64," + Buffer.from(source).toString("base64");
+const worker = (await import(moduleUrl)).default;
+
+class MemoryR2 {
+  objects = new Map();
+  async get(key) {
+    const item = this.objects.get(key);
+    if (!item) return null;
+    const bytes = item.bytes.slice();
+    return {
+      size: bytes.length,
+      customMetadata: item.customMetadata,
+      httpMetadata: item.httpMetadata,
+      async json() { return JSON.parse(new TextDecoder().decode(bytes)); },
+      async arrayBuffer() { return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength); }
+    };
+  }
+  async head(key) {
+    const item = this.objects.get(key);
+    return item ? { size: item.bytes.length, customMetadata: item.customMetadata } : null;
+  }
+  async put(key, value, options = {}) {
+    const bytes = typeof value === "string" ? new TextEncoder().encode(value) : new Uint8Array(value);
+    this.objects.set(key, { bytes, customMetadata: options.customMetadata || {}, httpMetadata: options.httpMetadata || {} });
+  }
+  async list({ prefix }) {
+    return { objects: [...this.objects.entries()].filter(([key]) => key.startsWith(prefix)).map(([key, item]) => ({
+      key, size: item.bytes.length, customMetadata: item.customMetadata, uploaded: new Date()
+    })) };
+  }
+}
+
+const token = "test-token-with-more-than-24-characters";
+async function post(body, bucket = new MemoryR2(), auth = token) {
+  const request = new Request("https://worker.example/", {
+    method: "POST",
+    headers: { Origin: "https://madahisaeid200-glitch.github.io", Authorization: "Bearer " + auth, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const response = await worker.fetch(request, { LUNA_ACCESS_TOKEN: token, IDENTITY_BUCKET: bucket });
+  return { response, data: await response.json(), bucket };
+}
+
+test("identity routes require the private R2 binding", async () => {
+  const request = new Request("https://worker.example/", {
+    method: "POST",
+    headers: { Origin: "https://madahisaeid200-glitch.github.io", Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: "identity_status" })
+  });
+  const response = await worker.fetch(request, { LUNA_ACCESS_TOKEN: token });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "IDENTITY_STORE_UNAVAILABLE");
+});
+
+test("identity routes reject missing or incorrect access tokens", async () => {
+  const { response } = await post({ mode: "identity_status" }, new MemoryR2(), "wrong-token");
+  assert.equal(response.status, 401);
+});
+
+test("candidate upload stays unverified until explicit approval", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LUNA", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  assert.equal(upload.response.status, 201);
+  assert.equal(upload.data.status, "UNVERIFIED");
+  const denied = await post({
+    mode: "identity_approve", characterId: "LUNA", assetId: upload.data.assetId,
+    expectedCurrentVersion: null
+  }, bucket);
+  assert.equal(denied.response.status, 400);
+  assert.equal((await post({ mode: "identity_manifest" }, bucket)).data.ready, false);
+});
+
+test("approved canonical identity is versioned, hash-verified and exposed in manifest", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LUNA", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  const approved = await post({
+    mode: "identity_approve", characterId: "LUNA", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+  assert.equal(approved.response.status, 200);
+  assert.equal(approved.data.canonical.packVersion, "LUNA-REF-v1");
+  const preview = await post({ mode: "identity_asset_get", assetId: "identity/canonical/LUNA" }, bucket);
+  assert.equal(preview.response.status, 200);
+  assert.equal(preview.data.sha256, upload.data.sha256);
+  const manifest = await post({ mode: "identity_manifest" }, bucket);
+  assert.equal(manifest.response.status, 200);
+  assert.equal(manifest.data.characters.LUNA.status, "APPROVED");
+  assert.equal(manifest.data.characters.LEO.status, "MISSING");
+  assert.equal(manifest.data.ready, false);
+});
+
+test("tampered canonical asset fails closed on preview", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LEO", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  await post({
+    mode: "identity_approve", characterId: "LEO", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+  const item = bucket.objects.get(upload.data.assetId);
+  item.bytes = new TextEncoder().encode("tampered");
+  const preview = await post({ mode: "identity_asset_get", assetId: "identity/canonical/LEO" }, bucket);
+  assert.equal(preview.response.status, 409);
+  assert.equal(preview.data.code, "IDENTITY_HASH_MISMATCH");
+});
