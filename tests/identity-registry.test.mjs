@@ -95,6 +95,36 @@ test("approved canonical identity is versioned, hash-verified and exposed in man
   assert.equal(manifest.data.ready, false);
 });
 
+test("derived image records its canonical parent and refuses stale versions", async () => {
+  const bucket = new MemoryR2();
+  const upload = await post({ mode: "identity_upload", characterId: "LUNA", image: "data:image/png;base64,aGVsbG8=" }, bucket);
+  const approved = await post({
+    mode: "identity_approve", characterId: "LUNA", assetId: upload.data.assetId,
+    expectedCurrentVersion: null, confirmation: "APPROVE_CANONICAL_IDENTITY"
+  }, bucket);
+  const canonical = approved.data.canonical;
+  const stale = await post({
+    mode: "identity_derived_register", characterId: "LUNA",
+    canonicalPackVersion: "LUNA-REF-v0", canonicalSha256: canonical.sha256,
+    parentAssetId: canonical.assetId, image: "data:image/png;base64,ZGVyaXZlZA=="
+  }, bucket);
+  assert.equal(stale.response.status, 409);
+  assert.equal(stale.data.code, "CANONICAL_VERSION_MISMATCH");
+  const registered = await post({
+    mode: "identity_derived_register", characterId: "LUNA",
+    canonicalPackVersion: canonical.packVersion, canonicalSha256: canonical.sha256,
+    parentAssetId: canonical.assetId, provider: "test-provider",
+    model: "test-image-edit", providerJobId: "test-job-1",
+    image: "data:image/png;base64,ZGVyaXZlZA=="
+  }, bucket);
+  assert.equal(registered.response.status, 201);
+  assert.equal(registered.data.lineage.status, "UNVERIFIED_DERIVATION");
+  assert.equal(registered.data.lineage.parentAssetId, canonical.assetId);
+  const preview = await post({ mode: "identity_asset_get", assetId: registered.data.lineage.assetId }, bucket);
+  assert.equal(preview.response.status, 200);
+  assert.equal(preview.data.sha256, registered.data.lineage.sha256);
+});
+
 test("tampered canonical asset fails closed on preview", async () => {
   const bucket = new MemoryR2();
   const upload = await post({ mode: "identity_upload", characterId: "LEO", image: "data:image/png;base64,aGVsbG8=" }, bucket);
