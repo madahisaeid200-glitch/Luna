@@ -248,7 +248,7 @@ export default {
     if (mode === "identity_asset_get") {
       if (!env.IDENTITY_BUCKET) return identityUnavailable();
       const assetId = String(body.assetId || "");
-      if (!/^identity\\/candidates\\/(LUNA|LEO)\\/[a-f0-9]{64}\\.(png|jpg|webp)$/i.test(assetId)) return json({ error: "Invalid candidate asset ID." }, 400);
+      if (!/^identity\/candidates\/(LUNA|LEO)\/[a-f0-9]{64}\.(png|jpg|webp)$/i.test(assetId)) return json({ error: "Invalid candidate asset ID." }, 400);
       const object = await env.IDENTITY_BUCKET.get(assetId);
       if (!object) return json({ error: "Candidate asset not found." }, 404);
       if (object.size > 6_000_000) return json({ error: "Candidate asset exceeds the preview limit." }, 413);
