@@ -289,6 +289,9 @@ export default {
         approvedAt: new Date().toISOString(),
         supersedes: currentVersion
       };
+      await env.IDENTITY_BUCKET.put("identity/history/" + characterId + "/" + record.packVersion + ".json", JSON.stringify(record), {
+        httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
+      });
       await env.IDENTITY_BUCKET.put(canonicalKey, JSON.stringify(record), {
         httpMetadata: { contentType: "application/json", cacheControl: "private, no-store" }
       });
