@@ -119,7 +119,11 @@ async function loadIdentityVault(){
    const record=data.characters?.[characterId]||{canonical:null,candidates:[]};
    const section=document.createElement('div');section.className='panel';section.style.marginTop='14px';
    section.append(identityText('h3',characterId+' · '+(record.canonical?.packVersion||'هنوز مرجع رسمی ندارد')));
-   if(record.canonical) section.append(identityText('p','مرجع رسمی: '+record.canonical.assetId+' | SHA-256: '+record.canonical.sha256+' | تأیید: '+record.canonical.approvedAt));
+   if(record.canonical){
+    section.append(identityText('p','مرجع رسمی: '+record.canonical.assetId+' | SHA-256: '+record.canonical.sha256+' | تأیید: '+record.canonical.approvedAt));
+    const canonicalPreview=document.createElement('img');canonicalPreview.alt='مرجع رسمی تأییدشده '+characterId;canonicalPreview.style.cssText='display:block;width:min(240px,100%);max-height:300px;object-fit:contain;border:2px solid #9b6b8d;border-radius:12px;margin:10px 0';
+    try{const asset=await identityVaultPost({mode:'identity_asset_get',assetId:'identity/canonical/'+characterId});canonicalPreview.src=asset.image;section.append(canonicalPreview);}catch(error){section.append(identityText('p','پیش‌نمایش مرجع رسمی بارگذاری نشد: '+error.message));}
+   }
    else section.append(identityText('p','هیچ تصویر رسمی برای این شخصیت تأیید نشده است.'));
    const candidates=(record.candidates||[]).slice(-8).reverse();
    if(!candidates.length)section.append(identityText('p','هنوز تصویر کاندیدی در مخزن نیست.'));
