@@ -165,3 +165,27 @@ References:
 For short episodes, the Worker now tries the public `qwen3-vl-2b-instruct` text-capable route before Mishima, after Cloudflare and any configured provider keys. It requires no API key or Cloudflare Secret. The route is capped at 512 output tokens and is intended for Shorts/Reels drafts; longer 3–5 minute episodes continue to use the larger Mishima fallback. The model is smaller, so its story quality and continuity must be checked against the exact premise before publishing.
 
 A direct no-key text-drafting probe returned HTTP 200 and a non-empty completion. This confirms the provider can generate text, not yet that the complete LUNA Worker screenplay pipeline passes. The Worker must still pass its end-to-end script test before this is treated as production-ready.
+
+
+## Private canonical identity vault (R2)
+
+The canonical LUNA/LEO reference images must not live only in browser IndexedDB or in a public GitHub repository. The Producer's private identity vault uses Cloudflare R2 as the project-level source of truth.
+
+Before deploying the identity-vault branch, create two **private** R2 buckets in the same Cloudflare account as the Worker:
+
+```bash
+npx wrangler r2 bucket create luna-identity-assets
+npx wrangler r2 bucket create luna-identity-assets-preview
+```
+
+The repository's `wrangler.toml` declares the `IDENTITY_BUCKET` binding to those bucket names. Do not enable public bucket access or publish object URLs. The Worker serves candidate previews only after the existing authenticated POST/token check.
+
+After creating the buckets, deploy the Worker from the identity-vault branch and verify:
+- `mode: "identity_status"` returns `sourceOfTruth: "private-r2"`;
+- `mode: "identity_upload"` stores a candidate and returns its SHA-256 without approving it;
+- `mode: "identity_asset_get"` returns an authenticated preview;
+- `mode: "identity_approve"` only approves after explicit confirmation and an expected-version check.
+
+A candidate upload is **not** canonical approval. LUNA and LEO remain unapproved until the owner reviews the exact preview and explicitly presses its approval button. Re-approval creates a new pack version and preserves the previous canonical record only in the version history policy; before production, extend this registry to keep immutable historical canonical records rather than overwriting the pointer.
+
+The current identity-vault implementation is a storage and approval foundation. It does not yet make image/video generation cross-provider identity-safe: provider adapters must still transmit the approved reference bytes, persist derived-image lineage, and reject providers that cannot accept references. Do not enable production video until those gates and tests are complete.
