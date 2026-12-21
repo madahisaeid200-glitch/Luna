@@ -263,7 +263,7 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The roster preserves the previously agreed structure: Control Tower (7), Creative Production (8), Engineering/Integrity/Recovery (8), including AXEL as CTO-OPS.
 - These are persistent role definitions. They are not represented as 23 autonomous background agents; runtime automation must be separately configured and verified.
 
-### Mandatory continuity protocol
+### Automated continuity guard\n- Added .github/workflows/project-memory-guard.yml. It validates required records, exactly 23 roster entries, existence of dated session logs, protocol start/end rules, and ledger/README links on PRs and main pushes.\n- This is a repository-record integrity check, not an autonomous agent or a guarantee that a human/assistant updated every fact correctly.\n\n### Mandatory continuity protocol
 - Added docs/PROJECT_MEMORY_PROTOCOL.md.
 - Every session must read the latest ledger and session log, inspect current repository/PR/CI state, avoid repeating completed investigations, assign owner/reviewer/decision owner, and record evidence before stopping.
 - Every session must add a dated record under docs/SESSION_LOG/.
