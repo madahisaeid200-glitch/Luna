@@ -50,7 +50,7 @@ The following files were found by a recursive Library image listing and visually
 - The black-suit portrait is currently the clearest neutral-pose candidate among the five inspected because the hands do not obscure the face. This is only a technical suitability observation, not a recommendation to canonize it.
 - The café and seated-lounge images have a hand close to the face; keep them out of motion testing until hand/face occlusion is evaluated.
 - No LUNA candidate was established by this five-image inspection. The LUNA identity search remains open.
-- Do not modify the canonical reference table above until exact user approval evidence is found.
+- LUNA's exact approval was recovered on 2026-12-21 and is reflected in the canonical table. Do not alter the approved original or its hash.
 
 ## Recovered earlier and 2026-11-19 visual lineage — reviewed 2026-11-28
 
@@ -89,7 +89,7 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LUNA candidate rejected at 08:31 is not approved; the dark-hair/light-eyes request is a design experiment, not a final identity.
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
-- Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+- LUNA is APPROVED as recorded below. LEO remains UNVERIFIED; any production requiring LEO is gated until his exact reference is approved.
 
 
 ## User-supplied reference recovery — 2026-12-21
