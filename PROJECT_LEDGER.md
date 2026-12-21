@@ -284,3 +284,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
 4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
 
+
+
+## 18. Explicit rejection of current LUNA/LEO face designs — 2026-12-21
+
+- User decision: “I don't like either LUNA or LEO; I dislike their faces and they look unnatural.”
+- This is a definitive rejection of both current face designs, not merely a request for another realism pass.
+- All existing face candidates/couple portraits are HISTORICAL ONLY / REJECTED FOR PRODUCTION. Preserve originals for audit; do not delete, reuse as seeds, or feed them into future identity or video generation.
+- Restart both character face designs from a clean brief. No candidate becomes canonical without the user's explicit approval of that exact image.
+- Production image/video generation remains gated until both identities are approved.
