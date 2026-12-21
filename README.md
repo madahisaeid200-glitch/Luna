@@ -74,6 +74,10 @@ The browser renderer currently outputs animated text-based scene cards, not AI-g
 Before changing the application, read the [Project Ledger](PROJECT_LEDGER.md). Supporting records:
 
 - [Project System Playbook — pilot draft](docs/PROJECT_SYSTEM_PLAYBOOK.md)
+
+- [Permanent 23-seat Team Registry](docs/TEAM_ROSTER.md)
+- [Project Memory & Continuity Protocol](docs/PROJECT_MEMORY_PROTOCOL.md)
+- [Session Log](docs/SESSION_LOG/2026-12-21.md)
 - [Decision Register](docs/DECISIONS.md)
 - [Asset Registry](docs/ASSET_REGISTRY.md)
 - [Issue & Learning Register](docs/ISSUES_AND_LEARNINGS.md)
