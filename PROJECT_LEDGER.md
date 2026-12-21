@@ -284,3 +284,15 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
 4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
 
+
+
+## 17. User-supplied reference recovery — 2026-12-21
+
+- Located and visually inspected two exact Library uploads from the user's 2026-12-21 image-sharing sequence:
+  - LUNA portrait candidate: `1000339405.webp`, Library file ID `file_0000000001bc8210801e6d127500a0ba`, SHA-256 `839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec`.
+  - Couple-frame candidate: `saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg`, Library file ID `file_0000000057088210b66d26ad0bb88ec0`, SHA-256 `26f4052e05394f66202a8a03c7aee001b68eede44b9431b5c49e15fbd396535f`.
+- Both source files were preserved and visually inspected; neither was modified or deleted.
+- These are recorded as user-supplied UNVERIFIED candidates, not canonical approvals. The solo portrait is the strongest direct LUNA candidate located in this upload sequence; the couple frame may help recover the intended pair but does not independently settle the exact LEO mapping.
+- No new face was generated. No provider, quota, paid service, Worker, or deployment was used.
+- Current canonical LUNA/LEO references remain UNVERIFIED until exact user approval is recorded.
+- Next: preserve these exact source files and their hashes; reconcile them against the user's intended LUNA/LEO identity mapping, then create versioned canonical identity packs only after explicit approval.
