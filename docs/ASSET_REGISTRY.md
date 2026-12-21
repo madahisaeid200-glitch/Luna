@@ -90,3 +90,24 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+## User-supplied reference recovery — 2026-12-21
+
+Two exact image files were recovered from the user's Library upload sequence on 2026-12-21 and visually inspected. These are preserved as user-supplied reference candidates; this entry does not infer final approval.
+
+| Library file ID | Exact filename | Created (UTC) | Dimensions | SHA-256 | Provisional role | Status |
+|---|---|---|---|---|---|---|
+| file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | 2026-12-21 07:12:28 | 1199×1312 | 839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec | LUNA portrait candidate | UNVERIFIED — user-supplied; exact final approval not yet stated |
+| file_0000000057088210b66d26ad0bb88ec0 | saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg | 2026-12-21 07:06:53 | 1024×1194 | 26f4052e05394f66202a8a03c7aee001b68eede44b9431b5c49e15fbd396535f | LUNA + LEO couple-frame candidate | UNVERIFIED — user-supplied; exact character mapping/approval not yet stated |
+
+### Visual observations (inventory only)
+- `1000339405.webp`: single adult woman portrait, long voluminous chestnut-brown hair, light hazel/green-appearing eyes, black top, hand resting against cheek, warm luxury interior with Paris/Eiffel Tower view. This is the closest direct single-character LUNA reference recovered in this upload sequence. Hand-to-face occlusion makes it unsuitable as the only motion-test input without a neutral-pose companion reference.
+- `saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg`: close two-person outdoor golden-hour portrait; woman with long brown hair and man with curly dark hair, both visible in one frame. It may preserve the user's intended couple appearance, but the image alone does not establish which exact face should be assigned to LUNA/LEO or whether both are final.
+
+### Binding safeguards
+- Preserve the original Library files and hashes; do not overwrite, delete, crop-replace, or silently edit the source files.
+- Keep both assets outside production until the user explicitly confirms exact image-to-character mapping and approval.
+- The 2026-12-21 rejection of then-current faces remains in force for those rejected designs; it does not automatically reject these newly recovered user-supplied files.
+- Do not infer LEO's canonical identity solely from the couple frame. Do not infer LUNA's canonical approval solely from the upload or assistant's visual description.
+- Once exact approval is given, create a versioned canonical pack and retain the original source hash and approval evidence.
