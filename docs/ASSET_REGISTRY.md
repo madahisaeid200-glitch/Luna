@@ -16,7 +16,7 @@ Every important creative asset must have one record here. Never rely on a filena
 | Asset ID / Library ID | Filename | Character | Revision | Status | Approval evidence |
 |---|---|---|---|---|---|
 | file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | LUNA | 2026-12-21 recovered original | APPROVED | User explicitly confirmed on 2026-12-21: this is the previously created and approved LUNA image. |
-| Not recovered | Not recovered | LEO | Unknown | UNVERIFIED | None established |
+| file_00000000743081f4a612b9e0ead30eb6 | LEO_candidate_2026-12-21.png | LEO | 2026-12-21 smiling/playful revision | UNVERIFIED (saved provisional candidate) | User authorized temporary save: “بد نیست فعلا همین و سیو کن”; not final approval |
 
 ## Historical candidates — do not use as canonical
 
@@ -128,3 +128,18 @@ Three existing Library portraits were opened and visually inspected. They appear
 - User feedback on 2026-11-21 that LEO was not handsome enough / needed improvement remains a design constraint, not approval of any candidate.
 - Therefore none of these portraits is canonical. Do not select one solely because it is the clearest or most photorealistic.
 - The separate 2026-12-21 couple image remains UNVERIFIED and is not used to assign LEO identity.
+
+
+## LEO provisional candidate — 2026-12-21
+
+| Field | Record |
+|---|---|
+| Exact filename | `LEO_candidate_2026-12-21.png` |
+| Library file ID | `file_00000000743081f4a612b9e0ead30eb6` |
+| Source conversation file ID | `file_00000000209c81f4b4d933fc3a1a4761` |
+| Dimensions | 1254×1254 |
+| SHA-256 | `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54` |
+| Visual observation | Adult man; thick dark wavy hair; expressive brows; light hazel/green-appearing eyes; neatly trimmed short beard and moustache; warm broad smile; black open-collar shirt; silver wristwatch; upscale outdoor café background. |
+| User instruction | “بد نیست فعلا همین و سیو کن” (2026-12-21) |
+| Status | UNVERIFIED — saved provisional candidate only; not final identity approval. |
+| Use restriction | Preserve unchanged; use only as a continuity reference for further review/refinement. Do not promote to canonical or use in production until explicit final approval. |
