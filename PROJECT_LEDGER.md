@@ -48,14 +48,14 @@ Historical note: this section was initially written before the 2026-12-21 approv
 | Character | Exact asset/version | Status | Approval evidence |
 |---|---|---|---|
 | LUNA | `1000339405.webp` / `file_0000000001bc8210801e6d127500a0ba` | APPROVED | User: “اون عکسی که فرستادم عکسیه که قبلا برای لونادرست کردیم و تایید شد” (2026-12-21); reaffirmed “بله” (2026-12-21). |
-| LEO | Not yet recovered | UNVERIFIED | Not established |
+| LEO | `LEO_candidate_2026-12-21.png` / `file_00000000743081f4a612b9e0ead30eb6` | UNVERIFIED / PROVISIONAL CANDIDATE | User authorized temporary save on 2026-12-21; not final approval |
 
 ## 4. Production pipeline status
 | Stage | Status | Evidence / next action |
 |---|---|---|
 | Original character concept recovery | IN PROGRESS | Search prior project conversations and Library chronologically |
 | Final LUNA reference approval | COMPLETE | Approved original recovered and identified: `1000339405.webp`; source hash recorded in `docs/ASSET_REGISTRY.md` |
-| Final LEO reference approval | BLOCKED | Exact approved asset not yet established |
+| Saved LEO provisional candidate | COMPLETE | Exact saved file, Library ID and SHA-256 recorded; final approval and identity-pack validation remain BLOCKED |
 | Free driving-motion source | UNVERIFIED | Establish provenance, license, framing, and suitability |
 | Wan-Animate-2 technical route | EXPERIMENTAL | Official Space/code reviewed; no LUNA/LEO output generated or inspected |
 | End-to-end photorealistic Reel | NOT DEMONSTRATED | No qualifying finished output inspected |
@@ -75,10 +75,16 @@ Historical note: this section was initially written before the 2026-12-21 approv
 - Producer page: https://madahisaeid200-glitch.github.io/Luna/producer.html
 - Cloudflare Worker endpoint historically used: https://orange-firefly-6434.madahisaeid200.workers.dev
 - Main branch README describes the browser-first Studio, Worker, production-pack export, and prototype renderers. Those renderer prototypes are motion-graphics/text-card paths, not proof of photorealistic AI footage.
-- Current documentation branch: docs/luna-single-source-of-truth
+- Current working branch for the 2026-12-21 identity recovery and team report: `recovery/dec21-user-supplied-character-reference` (PR #65; open Draft). Earlier branch name above is historical only.
 - Main branch was not modified when this ledger was initialized.
 
 ## 6. Session checkpoint
+### 2026-12-21 — LEO provisional candidate and team review
+- User asked to save the smiling/playful face-3 LEO revision “for now”. The exact source is recorded in the Asset Registry with Library ID and SHA-256.
+- Status is UNVERIFIED / PROVISIONAL CANDIDATE, not canonical approval. Do not generate production video from it.
+- A role-based management review was added at `docs/TEAM_REPORTS/2026-12-21-management-review.md`; named seats are not autonomous background agents.
+- PR #65 remains open and Draft. No merge, deployment, paid usage, or video generation.
+
 ### 2026-11-25 — Ledger initialized
 Problem addressed: project knowledge, decisions, assets, and checkpoints were scattered across chats, Library files, and repository history. Work repeatedly resumed from stale or incorrect material.
 
