@@ -263,7 +263,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The roster preserves the previously agreed structure: Control Tower (7), Creative Production (8), Engineering/Integrity/Recovery (8), including AXEL as CTO-OPS.
 - These are persistent role definitions. They are not represented as 23 autonomous background agents; runtime automation must be separately configured and verified.
 
-### Automated continuity guard\n- Added .github/workflows/project-memory-guard.yml. It validates required records, exactly 23 roster entries, existence of dated session logs, protocol start/end rules, and ledger/README links on PRs and main pushes.\n- This is a repository-record integrity check, not an autonomous agent or a guarantee that a human/assistant updated every fact correctly.\n\n### Mandatory continuity protocol
+### Automated continuity guard
+- Added .github/workflows/project-memory-guard.yml. It validates required records, exactly 23 roster entries, existence of dated session logs, protocol start/end rules, and ledger/README links on PRs and main pushes.
+- This is a repository-record integrity check, not an autonomous agent or a guarantee that a human/assistant updated every fact correctly.
+
+### Mandatory continuity protocol
 - Added docs/PROJECT_MEMORY_PROTOCOL.md.
 - Every session must read the latest ledger and session log, inspect current repository/PR/CI state, avoid repeating completed investigations, assign owner/reviewer/decision owner, and record evidence before stopping.
 - Every session must add a dated record under docs/SESSION_LOG/.
@@ -284,3 +288,24 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
 4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
 
+
+## 17. Visual asset inspection — 2026-12-21
+
+### Verified findings
+- Session record: `docs/SESSION_LOG/2026-12-21-visual-asset-inspection.md`.
+- The two Library files `luna_candidates_contact.png` and `luna_candidates_contact(1).png` are byte-identical; SHA-256: `926f6693171f7f86fac350335cab90e5fa571caf11f375687d68aa5d52c06072`. They represent one contact sheet, not two candidate sets.
+- Individually inspected `Elegant Luna Portrait with White Roses.png`, `Cinematic Portrait in Black Attire.png`, and `Elegant Couple Portrait in a Luxe Interior.png`. Exact IDs and observations are in the session log.
+- The white-roses LUNA portrait has a hand supporting the cheek and is a weak first motion-test source. The black-attire LEO portrait has a neutral unobstructed face and is technically easier to test. The couple portrait is a useful pair-comparison candidate with both faces visible.
+- None of these candidates has exact user approval evidence. All remain UNVERIFIED; no canonical pointer is changed and no asset is deleted.
+
+### Updated next actions
+1. Reconcile exact candidate-to-feedback mapping from the historical conversation turns, especially the 2026-11-19 “LEO بد نیست” and LUNA rejection; do not infer which image was on screen from timestamps alone.
+2. Reconcile the older asset-lineage PRs #52 and #54 with current main before any merge; both branches have diverged from main.
+3. Present only the evidence-backed candidate set for explicit owner approval; after approval, complete the private canonical identity vault and only then run a controlled motion test.
+4. Keep production image/video generation disabled until identity approval, private storage, and explicit cost authorization gates are all satisfied.
+
+### Historical approval-evidence check — 2026-12-21
+- Targeted prior-conversation retrieval confirms the 2026-11-19 rejection of the then-shown LUNA and LEO faces, but no exact attachment, filename, or Library ID is available in the retrieved conversation record.
+- The 2026-11-21 LEO “better but still needs naturalism” feedback and LUNA dark-hair/light-eye request also cannot be mapped to exact Library files. The latter was an experiment request, not approval.
+- User explicitly objected on 2026-11-25 to old archive images being treated as official references.
+- Therefore the three individually inspected candidates remain UNVERIFIED; do not infer approval from appearance or nearby timestamps.
