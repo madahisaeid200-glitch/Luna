@@ -32,7 +32,7 @@
 - This text is not proof of the final approved design.
 - Several old café portraits in the Library show a hand resting against the cheek. They were considered unsuitable for an initial motion test because the hand is too close to the face. They are NOT approved canonical references.
 - Do not use old café portraits, unrelated web images, or assistant-selected archive images as LUNA's canonical identity.
-- Next action: recover the original design decisions and exact candidate image(s), compare revisions chronologically, then record the exact asset name/ID and approval evidence.
+- Current action: build and validate the versioned identity pack from the approved original; do not request the image again.
 
 ### LEO
 - Canonical visual reference: UNVERIFIED — not yet recovered and confirmed in this ledger.
@@ -43,7 +43,7 @@
 - Next action: recover the exact initial design and all subsequent revisions, then identify the latest explicitly approved version.
 
 ### Approval record
-No final LUNA or LEO image is marked approved by this initial ledger. This is deliberate: uncertainty must remain visible rather than being replaced with guesses.
+Historical note: this section was initially written before the 2026-12-21 approval correction. Current authoritative status is the table below: LUNA is APPROVED; LEO remains UNVERIFIED.
 
 | Character | Exact asset/version | Status | Approval evidence |
 |---|---|---|---|
@@ -167,7 +167,7 @@ Status: **GAP CONFIRMED; CENTRAL SYNC NOT IMPLEMENTED.** No migration or code ch
 - Recursively listed the Library image assets and found a set of 2026-11-21 character candidates that were not present in the earlier asset register.
 - Visually inspected five exact image files and recorded their Library IDs, timestamps, and pose observations in `docs/ASSET_REGISTRY.md`.
 - Opened PR #32 and merged it into main. Merge commit: `88a31ca0588f40771d4d28e662432ae71cccdd31`.
-- No candidate was promoted to APPROVED. LUNA's canonical visual reference remains UNVERIFIED; LEO's canonical visual reference remains UNVERIFIED.
+- No candidate was promoted to APPROVED. LUNA's canonical visual reference is APPROVED as of 2026-12-21; LEO's canonical visual reference remains UNVERIFIED.
 - Added a pilot-draft project playbook at `docs/PROJECT_SYSTEM_PLAYBOOK.md` on branch `docs/project-system-playbook-v0`. It is not yet merged or validated as a standard.
 
 ### Important new evidence
@@ -246,7 +246,7 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Keep the feature unmerged until the real-browser export and actual-file digest checks are completed. Restore and cross-device recovery remain unimplemented.
 
 ### Character identity / production gate
-- Canonical LUNA and LEO image references remain UNVERIFIED. The 2026-11-19 candidate images and comparison collage remain unapproved; the 2026-10-25 LUNA & ALEX composite is not a LEO reference.
+- LUNA canonical image is APPROVED as of 2026-12-21; LEO remains UNVERIFIED. The 2026-11-19 candidate images and comparison collage remain unapproved; the 2026-10-25 LUNA & ALEX composite is not a LEO reference.
 - The exact next production-preparation task is to assemble a small, separately labeled candidate review set from recoverable Library assets and map each candidate to its exact prior feedback. Do not create new portraits or start image-to-video until the reference identity is explicitly approved.
 - Once both reference packs are approved, begin with the smallest controlled video comparison described in docs/CHARACTER_REALISM_QA_PROTOCOL.md; no paid request without explicit approval and a hard budget ceiling.
 
@@ -274,7 +274,7 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Session record: docs/SESSION_LOG/2026-12-21.md.
 - Working branch: ops/persistent-project-memory-team-v1.
 - Starting main commit: cba4a208c3298739d6950c72edf93948713c99d7.
-- Current canonical LUNA/LEO visual references remain UNVERIFIED; do not generate production media against guessed references.
+- Current canonical status: LUNA APPROVED (`1000339405.webp`); LEO UNVERIFIED. Do not generate LEO-dependent production media against a guessed reference.
 - The known browser-local Studio persistence gap remains open; this documentation does not implement central sync.
 - No paid provider request, production deployment, asset deletion or Worker configuration change was made.
 
