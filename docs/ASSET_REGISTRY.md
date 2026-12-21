@@ -90,3 +90,8 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
 - Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+
+
+## Explicit user decision — 2026-12-21
+
+The user has now explicitly rejected the current LUNA and LEO face designs as a whole: they do not like either face and consider both unnatural. This supersedes any softer historical wording such as “LEO not bad” as a possible lead for future production. Treat all existing LUNA/LEO face candidates and couple portraits as REJECTED FOR PRODUCTION / HISTORICAL ONLY unless the user later reopens a specific candidate. Do not use any existing face as a seed, identity anchor, image-to-video reference, or production reference. Do not delete the historical files; preserve them for audit only. Restart both character identity designs from a clean brief and require explicit user approval of each final face before canonization.
