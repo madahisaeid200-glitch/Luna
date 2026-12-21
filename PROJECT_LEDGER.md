@@ -263,7 +263,11 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The roster preserves the previously agreed structure: Control Tower (7), Creative Production (8), Engineering/Integrity/Recovery (8), including AXEL as CTO-OPS.
 - These are persistent role definitions. They are not represented as 23 autonomous background agents; runtime automation must be separately configured and verified.
 
-### Automated continuity guard\n- Added .github/workflows/project-memory-guard.yml. It validates required records, exactly 23 roster entries, existence of dated session logs, protocol start/end rules, and ledger/README links on PRs and main pushes.\n- This is a repository-record integrity check, not an autonomous agent or a guarantee that a human/assistant updated every fact correctly.\n\n### Mandatory continuity protocol
+### Automated continuity guard
+- Added .github/workflows/project-memory-guard.yml. It validates required records, exactly 23 roster entries, existence of dated session logs, protocol start/end rules, and ledger/README links on PRs and main pushes.
+- This is a repository-record integrity check, not an autonomous agent or a guarantee that a human/assistant updated every fact correctly.
+
+### Mandatory continuity protocol
 - Added docs/PROJECT_MEMORY_PROTOCOL.md.
 - Every session must read the latest ledger and session log, inspect current repository/PR/CI state, avoid repeating completed investigations, assign owner/reviewer/decision owner, and record evidence before stopping.
 - Every session must add a dated record under docs/SESSION_LOG/.
@@ -284,3 +288,31 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
 4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
 
+
+
+## 17. Session checkpoint — 2026-12-21 (continuity system verified)
+
+### Verified repository state
+- Main branch contains commit `3a5f1680b8a5430637fe077e35574c418a7aa002`, which adds the 23-seat team registry, the mandatory continuity protocol, the dated session log and the project-memory guard.
+- Main branch then contains commit `2f3df2c06783ad18282daf2c37d4971847e92e2a`, which makes the anonymous image-provider probe manual-only so ordinary pushes do not automatically call an external image provider.
+- The project-memory guard workflow ran for the team/continuity commit and completed with `conclusion: success`.
+- The current default-branch head observed during this checkpoint is `2f3df2c06783ad18282daf2c37d4971847e92e2a`.
+- The prior session-log statement that the roster/protocol were still awaiting merge is superseded by this verified main-branch state. The earlier creation of the working branch remains a historical action.
+
+### Open engineering work — do not confuse with completed product outcomes
+- PR #53: private R2 anchors and fail-closed QA/cost firewall — OPEN, DRAFT; head `3bd83b760395501c198b849d2ee34758deb0ad9a`; mergeability reported false.
+- PR #54: audit/quarantine inconsistent December character candidates — OPEN, DRAFT; head `b21991ac08f2791de5b30eb919f099f952c9ed0d`; mergeability reported false.
+- PR #55: fail closed without canonical identity references — OPEN, DRAFT; head `c28bf1f5b86135efb3697698463323f13b78b687`; mergeability reported false.
+- PR #56: private canonical identity vault — OPEN, DRAFT; head `7efff3dc61bc91568c5513cbc3dfb0621ba80d0a`; mergeability reported true, but still has release-blocking findings recorded in comment #7902654561. Do not merge as-is.
+- PR #57: safe identity derivative geometry prototype — OPEN, DRAFT; head `253d68b9ff4ba12969aa9bbcbe9ad05fb5beb84e`; mergeability reported true. Geometry prototype is not proof of actual image resizing or identity-safe production output.
+- Canonical LUNA and LEO visual references remain UNVERIFIED. No production-ready photorealistic video has been demonstrated.
+- LUNA-001 remains OPEN: Studio character profiles, episodes and image library still have browser-local persistence; repository records are durable but do not automatically synchronize the Studio's local data across devices.
+
+### Continuity controls and their limits
+- Durable project memory is present in the repository: ledger, team registry, protocol, decision register, asset registry, issue register and dated session logs.
+- The project-memory guard is active and its observed run passed. It currently validates required files, 23 team seats, dated session-log existence and key links. It does not create background agents, guarantee factual completeness, or provide cross-device Studio sync.
+- The 23 named roles are persistent role definitions. They are not 23 autonomous workers. A role becomes operational only when a permitted execution runtime, tools, schedule/trigger, logs and verified outputs exist.
+- No paid provider request, image/video generation, production deployment, secret change or asset deletion was performed during this verification.
+
+### Exact next action
+Reconcile PRs #53–#57 against the current ledger and identity/QA/cost gates; resolve the safe merge order before any merge or production deployment. Keep generation blocked until exact canonical character references and trusted scene QA are established.

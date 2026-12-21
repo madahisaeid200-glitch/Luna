@@ -51,4 +51,10 @@ jobs:
           grep -q 'docs/TEAM_ROSTER.md' README.md
           grep -q 'docs/PROJECT_MEMORY_PROTOCOL.md' README.md
           grep -q '## 16. Permanent team and continuity reset' PROJECT_LEDGER.md
-          echo "Team roster, session log, ledger checkpoint and README links validated."
+          latest_session="${sessions[-1]}"
+          session_date="$(basename "$latest_session" .md)"
+          for heading in "## Starting state" "## Actions performed in this session" "## Evidence and limits" "## Exact next action"; do
+            grep -Fq "$heading" "$latest_session" || { echo "::error file=$latest_session::Missing required session section: $heading"; exit 1; }
+          done
+          grep -Fq "$session_date" PROJECT_LEDGER.md || { echo "::error file=PROJECT_LEDGER.md::Ledger does not reference latest session date $session_date"; exit 1; }
+          echo "Team roster, session log structure, ledger checkpoint and README links validated."
