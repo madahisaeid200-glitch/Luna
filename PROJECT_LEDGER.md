@@ -254,3 +254,33 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 1. Reconcile PR #37 with current main without losing its six-file backup-export work; retain draft status until real-browser verification is complete.
 2. Recover exact LUNA/LEO candidate-to-feedback mapping and prepare the review set; keep all candidates non-canonical until explicit approval.
 3. Continue only after the real mobile download test or character-reference evidence is available; do not claim either as complete based on CI or documentation.
+
+
+## 16. Permanent team and continuity reset — 2026-12-21
+
+### Authoritative team registry
+- Added docs/TEAM_ROSTER.md: 23 stable specialist seats with names, personas, mandates, deliverables, authority boundaries and escalation rules.
+- The roster preserves the previously agreed structure: Control Tower (7), Creative Production (8), Engineering/Integrity/Recovery (8), including AXEL as CTO-OPS.
+- These are persistent role definitions. They are not represented as 23 autonomous background agents; runtime automation must be separately configured and verified.
+
+### Mandatory continuity protocol
+- Added docs/PROJECT_MEMORY_PROTOCOL.md.
+- Every session must read the latest ledger and session log, inspect current repository/PR/CI state, avoid repeating completed investigations, assign owner/reviewer/decision owner, and record evidence before stopping.
+- Every session must add a dated record under docs/SESSION_LOG/.
+- No paid generation, destructive deletion, production deployment, secret changes or canonical identity promotion without the required user authorization.
+- No task is VERIFIED without evidence matching its acceptance criteria.
+
+### Session evidence
+- Session record: docs/SESSION_LOG/2026-12-21.md.
+- Working branch: ops/persistent-project-memory-team-v1.
+- Starting main commit: cba4a208c3298739d6950c72edf93948713c99d7.
+- Current canonical LUNA/LEO visual references remain UNVERIFIED; do not generate production media against guessed references.
+- The known browser-local Studio persistence gap remains open; this documentation does not implement central sync.
+- No paid provider request, production deployment, asset deletion or Worker configuration change was made.
+
+### Next checkpoint
+1. Link the team registry and continuity protocol from README and open a reviewable PR.
+2. Add an automated repository guard for required memory records and session checkpoint presence; do not claim background agents are active until a real runtime and verified run exist.
+3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
+4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
+
