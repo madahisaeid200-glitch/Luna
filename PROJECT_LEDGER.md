@@ -284,3 +284,24 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
 4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
 
+
+
+
+## 17. Continuity enforcement follow-up — 2026-12-21
+
+- User reiterated that project state must be durably recorded and available across sessions; repeated reconstruction from chat is unacceptable.
+- Audit of the current main-branch guard found it only required that at least one session log existed. It did not require a dated checkpoint in each change set.
+- On branch `fix/enforce-session-checkpoint-per-change`, updated `.github/workflows/project-memory-guard.yml` to require a dated `docs/SESSION_LOG/YYYY-MM-DD*.md` file in every pull request and push to main.
+- Added `docs/SESSION_LOG/2026-12-21-continuity-enforcement.md` recording baseline, change, limitations and next action.
+- Opened draft PR #62: https://github.com/madahisaeid200-glitch/Luna/pull/62
+- Current PR state at checkpoint: OPEN, DRAFT, mergeable; no workflow run was returned yet for the head commit. CI is therefore PENDING / NOT VERIFIED.
+- This is a narrow repository-level enforcement improvement. It does not validate checkpoint truthfulness/completeness, create background agents, or implement central Studio synchronization.
+- LUNA-001 remains OPEN: browser-local Studio data and unverified cross-device recovery.
+- LUNA and LEO canonical visual references remain UNVERIFIED.
+- No production deployment, paid provider request, asset deletion, secret change or canonical identity promotion occurred.
+
+### Next action
+1. Confirm PR #62 workflow execution and inspect the actual run result before merging.
+2. If the workflow fails, fix the workflow in the same branch and rerun CI.
+3. Continue LUNA-001 with non-destructive backup/restore and a second-browser recovery test before central-sync migration.
+4. Resume character lineage recovery only from exact assets and explicit user approval evidence.

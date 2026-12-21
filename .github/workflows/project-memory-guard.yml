@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Check required project records
         shell: bash
@@ -51,4 +53,32 @@ jobs:
           grep -q 'docs/TEAM_ROSTER.md' README.md
           grep -q 'docs/PROJECT_MEMORY_PROTOCOL.md' README.md
           grep -q '## 16. Permanent team and continuity reset' PROJECT_LEDGER.md
-          echo "Team roster, session log, ledger checkpoint and README links validated."
+
+      - name: Require a session checkpoint in every change set
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            base="$PR_BASE"
+            head="$PR_HEAD"
+          else
+            base="$PUSH_BEFORE"
+            head="$PUSH_AFTER"
+            if [[ "$base" =~ ^0+$ ]]; then
+              echo "::notice::Initial branch push; checkpoint diff check skipped."
+              exit 0
+            fi
+          fi
+          changed="$(git diff --name-only "$base" "$head")"
+          if ! grep -Eq '^docs/SESSION_LOG/[0-9]{4}-[0-9]{2}-[0-9]{2}[^/]*\.md$' <<<"$changed"; then
+            echo "::error::Every PR/push must include a dated docs/SESSION_LOG checkpoint. Record what changed, evidence, what remains unverified, and the next action."
+            exit 1
+          fi
+          echo "A dated session checkpoint is included in this change set."
