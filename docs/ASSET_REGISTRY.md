@@ -15,7 +15,7 @@ Every important creative asset must have one record here. Never rely on a filena
 
 | Asset ID / Library ID | Filename | Character | Revision | Status | Approval evidence |
 |---|---|---|---|---|---|
-| Not recovered | Not recovered | LUNA | Unknown | UNVERIFIED | None established |
+| file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | LUNA | 2026-12-21 recovered original | APPROVED | User explicitly confirmed on 2026-12-21: this is the previously created and approved LUNA image. |
 | Not recovered | Not recovered | LEO | Unknown | UNVERIFIED | None established |
 
 ## Historical candidates — do not use as canonical
@@ -94,11 +94,11 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 
 ## User-supplied reference recovery — 2026-12-21
 
-Two exact image files were recovered from the user's Library upload sequence on 2026-12-21 and visually inspected. These are preserved as user-supplied reference candidates; this entry does not infer final approval.
+Two exact image files were recovered from the user's Library upload sequence on 2026-12-21 and visually inspected. The user subsequently clarified that the solo portrait is the previously created and approved LUNA image. It is APPROVED; the couple image remains unverified.
 
 | Library file ID | Exact filename | Created (UTC) | Dimensions | SHA-256 | Provisional role | Status |
 |---|---|---|---|---|---|---|
-| file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | 2026-12-21 07:12:28 | 1199×1312 | 839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec | LUNA portrait candidate | UNVERIFIED — user-supplied; exact final approval not yet stated |
+| file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | 2026-12-21 07:12:28 | 1199×1312 | 839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec | LUNA canonical reference (original preserved) | APPROVED — user reconfirmed 2026-12-21 that this is the previously created and approved LUNA image |
 | file_0000000057088210b66d26ad0bb88ec0 | saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg | 2026-12-21 07:06:53 | 1024×1194 | 26f4052e05394f66202a8a03c7aee001b68eede44b9431b5c49e15fbd396535f | LUNA + LEO couple-frame candidate | UNVERIFIED — user-supplied; exact character mapping/approval not yet stated |
 
 ### Visual observations (inventory only)
@@ -107,7 +107,7 @@ Two exact image files were recovered from the user's Library upload sequence on 
 
 ### Binding safeguards
 - Preserve the original Library files and hashes; do not overwrite, delete, crop-replace, or silently edit the source files.
-- Keep both assets outside production until the user explicitly confirms exact image-to-character mapping and approval.
+- Use the approved solo portrait as the LUNA identity reference. Keep the couple frame outside production until its character mapping and approval are independently confirmed.
 - The 2026-12-21 rejection of then-current faces remains in force for those rejected designs; it does not automatically reject these newly recovered user-supplied files.
-- Do not infer LEO's canonical identity solely from the couple frame. Do not infer LUNA's canonical approval solely from the upload or assistant's visual description.
-- Once exact approval is given, create a versioned canonical pack and retain the original source hash and approval evidence.
+- Do not infer LEO's canonical identity solely from the couple frame. LUNA approval is explicit and recorded; do not downgrade it to unverified.
+- Create a versioned LUNA canonical pack from the approved original while retaining its source hash and approval evidence. LEO remains independently gated.
