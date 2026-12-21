@@ -27,7 +27,7 @@
 ## 3. Character identity registry
 
 ### LUNA
-- Canonical visual reference: UNVERIFIED — not yet recovered and confirmed in this ledger.
+- Canonical visual reference: APPROVED — `1000339405.webp` (Library file ID `file_0000000001bc8210801e6d127500a0ba`; SHA-256 `839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec`). User explicitly reconfirmed on 2026-12-21 that this is the previously created and approved LUNA image.
 - Historical text description found in a Producer draft: 27-year-old elegant European woman, long glossy chestnut-brown hair, hazel eyes, refined natural facial features, realistic skin texture, graceful natural proportions, understated luxury styling.
 - This text is not proof of the final approved design.
 - Several old café portraits in the Library show a hand resting against the cheek. They were considered unsuitable for an initial motion test because the hand is too close to the face. They are NOT approved canonical references.
@@ -47,14 +47,14 @@ No final LUNA or LEO image is marked approved by this initial ledger. This is de
 
 | Character | Exact asset/version | Status | Approval evidence |
 |---|---|---|---|
-| LUNA | Not yet recovered | UNVERIFIED | Not established |
+| LUNA | `1000339405.webp` / `file_0000000001bc8210801e6d127500a0ba` | APPROVED | User: “اون عکسی که فرستادم عکسیه که قبلا برای لونادرست کردیم و تایید شد” (2026-12-21); reaffirmed “بله” (2026-12-21). |
 | LEO | Not yet recovered | UNVERIFIED | Not established |
 
 ## 4. Production pipeline status
 | Stage | Status | Evidence / next action |
 |---|---|---|
 | Original character concept recovery | IN PROGRESS | Search prior project conversations and Library chronologically |
-| Final LUNA reference approval | BLOCKED | Exact approved asset not yet established |
+| Final LUNA reference approval | COMPLETE | Approved original recovered and identified: `1000339405.webp`; source hash recorded in `docs/ASSET_REGISTRY.md` |
 | Final LEO reference approval | BLOCKED | Exact approved asset not yet established |
 | Free driving-motion source | UNVERIFIED | Establish provenance, license, framing, and suitability |
 | Wan-Animate-2 technical route | EXPERIMENTAL | Official Space/code reviewed; no LUNA/LEO output generated or inspected |
@@ -296,3 +296,12 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - No new face was generated. No provider, quota, paid service, Worker, or deployment was used.
 - Current canonical LUNA/LEO references remain UNVERIFIED until exact user approval is recorded.
 - Next: preserve these exact source files and their hashes; reconcile them against the user's intended LUNA/LEO identity mapping, then create versioned canonical identity packs only after explicit approval.
+
+
+## 18. Approval correction — 2026-12-21
+
+- Corrected the prior session's false UNVERIFIED classification for the LUNA portrait. The user clarified that `1000339405.webp` is the image previously created for LUNA and explicitly approved; the user reaffirmed this in the current exchange.
+- LUNA canonical identity is APPROVED against the exact preserved Library file ID and SHA-256 recorded in `docs/ASSET_REGISTRY.md`.
+- The separate couple-frame upload is still UNVERIFIED and is not assigned to LEO.
+- No image was regenerated, edited, deleted, or replaced. No paid generation or deployment was performed.
+- Next: build the versioned LUNA identity pack from this exact approved original; continue LEO recovery independently. Do not ask the user to resend the LUNA image.
