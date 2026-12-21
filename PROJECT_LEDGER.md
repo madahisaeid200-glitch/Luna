@@ -305,3 +305,14 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - The separate couple-frame upload is still UNVERIFIED and is not assigned to LEO.
 - No image was regenerated, edited, deleted, or replaced. No paid generation or deployment was performed.
 - Next: build the versioned LUNA identity pack from this exact approved original; continue LEO recovery independently. Do not ask the user to resend the LUNA image.
+
+
+## 19. LEO archive review — 2026-12-21 continuation
+
+- Opened and visually inspected three exact Library files: `Leo on a Parisian Luxury Balcony.png` (file ID `file_00000000858c82109069993facf40c0d`), `Warm Lounge Portrait with City Views.png` (file ID `file_00000000288c8210811f20a2c7162a5e`), and `Elegant Portrait in a Luxurious Interior.png` (file ID `file_0000000023b08210ad32808058757ead`).
+- All three are recorded as UNVERIFIED LEO candidates. The balcony and black-suit images have less face occlusion; the lounge portrait has a hand against the temple.
+- Prior conversation retrieval found no exact user approval tied to any male image file. The user's requirement that LEO be more handsome/natural is not approval of a candidate.
+- LEO remains UNVERIFIED. Do not infer approval from appearance, filename, date, or assistant judgement.
+- LUNA remains APPROVED with identity pack v1.0 created at `docs/IDENTITY_PACKS/LUNA/v1.0.md`.
+- Next: continue exact conversation-to-file lineage recovery and inspect remaining candidates; prepare a compact review only after candidate provenance is complete. No user re-upload is required.
+- No image was edited/deleted/generated, no video or paid model call was run, and no deployment occurred.
