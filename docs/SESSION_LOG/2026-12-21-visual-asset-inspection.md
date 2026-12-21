@@ -38,3 +38,16 @@ The sheet includes several hand-near-face LUNA poses. The file titled `Professio
 - Canonical LUNA and LEO references remain UNVERIFIED.
 - The contact sheet duplication is confirmed; it must not be counted as additional candidate coverage.
 - Next: reconcile this visual inventory with the original conversation turns to map exact user feedback to exact images. Then present a small, unambiguous shortlist for explicit approval. Only after approval should the project store immutable private canonical assets and test motion.
+
+## Historical conversation reconciliation — 2026-12-21
+
+A targeted retrieval of the prior LUNA project conversations was performed after the visual inspection.
+
+Confirmed:
+- On 2026-11-19 at 08:24 UTC, the user explicitly rejected the then-shown LUNA and LEO faces and complained that the faces changed between generations. The retrieved conversation record does not contain an attachment, filename, Library ID, or image identifier for those exact images.
+- The user requested both characters be very attractive at 08:25 UTC; this is a design constraint, not approval of any candidate.
+- On 2026-11-21, the user described an existing LEO version as unattractive/not handsome, then said a revision was better but still needed to look more natural. The retrieved record does not identify exact image files for those statements.
+- The dark-hair/light-eye LUNA direction was an experiment request, not approval of a resulting asset.
+- On 2026-11-25, the user explicitly objected to using old archive images as official references and required chronology-based recovery of the original designs.
+
+Therefore, no current Library portrait can be mapped conclusively to the rejected/“better” feedback. Do not select or promote the black-attire LEO portrait, white-roses LUNA portrait, or couple portrait on the basis of these comments. The only safe next step is to recover the exact images from the original conversation attachments if available; if not, report the mapping as unavailable and obtain explicit approval of a newly assembled shortlist.
