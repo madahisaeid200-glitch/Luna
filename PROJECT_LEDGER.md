@@ -303,3 +303,9 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 2. Reconcile the older asset-lineage PRs #52 and #54 with current main before any merge; both branches have diverged from main.
 3. Present only the evidence-backed candidate set for explicit owner approval; after approval, complete the private canonical identity vault and only then run a controlled motion test.
 4. Keep production image/video generation disabled until identity approval, private storage, and explicit cost authorization gates are all satisfied.
+
+### Historical approval-evidence check — 2026-12-21
+- Targeted prior-conversation retrieval confirms the 2026-11-19 rejection of the then-shown LUNA and LEO faces, but no exact attachment, filename, or Library ID is available in the retrieved conversation record.
+- The 2026-11-21 LEO “better but still needs naturalism” feedback and LUNA dark-hair/light-eye request also cannot be mapped to exact Library files. The latter was an experiment request, not approval.
+- User explicitly objected on 2026-11-25 to old archive images being treated as official references.
+- Therefore the three individually inspected candidates remain UNVERIFIED; do not infer approval from appearance or nearby timestamps.
