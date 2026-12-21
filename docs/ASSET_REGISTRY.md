@@ -111,3 +111,20 @@ Two exact image files were recovered from the user's Library upload sequence on 
 - The 2026-12-21 rejection of then-current faces remains in force for those rejected designs; it does not automatically reject these newly recovered user-supplied files.
 - Do not infer LEO's canonical identity solely from the couple frame. LUNA approval is explicit and recorded; do not downgrade it to unverified.
 - Create a versioned LUNA canonical pack from the approved original while retaining its source hash and approval evidence. LEO remains independently gated.
+
+
+## LEO candidate visual inspection — 2026-12-21 continuation
+
+Three existing Library portraits were opened and visually inspected. They appear to depict a consistent male character concept (dark wavy/curly hair, short beard/stubble, strong jawline, light-looking eyes, dark luxury clothing), but visual similarity and filenames do not establish user approval or chronology.
+
+| Library file ID | Filename | Created (UTC) | Inspection notes | Status |
+|---|---|---|---|---|
+| file_00000000858c82109069993facf40c0d | Leo on a Parisian Luxury Balcony.png | 2026-11-21 09:42:45 | Waist-up/upper-body balcony portrait; face unobstructed; hands visible and pose relatively neutral; useful technical candidate for later comparison. | UNVERIFIED |
+| file_00000000288c8210811f20a2c7162a5e | Warm Lounge Portrait with City Views.png | 2026-11-21 09:12:36 | Close seated portrait; hand touches temple/forehead and partly occludes side of face; not ideal as sole motion source. | UNVERIFIED |
+| file_0000000023b08210ad32808058757ead | Elegant Portrait in a Luxurious Interior.png | 2026-11-21 09:52:58 | Upper-body black-suit portrait; face unobstructed and hands mostly outside frame; useful neutral-pose comparison candidate. | UNVERIFIED |
+
+### Evidence boundary
+- Prior conversation retrieval for 2026-11-21 found no user statement explicitly approving or rejecting any specific male portrait/file. A prior “not bad” remark is not reliably mapped to any of these exact files.
+- User feedback on 2026-11-21 that LEO was not handsome enough / needed improvement remains a design constraint, not approval of any candidate.
+- Therefore none of these portraits is canonical. Do not select one solely because it is the clearest or most photorealistic.
+- The separate 2026-12-21 couple image remains UNVERIFIED and is not used to assign LEO identity.
