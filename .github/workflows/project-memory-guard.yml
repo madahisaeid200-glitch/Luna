@@ -1,0 +1,54 @@
+name: LUNA project memory guard
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  continuity-records:
+    name: Validate durable project memory
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check required project records
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            "PROJECT_LEDGER.md"
+            "docs/TEAM_ROSTER.md"
+            "docs/PROJECT_MEMORY_PROTOCOL.md"
+            "docs/DECISIONS.md"
+            "docs/ASSET_REGISTRY.md"
+            "docs/ISSUES_AND_LEARNINGS.md"
+            "docs/SESSION_TEMPLATE.md"
+            "README.md"
+          )
+          for file in "${required[@]}"; do
+            test -s "$file" || { echo "::error file=$file::Required project memory file is missing or empty"; exit 1; }
+          done
+          echo "All required project records exist."
+
+      - name: Validate team registry and session history
+        shell: bash
+        run: |
+          set -euo pipefail
+          seats="$(grep -Ec '^### [0-9]{2}\.' docs/TEAM_ROSTER.md)"
+          test "$seats" -eq 23 || { echo "::error::Expected 23 named team seats, found $seats"; exit 1; }
+          shopt -s nullglob
+          sessions=(docs/SESSION_LOG/*.md)
+          test "${#sessions[@]}" -ge 1 || { echo "::error::No dated session log exists"; exit 1; }
+          grep -q 'Mandatory start-of-session routine' docs/PROJECT_MEMORY_PROTOCOL.md
+          grep -q 'Mandatory end-of-session routine' docs/PROJECT_MEMORY_PROTOCOL.md
+          grep -q 'docs/TEAM_ROSTER.md' README.md
+          grep -q 'docs/PROJECT_MEMORY_PROTOCOL.md' README.md
+          grep -q '## 16. Permanent team and continuity reset' PROJECT_LEDGER.md
+          echo "Team roster, session log, ledger checkpoint and README links validated."
