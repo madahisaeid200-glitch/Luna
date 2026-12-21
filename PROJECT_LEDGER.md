@@ -35,12 +35,12 @@
 - Current action: build and validate the versioned identity pack from the approved original; do not request the image again.
 
 ### LEO
-- Canonical visual reference: UNVERIFIED — not yet recovered and confirmed in this ledger.
-- Historical text description found in a Producer draft: 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing.
-- This text is not proof of the final approved design.
-- User rejected an earlier unattractive/non-natural-looking version and requested a more natural, handsome appearance. A later revision was considered improved but still needed more naturalism; that does not establish final approval.
-- Do not substitute an old archive portrait or an unrelated couple image.
-- Next action: recover the exact initial design and all subsequent revisions, then identify the latest explicitly approved version.
+- Current saved candidate: `LEO_candidate_2026-12-21.png` (Library file ID `file_00000000743081f4a612b9e0ead30eb6`; SHA-256 `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54`). User said “بد نیست فعلا همین و سیو کن” on 2026-12-21. This authorizes saving it as a provisional candidate, NOT final identity approval.
+- Candidate appearance: adult man with thick dark wavy hair, expressive brows, light hazel/green-appearing eyes, neatly trimmed short beard and moustache, warm broad smile, black open-collar shirt and silver watch; upscale outdoor café setting.
+- Status remains UNVERIFIED / PROVISIONAL CANDIDATE. Do not label it APPROVED or use it as the final canonical identity until the user explicitly approves the exact saved image.
+- Historical text description found in a Producer draft: 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing. This text is not proof of final design.
+- Earlier archive portraits remain historical UNVERIFIED candidates and must not silently replace this newly saved candidate.
+- Next action: use this exact candidate as the visual continuity reference for controlled refinements only; preserve its original unchanged and keep identity approval separate from temporary save.
 
 ### Approval record
 Historical note: this section was initially written before the 2026-12-21 approval correction. Current authoritative status is the table below: LUNA is APPROVED; LEO remains UNVERIFIED.
@@ -316,3 +316,10 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - LUNA remains APPROVED with identity pack v1.0 created at `docs/IDENTITY_PACKS/LUNA/v1.0.md`.
 - Next: continue exact conversation-to-file lineage recovery and inspect remaining candidates; prepare a compact review only after candidate provenance is complete. No user re-upload is required.
 - No image was edited/deleted/generated, no video or paid model call was run, and no deployment occurred.
+
+
+### 2026-12-21 — LEO provisional candidate saved
+- User selected the earlier Option 3 facial direction, requesting a more playful, smiling expression.
+- A single close-up candidate was generated and the user said “بد نیست فعلا همین و سیو کن”. This is explicit permission to save the image as a provisional candidate only; it is not final approval of LEO identity.
+- Exact saved Library file: `LEO_candidate_2026-12-21.png`; Library ID `file_00000000743081f4a612b9e0ead30eb6`; source conversation file ID `file_00000000209c81f4b4d933fc3a1a4761`; dimensions 1254×1254; SHA-256 `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54`.
+- Preserve the exact source image unchanged. LEO remains UNVERIFIED / PROVISIONAL CANDIDATE; no official identity lock, video generation, or canonical promotion.
