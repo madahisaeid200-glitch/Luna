@@ -3,6 +3,10 @@
 > Purpose: prevent lost decisions, repeated work, accidental use of rejected assets, and restarting from the wrong checkpoint.
 > Status: initialized on 2026-11-25. This ledger is the project control document. It is not a claim that every historical asset or decision has already been recovered.
 
+## 2026-12-26 — Experimental portrait QA
+
+LUNA approved source remains unchanged; LEO provisional. Two experimental LUNA portraits failed to establish identity-preserving neutral-pose derivatives. Neither is approved for production. See `docs/SESSION_LOG/2026-12-26.md` for evidence and next action: actual source-image-conditioned editing, then visual QA and user approval. No video, paid usage or deployment.
+
 ## 1. Operating rules (mandatory)
 1. Read this file before every LUNA work session. Continue from the latest dated checkpoint below; do not restart an older audit or repeat completed checks.
 2. Write every material decision here during the same work session. A decision is not durable until recorded in this repository.
