@@ -3,6 +3,10 @@
 > Purpose: prevent lost decisions, repeated work, accidental use of rejected assets, and restarting from the wrong checkpoint.
 > Status: initialized on 2026-11-25. This ledger is the project control document. It is not a claim that every historical asset or decision has already been recovered.
 
+## 2026-12-26 — Experimental portrait QA
+
+LUNA approved source remains unchanged; LEO provisional. Two experimental LUNA portraits failed to establish identity-preserving neutral-pose derivatives. Neither is approved for production. See `docs/SESSION_LOG/2026-12-26.md` for evidence and next action: actual source-image-conditioned editing, then visual QA and user approval. No video, paid usage or deployment.
+
 ## 1. Operating rules (mandatory)
 1. Read this file before every LUNA work session. Continue from the latest dated checkpoint below; do not restart an older audit or repeat completed checks.
 2. Write every material decision here during the same work session. A decision is not durable until recorded in this repository.
@@ -27,35 +31,35 @@
 ## 3. Character identity registry
 
 ### LUNA
-- Canonical visual reference: UNVERIFIED — not yet recovered and confirmed in this ledger.
+- Canonical visual reference: APPROVED — `1000339405.webp` (Library file ID `file_0000000001bc8210801e6d127500a0ba`; SHA-256 `839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec`). User explicitly reconfirmed on 2026-12-21 that this is the previously created and approved LUNA image.
 - Historical text description found in a Producer draft: 27-year-old elegant European woman, long glossy chestnut-brown hair, hazel eyes, refined natural facial features, realistic skin texture, graceful natural proportions, understated luxury styling.
 - This text is not proof of the final approved design.
 - Several old café portraits in the Library show a hand resting against the cheek. They were considered unsuitable for an initial motion test because the hand is too close to the face. They are NOT approved canonical references.
 - Do not use old café portraits, unrelated web images, or assistant-selected archive images as LUNA's canonical identity.
-- Next action: recover the original design decisions and exact candidate image(s), compare revisions chronologically, then record the exact asset name/ID and approval evidence.
+- Current action: build and validate the versioned identity pack from the approved original; do not request the image again.
 
 ### LEO
-- Canonical visual reference: UNVERIFIED — not yet recovered and confirmed in this ledger.
-- Historical text description found in a Producer draft: 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing.
-- This text is not proof of the final approved design.
-- User rejected an earlier unattractive/non-natural-looking version and requested a more natural, handsome appearance. A later revision was considered improved but still needed more naturalism; that does not establish final approval.
-- Do not substitute an old archive portrait or an unrelated couple image.
-- Next action: recover the exact initial design and all subsequent revisions, then identify the latest explicitly approved version.
+- Current saved candidate: `LEO_candidate_2026-12-21.png` (Library file ID `file_00000000743081f4a612b9e0ead30eb6`; SHA-256 `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54`). User said “بد نیست فعلا همین و سیو کن” on 2026-12-21. This authorizes saving it as a provisional candidate, NOT final identity approval.
+- Candidate appearance: adult man with thick dark wavy hair, expressive brows, light hazel/green-appearing eyes, neatly trimmed short beard and moustache, warm broad smile, black open-collar shirt and silver watch; upscale outdoor café setting.
+- Status remains UNVERIFIED / PROVISIONAL CANDIDATE. Do not label it APPROVED or use it as the final canonical identity until the user explicitly approves the exact saved image.
+- Historical text description found in a Producer draft: 29-year-old elegant European man, neatly styled dark-brown hair, warm brown eyes, subtle natural stubble, realistic skin texture, athletic but natural proportions, tailored quiet-luxury clothing. This text is not proof of final design.
+- Earlier archive portraits remain historical UNVERIFIED candidates and must not silently replace this newly saved candidate.
+- Next action: use this exact candidate as the visual continuity reference for controlled refinements only; preserve its original unchanged and keep identity approval separate from temporary save.
 
 ### Approval record
-No final LUNA or LEO image is marked approved by this initial ledger. This is deliberate: uncertainty must remain visible rather than being replaced with guesses.
+Historical note: this section was initially written before the 2026-12-21 approval correction. Current authoritative status is the table below: LUNA is APPROVED; LEO remains UNVERIFIED.
 
 | Character | Exact asset/version | Status | Approval evidence |
 |---|---|---|---|
-| LUNA | Not yet recovered | UNVERIFIED | Not established |
-| LEO | Not yet recovered | UNVERIFIED | Not established |
+| LUNA | `1000339405.webp` / `file_0000000001bc8210801e6d127500a0ba` | APPROVED | User: “اون عکسی که فرستادم عکسیه که قبلا برای لونادرست کردیم و تایید شد” (2026-12-21); reaffirmed “بله” (2026-12-21). |
+| LEO | `LEO_candidate_2026-12-21.png` / `file_00000000743081f4a612b9e0ead30eb6` | UNVERIFIED / PROVISIONAL CANDIDATE | User authorized temporary save on 2026-12-21; not final approval |
 
 ## 4. Production pipeline status
 | Stage | Status | Evidence / next action |
 |---|---|---|
 | Original character concept recovery | IN PROGRESS | Search prior project conversations and Library chronologically |
-| Final LUNA reference approval | BLOCKED | Exact approved asset not yet established |
-| Final LEO reference approval | BLOCKED | Exact approved asset not yet established |
+| Final LUNA reference approval | COMPLETE | Approved original recovered and identified: `1000339405.webp`; source hash recorded in `docs/ASSET_REGISTRY.md` |
+| Saved LEO provisional candidate | COMPLETE | Exact saved file, Library ID and SHA-256 recorded; final approval and identity-pack validation remain BLOCKED |
 | Free driving-motion source | UNVERIFIED | Establish provenance, license, framing, and suitability |
 | Wan-Animate-2 technical route | EXPERIMENTAL | Official Space/code reviewed; no LUNA/LEO output generated or inspected |
 | End-to-end photorealistic Reel | NOT DEMONSTRATED | No qualifying finished output inspected |
@@ -75,10 +79,16 @@ No final LUNA or LEO image is marked approved by this initial ledger. This is de
 - Producer page: https://madahisaeid200-glitch.github.io/Luna/producer.html
 - Cloudflare Worker endpoint historically used: https://orange-firefly-6434.madahisaeid200.workers.dev
 - Main branch README describes the browser-first Studio, Worker, production-pack export, and prototype renderers. Those renderer prototypes are motion-graphics/text-card paths, not proof of photorealistic AI footage.
-- Current documentation branch: docs/luna-single-source-of-truth
+- Current working branch for the 2026-12-21 identity recovery and team report: `recovery/dec21-user-supplied-character-reference` (PR #65; open Draft). Earlier branch name above is historical only.
 - Main branch was not modified when this ledger was initialized.
 
 ## 6. Session checkpoint
+### 2026-12-21 — LEO provisional candidate and team review
+- User asked to save the smiling/playful face-3 LEO revision “for now”. The exact source is recorded in the Asset Registry with Library ID and SHA-256.
+- Status is UNVERIFIED / PROVISIONAL CANDIDATE, not canonical approval. Do not generate production video from it.
+- A role-based management review was added at `docs/TEAM_REPORTS/2026-12-21-management-review.md`; named seats are not autonomous background agents.
+- PR #65 remains open and Draft. No merge, deployment, paid usage, or video generation.
+
 ### 2026-11-25 — Ledger initialized
 Problem addressed: project knowledge, decisions, assets, and checkpoints were scattered across chats, Library files, and repository history. Work repeatedly resumed from stale or incorrect material.
 
@@ -167,7 +177,7 @@ Status: **GAP CONFIRMED; CENTRAL SYNC NOT IMPLEMENTED.** No migration or code ch
 - Recursively listed the Library image assets and found a set of 2026-11-21 character candidates that were not present in the earlier asset register.
 - Visually inspected five exact image files and recorded their Library IDs, timestamps, and pose observations in `docs/ASSET_REGISTRY.md`.
 - Opened PR #32 and merged it into main. Merge commit: `88a31ca0588f40771d4d28e662432ae71cccdd31`.
-- No candidate was promoted to APPROVED. LUNA's canonical visual reference remains UNVERIFIED; LEO's canonical visual reference remains UNVERIFIED.
+- No candidate was promoted to APPROVED. LUNA's canonical visual reference is APPROVED as of 2026-12-21; LEO's canonical visual reference remains UNVERIFIED.
 - Added a pilot-draft project playbook at `docs/PROJECT_SYSTEM_PLAYBOOK.md` on branch `docs/project-system-playbook-v0`. It is not yet merged or validated as a standard.
 
 ### Important new evidence
@@ -246,7 +256,7 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Keep the feature unmerged until the real-browser export and actual-file digest checks are completed. Restore and cross-device recovery remain unimplemented.
 
 ### Character identity / production gate
-- Canonical LUNA and LEO image references remain UNVERIFIED. The 2026-11-19 candidate images and comparison collage remain unapproved; the 2026-10-25 LUNA & ALEX composite is not a LEO reference.
+- LUNA canonical image is APPROVED as of 2026-12-21; LEO remains UNVERIFIED. The 2026-11-19 candidate images and comparison collage remain unapproved; the 2026-10-25 LUNA & ALEX composite is not a LEO reference.
 - The exact next production-preparation task is to assemble a small, separately labeled candidate review set from recoverable Library assets and map each candidate to its exact prior feedback. Do not create new portraits or start image-to-video until the reference identity is explicitly approved.
 - Once both reference packs are approved, begin with the smallest controlled video comparison described in docs/CHARACTER_REALISM_QA_PROTOCOL.md; no paid request without explicit approval and a hard budget ceiling.
 
@@ -274,7 +284,7 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 - Session record: docs/SESSION_LOG/2026-12-21.md.
 - Working branch: ops/persistent-project-memory-team-v1.
 - Starting main commit: cba4a208c3298739d6950c72edf93948713c99d7.
-- Current canonical LUNA/LEO visual references remain UNVERIFIED; do not generate production media against guessed references.
+- Current canonical status: LUNA APPROVED (`1000339405.webp`); LEO UNVERIFIED. Do not generate LEO-dependent production media against a guessed reference.
 - The known browser-local Studio persistence gap remains open; this documentation does not implement central sync.
 - No paid provider request, production deployment, asset deletion or Worker configuration change was made.
 
@@ -284,3 +294,51 @@ Updated `docs/ISSUES_AND_LEARNINGS.md` with exact source evidence and refined ba
 3. Reconcile open identity/QA/storage PRs against this current ledger before merging or deploying anything.
 4. Resume the highest-priority product blocker: recover and explicitly approve exact LUNA and LEO canonical reference assets, then run a small, free-first, visually inspected motion test.
 
+
+
+## 17. User-supplied reference recovery — 2026-12-21
+
+- Located and visually inspected two exact Library uploads from the user's 2026-12-21 image-sharing sequence:
+  - LUNA portrait candidate: `1000339405.webp`, Library file ID `file_0000000001bc8210801e6d127500a0ba`, SHA-256 `839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec`.
+  - Couple-frame candidate: `saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg`, Library file ID `file_0000000057088210b66d26ad0bb88ec0`, SHA-256 `26f4052e05394f66202a8a03c7aee001b68eede44b9431b5c49e15fbd396535f`.
+- Both source files were preserved and visually inspected; neither was modified or deleted.
+- These are recorded as user-supplied UNVERIFIED candidates, not canonical approvals. The solo portrait is the strongest direct LUNA candidate located in this upload sequence; the couple frame may help recover the intended pair but does not independently settle the exact LEO mapping.
+- No new face was generated. No provider, quota, paid service, Worker, or deployment was used.
+- Current canonical LUNA/LEO references remain UNVERIFIED until exact user approval is recorded.
+- Next: preserve these exact source files and their hashes; reconcile them against the user's intended LUNA/LEO identity mapping, then create versioned canonical identity packs only after explicit approval.
+
+
+## 18. Approval correction — 2026-12-21
+
+- Corrected the prior session's false UNVERIFIED classification for the LUNA portrait. The user clarified that `1000339405.webp` is the image previously created for LUNA and explicitly approved; the user reaffirmed this in the current exchange.
+- LUNA canonical identity is APPROVED against the exact preserved Library file ID and SHA-256 recorded in `docs/ASSET_REGISTRY.md`.
+- The separate couple-frame upload is still UNVERIFIED and is not assigned to LEO.
+- No image was regenerated, edited, deleted, or replaced. No paid generation or deployment was performed.
+- Next: build the versioned LUNA identity pack from this exact approved original; continue LEO recovery independently. Do not ask the user to resend the LUNA image.
+
+
+## 19. LEO archive review — 2026-12-21 continuation
+
+- Opened and visually inspected three exact Library files: `Leo on a Parisian Luxury Balcony.png` (file ID `file_00000000858c82109069993facf40c0d`), `Warm Lounge Portrait with City Views.png` (file ID `file_00000000288c8210811f20a2c7162a5e`), and `Elegant Portrait in a Luxurious Interior.png` (file ID `file_0000000023b08210ad32808058757ead`).
+- All three are recorded as UNVERIFIED LEO candidates. The balcony and black-suit images have less face occlusion; the lounge portrait has a hand against the temple.
+- Prior conversation retrieval found no exact user approval tied to any male image file. The user's requirement that LEO be more handsome/natural is not approval of a candidate.
+- LEO remains UNVERIFIED. Do not infer approval from appearance, filename, date, or assistant judgement.
+- LUNA remains APPROVED with identity pack v1.0 created at `docs/IDENTITY_PACKS/LUNA/v1.0.md`.
+- Next: continue exact conversation-to-file lineage recovery and inspect remaining candidates; prepare a compact review only after candidate provenance is complete. No user re-upload is required.
+- No image was edited/deleted/generated, no video or paid model call was run, and no deployment occurred.
+
+
+### 2026-12-21 — LEO provisional candidate saved
+- User selected the earlier Option 3 facial direction, requesting a more playful, smiling expression.
+- A single close-up candidate was generated and the user said “بد نیست فعلا همین و سیو کن”. This is explicit permission to save the image as a provisional candidate only; it is not final approval of LEO identity.
+- Exact saved Library file: `LEO_candidate_2026-12-21.png`; Library ID `file_00000000743081f4a612b9e0ead30eb6`; source conversation file ID `file_00000000209c81f4b4d933fc3a1a4761`; dimensions 1254×1254; SHA-256 `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54`.
+- Preserve the exact source image unchanged. LEO remains UNVERIFIED / PROVISIONAL CANDIDATE; no official identity lock, video generation, or canonical promotion.
+
+
+## 2026-12-21 — Team management review and LEO candidate checkpoint
+- Role-based management review recorded at `docs/TEAM_REPORTS/2026-12-21-management-review.md`.
+- 23 team seats are registered roles, not autonomous background agents. This session produced an evidence-based coordinated review, not independent agent executions.
+- LEO candidate saved as `LEO_candidate_2026-12-21.png` (Library ID `file_00000000743081f4a612b9e0ead30eb6`; SHA-256 `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54`). Status remains UNVERIFIED / PROVISIONAL; user authorized temporary saving, not final canonical approval.
+- PR #65 was open and Draft at inspection; mergeable=true. Before the report commit, Actions on head `af36a47d21acb59e15e2a3d1c865fc563f5f18da` passed: project-memory guard #19 and PR quality gates #1645. The report itself adds a documentation-only commit, so these results are not claimed for the newer head.
+- No video generation, paid provider request, merge, deployment, or destructive asset action was performed.
+- Next action: update PR #65 description to include the saved provisional candidate, then reconcile overlapping open Draft PRs and audit stale LEO status text before any merge decision.

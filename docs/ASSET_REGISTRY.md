@@ -15,8 +15,8 @@ Every important creative asset must have one record here. Never rely on a filena
 
 | Asset ID / Library ID | Filename | Character | Revision | Status | Approval evidence |
 |---|---|---|---|---|---|
-| Not recovered | Not recovered | LUNA | Unknown | UNVERIFIED | None established |
-| Not recovered | Not recovered | LEO | Unknown | UNVERIFIED | None established |
+| file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | LUNA | 2026-12-21 recovered original | APPROVED | User explicitly confirmed on 2026-12-21: this is the previously created and approved LUNA image. |
+| file_00000000743081f4a612b9e0ead30eb6 | LEO_candidate_2026-12-21.png | LEO | 2026-12-21 smiling/playful revision | UNVERIFIED (saved provisional candidate) | User authorized temporary save: “بد نیست فعلا همین و سیو کن”; not final approval |
 
 ## Historical candidates — do not use as canonical
 
@@ -50,7 +50,7 @@ The following files were found by a recursive Library image listing and visually
 - The black-suit portrait is currently the clearest neutral-pose candidate among the five inspected because the hands do not obscure the face. This is only a technical suitability observation, not a recommendation to canonize it.
 - The café and seated-lounge images have a hand close to the face; keep them out of motion testing until hand/face occlusion is evaluated.
 - No LUNA candidate was established by this five-image inspection. The LUNA identity search remains open.
-- Do not modify the canonical reference table above until exact user approval evidence is found.
+- LUNA's exact approval was recovered on 2026-12-21 and is reflected in the canonical table. Do not alter the approved original or its hash.
 
 ## Recovered earlier and 2026-11-19 visual lineage — reviewed 2026-11-28
 
@@ -89,4 +89,57 @@ Conversation evidence recovered on 2026-11-28. This section records the user's d
 - The LUNA candidate rejected at 08:31 is not approved; the dark-hair/light-eyes request is a design experiment, not a final identity.
 - The LEO candidate described as “not bad” may be retained only as a historical comparison lead. It is not an approved canonical reference.
 - The two 2026-11-19 couple portraits remain UNVERIFIED and must not be described as user-approved. Their proximity in Library timestamps does not prove which portrait corresponds to the user's 08:31 feedback or 08:33 experiment.
-- Until exact image-to-message mapping and explicit final approval are recovered, both canonical reference rows remain UNVERIFIED and production image-to-video remains gated.
+- LUNA is APPROVED as recorded below. LEO remains UNVERIFIED; any production requiring LEO is gated until his exact reference is approved.
+
+
+## User-supplied reference recovery — 2026-12-21
+
+Two exact image files were recovered from the user's Library upload sequence on 2026-12-21 and visually inspected. The user subsequently clarified that the solo portrait is the previously created and approved LUNA image. It is APPROVED; the couple image remains unverified.
+
+| Library file ID | Exact filename | Created (UTC) | Dimensions | SHA-256 | Provisional role | Status |
+|---|---|---|---|---|---|---|
+| file_0000000001bc8210801e6d127500a0ba | 1000339405.webp | 2026-12-21 07:12:28 | 1199×1312 | 839866a267a4c9992f7d325b769da4fd92bed52c472ec029a15a2b3ffda1a9ec | LUNA canonical reference (original preserved) | APPROVED — user reconfirmed 2026-12-21 that this is the previously created and approved LUNA image |
+| file_0000000057088210b66d26ad0bb88ec0 | saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg | 2026-12-21 07:06:53 | 1024×1194 | 26f4052e05394f66202a8a03c7aee001b68eede44b9431b5c49e15fbd396535f | LUNA + LEO couple-frame candidate | UNVERIFIED — user-supplied; exact character mapping/approval not yet stated |
+
+### Visual observations (inventory only)
+- `1000339405.webp`: single adult woman portrait, long voluminous chestnut-brown hair, light hazel/green-appearing eyes, black top, hand resting against cheek, warm luxury interior with Paris/Eiffel Tower view. This is the closest direct single-character LUNA reference recovered in this upload sequence. Hand-to-face occlusion makes it unsuitable as the only motion-test input without a neutral-pose companion reference.
+- `saved-image-file_0000000057088210b66d26ad0bb88ec0.jpg`: close two-person outdoor golden-hour portrait; woman with long brown hair and man with curly dark hair, both visible in one frame. It may preserve the user's intended couple appearance, but the image alone does not establish which exact face should be assigned to LUNA/LEO or whether both are final.
+
+### Binding safeguards
+- Preserve the original Library files and hashes; do not overwrite, delete, crop-replace, or silently edit the source files.
+- Use the approved solo portrait as the LUNA identity reference. Keep the couple frame outside production until its character mapping and approval are independently confirmed.
+- The 2026-12-21 rejection of then-current faces remains in force for those rejected designs; it does not automatically reject these newly recovered user-supplied files.
+- Do not infer LEO's canonical identity solely from the couple frame. LUNA approval is explicit and recorded; do not downgrade it to unverified.
+- Create a versioned LUNA canonical pack from the approved original while retaining its source hash and approval evidence. LEO remains independently gated.
+
+
+## LEO candidate visual inspection — 2026-12-21 continuation
+
+Three existing Library portraits were opened and visually inspected. They appear to depict a consistent male character concept (dark wavy/curly hair, short beard/stubble, strong jawline, light-looking eyes, dark luxury clothing), but visual similarity and filenames do not establish user approval or chronology.
+
+| Library file ID | Filename | Created (UTC) | Inspection notes | Status |
+|---|---|---|---|---|
+| file_00000000858c82109069993facf40c0d | Leo on a Parisian Luxury Balcony.png | 2026-11-21 09:42:45 | Waist-up/upper-body balcony portrait; face unobstructed; hands visible and pose relatively neutral; useful technical candidate for later comparison. | UNVERIFIED |
+| file_00000000288c8210811f20a2c7162a5e | Warm Lounge Portrait with City Views.png | 2026-11-21 09:12:36 | Close seated portrait; hand touches temple/forehead and partly occludes side of face; not ideal as sole motion source. | UNVERIFIED |
+| file_0000000023b08210ad32808058757ead | Elegant Portrait in a Luxurious Interior.png | 2026-11-21 09:52:58 | Upper-body black-suit portrait; face unobstructed and hands mostly outside frame; useful neutral-pose comparison candidate. | UNVERIFIED |
+
+### Evidence boundary
+- Prior conversation retrieval for 2026-11-21 found no user statement explicitly approving or rejecting any specific male portrait/file. A prior “not bad” remark is not reliably mapped to any of these exact files.
+- User feedback on 2026-11-21 that LEO was not handsome enough / needed improvement remains a design constraint, not approval of any candidate.
+- Therefore none of these portraits is canonical. Do not select one solely because it is the clearest or most photorealistic.
+- The separate 2026-12-21 couple image remains UNVERIFIED and is not used to assign LEO identity.
+
+
+## LEO provisional candidate — 2026-12-21
+
+| Field | Record |
+|---|---|
+| Exact filename | `LEO_candidate_2026-12-21.png` |
+| Library file ID | `file_00000000743081f4a612b9e0ead30eb6` |
+| Source conversation file ID | `file_00000000209c81f4b4d933fc3a1a4761` |
+| Dimensions | 1254×1254 |
+| SHA-256 | `9a0473ef278b77cada85747e2cca72a941ae549689606bcbb1faac44cbe8fd54` |
+| Visual observation | Adult man; thick dark wavy hair; expressive brows; light hazel/green-appearing eyes; neatly trimmed short beard and moustache; warm broad smile; black open-collar shirt; silver wristwatch; upscale outdoor café background. |
+| User instruction | “بد نیست فعلا همین و سیو کن” (2026-12-21) |
+| Status | UNVERIFIED — saved provisional candidate only; not final identity approval. |
+| Use restriction | Preserve unchanged; use only as a continuity reference for further review/refinement. Do not promote to canonical or use in production until explicit final approval. |
