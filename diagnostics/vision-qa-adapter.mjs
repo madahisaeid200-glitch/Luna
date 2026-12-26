@@ -1,0 +1,141 @@
+import { createHash } from "node:crypto";
+
+/**
+ * Explicitly gated adapter boundary for scene-level visual QA.
+ *
+ * This module does not implement a provider, perform face recognition, or
+ * authorize generation. The injected provider is the only component that may
+ * transmit image bytes. All transfer and licensing approvals are mandatory.
+ */
+export async function assessSceneVisualQuality(input, options = {}) {
+  const fail = (code, providerCalled = false, details = {}) => ({
+    accepted: false,
+    code,
+    providerCalled,
+    generationAuthorized: false,
+    generationStarted: false,
+    ...details
+  });
+
+  const policy = options.policy;
+  const provider = options.provider;
+  const providerId = options.providerId;
+  const minScore = options.minScore ?? 8;
+  const timeoutMs = options.timeoutMs ?? 15000;
+
+  if (!policy || policy.enabled !== true) return fail("VISION_QA_DISABLED");
+  if (policy.consentConfirmed !== true) return fail("IMAGE_CONSENT_REQUIRED");
+  if (policy.externalTransferApproved !== true) return fail("EXTERNAL_IMAGE_TRANSFER_NOT_APPROVED");
+  if (policy.providerLicenseApproved !== true) return fail("PROVIDER_LICENSE_NOT_APPROVED");
+  if (typeof providerId !== "string" || !providerId.trim() ||
+      !Array.isArray(policy.allowedProviderIds) ||
+      !policy.allowedProviderIds.includes(providerId)) {
+    return fail("VISION_PROVIDER_NOT_ALLOWLISTED");
+  }
+  if (!provider || typeof provider.analyzeImage !== "function") {
+    return fail("VISION_PROVIDER_ADAPTER_UNAVAILABLE");
+  }
+  if (!Number.isFinite(minScore) || minScore < 8 || minScore > 10 ||
+      !Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 60000) {
+    return fail("VISION_QA_POLICY_INVALID");
+  }
+  if (!input || !(input.imageBytes instanceof Uint8Array) || input.imageBytes.byteLength === 0) {
+    return fail("IMAGE_BYTES_INVALID");
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(input.mimeType)) {
+    return fail("IMAGE_MIME_TYPE_UNSUPPORTED");
+  }
+  const maxBytes = policy.maxImageBytes;
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > 5 * 1024 * 1024 ||
+      input.imageBytes.byteLength > maxBytes) {
+    return fail("IMAGE_SIZE_LIMIT_EXCEEDED");
+  }
+
+  const sceneSha256 = createHash("sha256").update(input.imageBytes).digest("hex");
+  if (input.expectedSha256 !== undefined &&
+      (typeof input.expectedSha256 !== "string" ||
+       input.expectedSha256.toLowerCase() !== sceneSha256)) {
+    return fail("IMAGE_DIGEST_MISMATCH");
+  }
+
+  const controller = new AbortController();
+  let timer;
+  let providerResult;
+  try {
+    providerResult = await Promise.race([
+      Promise.resolve().then(() => provider.analyzeImage({
+        imageBytes: Uint8Array.from(input.imageBytes),
+        mimeType: input.mimeType,
+        sceneSha256,
+        purpose: "SCENE_VISUAL_QUALITY_ONLY",
+        promptVersion: "luna-scene-qa-v1",
+        signal: controller.signal
+      })),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(new Error("VISION_QA_TIMEOUT"));
+        }, timeoutMs);
+      })
+    ]);
+  } catch (error) {
+    return fail(error?.message === "VISION_QA_TIMEOUT"
+      ? "VISION_PROVIDER_TIMEOUT" : "VISION_PROVIDER_ERROR", true);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
+  if (!providerResult || typeof providerResult !== "object" ||
+      providerResult.sceneSha256 !== sceneSha256 ||
+      typeof providerResult.assessmentId !== "string" || !providerResult.assessmentId.trim() ||
+      typeof providerResult.model !== "string" || !providerResult.model.trim() ||
+      providerResult.decision !== "PASS" ||
+      !providerResult.checks || typeof providerResult.checks !== "object" ||
+      Array.isArray(providerResult.checks)) {
+    return fail("VISION_PROVIDER_EVIDENCE_INVALID", true);
+  }
+
+  const scoreKeys = [
+    "photorealism",
+    "anatomy",
+    "hands",
+    "lighting",
+    "faceNeckContinuity",
+    "bodyProportions"
+  ];
+  for (const key of scoreKeys) {
+    const score = providerResult.checks[key];
+    if (!Number.isFinite(score) || score < 0 || score > 10) {
+      return fail("VISION_QA_SCORE_INVALID", true, { check: key });
+    }
+    if (score < minScore) {
+      return fail("VISION_QA_SCORE_BELOW_THRESHOLD", true, { check: key, score });
+    }
+  }
+  if (providerResult.checks.extraFaces !== false ||
+      providerResult.checks.reflectionArtifacts !== false ||
+      !Array.isArray(providerResult.checks.visibleDefects) ||
+      providerResult.checks.visibleDefects.length !== 0) {
+    return fail("VISION_QA_DEFECTS_DETECTED", true);
+  }
+
+  return {
+    accepted: true,
+    code: "SCENE_VISUAL_QA_ACCEPTED",
+    providerCalled: true,
+    providerId,
+    assessmentId: providerResult.assessmentId,
+    model: providerResult.model,
+    sceneSha256,
+    checks: Object.fromEntries([
+      ...scoreKeys.map(key => [key, providerResult.checks[key]]),
+      ["extraFaces", false],
+      ["reflectionArtifacts", false],
+      ["visibleDefects", []]
+    ]),
+    interpretation: "Provider-reported scene quality evidence only; not face identity verification or human approval.",
+    identityVerified: false,
+    generationAuthorized: false,
+    generationStarted: false
+  };
+}

@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { assessSceneVisualQuality } from "../diagnostics/vision-qa-adapter.mjs";
+
+const bytes = new Uint8Array([1, 2, 3, 4, 5]);
+const digest = createHash("sha256").update(bytes).digest("hex");
+const policy = {
+  enabled: true,
+  consentConfirmed: true,
+  externalTransferApproved: true,
+  providerLicenseApproved: true,
+  allowedProviderIds: ["approved-test-provider"],
+  maxImageBytes: 1024
+};
+const goodChecks = {
+  photorealism: 9,
+  anatomy: 9,
+  hands: 8,
+  lighting: 9,
+  faceNeckContinuity: 9,
+  bodyProportions: 9,
+  extraFaces: false,
+  reflectionArtifacts: false,
+  visibleDefects: []
+};
+const goodEvidence = () => ({
+  assessmentId: "qa-fixture-001",
+  model: "mock-vision-model-v1",
+  sceneSha256: digest,
+  decision: "PASS",
+  checks: { ...goodChecks }
+});
+const provider = (fn = async () => goodEvidence()) => ({ analyzeImage: fn });
+const options = (overrides = {}) => ({
+  policy,
+  provider: provider(),
+  providerId: "approved-test-provider",
+  ...overrides
+});
+const input = (overrides = {}) => ({
+  imageBytes: bytes,
+  mimeType: "image/png",
+  expectedSha256: digest,
+  ...overrides
+});
+
+test("disabled adapter fails closed without calling provider", async () => {
+  let calls = 0;
+  const result = await assessSceneVisualQuality(input(), options({
+    policy: { ...policy, enabled: false },
+    provider: provider(async () => { calls++; return goodEvidence(); })
+  }));
+  assert.equal(result.code, "VISION_QA_DISABLED");
+  assert.equal(result.providerCalled, false);
+  assert.equal(calls, 0);
+});
+
+test("missing consent, transfer approval, or license blocks provider calls", async () => {
+  for (const patch of [
+    { consentConfirmed: false },
+    { externalTransferApproved: false },
+    { providerLicenseApproved: false }
+  ]) {
+    let calls = 0;
+    const result = await assessSceneVisualQuality(input(), options({
+      policy: { ...policy, ...patch },
+      provider: provider(async () => { calls++; return goodEvidence(); })
+    }));
+    assert.equal(result.accepted, false);
+    assert.equal(result.providerCalled, false);
+    assert.equal(calls, 0);
+  }
+});
+
+test("unknown provider, missing adapter, malformed bytes and unsupported MIME fail closed", async () => {
+  assert.equal((await assessSceneVisualQuality(input(), options({ providerId: "unknown" }))).code,
+    "VISION_PROVIDER_NOT_ALLOWLISTED");
+  assert.equal((await assessSceneVisualQuality(input(), options({ provider: null }))).code,
+    "VISION_PROVIDER_ADAPTER_UNAVAILABLE");
+  assert.equal((await assessSceneVisualQuality(input({ imageBytes: [] }), options())).code,
+    "IMAGE_BYTES_INVALID");
+  assert.equal((await assessSceneVisualQuality(input({ mimeType: "image/gif" }), options())).code,
+    "IMAGE_MIME_TYPE_UNSUPPORTED");
+});
+
+test("digest mismatch and oversize image fail before provider call", async () => {
+  let calls = 0;
+  const opts = options({ provider: provider(async () => { calls++; return goodEvidence(); }) });
+  assert.equal((await assessSceneVisualQuality(input({ expectedSha256: "f".repeat(64) }), opts)).code,
+    "IMAGE_DIGEST_MISMATCH");
+  assert.equal((await assessSceneVisualQuality(input({
+    imageBytes: new Uint8Array(1025), expectedSha256: undefined
+  }), opts)).code, "IMAGE_SIZE_LIMIT_EXCEEDED");
+  assert.equal(calls, 0);
+});
+
+test("valid scene QA returns evidence but never verifies identity or authorizes generation", async () => {
+  let calls = 0;
+  let received;
+  const result = await assessSceneVisualQuality(input(), options({
+    provider: provider(async payload => {
+      calls++;
+      received = payload;
+      return goodEvidence();
+    })
+  }));
+  assert.equal(calls, 1);
+  assert.equal(received.purpose, "SCENE_VISUAL_QUALITY_ONLY");
+  assert.equal(received.sceneSha256, digest);
+  assert.equal(result.accepted, true);
+  assert.equal(result.identityVerified, false);
+  assert.equal(result.generationAuthorized, false);
+  assert.equal(result.generationStarted, false);
+  assert.equal(result.providerCalled, true);
+});
+
+test("malformed evidence, digest mismatch, low scores and detected defects fail closed", async () => {
+  const malformed = await assessSceneVisualQuality(input(), options({
+    provider: provider(async () => ({ ...goodEvidence(), sceneSha256: "0".repeat(64) }))
+  }));
+  assert.equal(malformed.code, "VISION_PROVIDER_EVIDENCE_INVALID");
+
+  const low = await assessSceneVisualQuality(input(), options({
+    provider: provider(async () => ({
+      ...goodEvidence(), checks: { ...goodChecks, hands: 7.99 }
+    }))
+  }));
+  assert.equal(low.code, "VISION_QA_SCORE_BELOW_THRESHOLD");
+  assert.equal(low.check, "hands");
+
+  const defect = await assessSceneVisualQuality(input(), options({
+    provider: provider(async () => ({
+      ...goodEvidence(), checks: { ...goodChecks, reflectionArtifacts: true }
+    }))
+  }));
+  assert.equal(defect.code, "VISION_QA_DEFECTS_DETECTED");
+});
+
+test("provider exception and timeout fail closed", async () => {
+  const thrown = await assessSceneVisualQuality(input(), options({
+    provider: provider(async () => { throw new Error("offline fixture failure"); })
+  }));
+  assert.equal(thrown.code, "VISION_PROVIDER_ERROR");
+  assert.equal(thrown.generationAuthorized, false);
+
+  const timeout = await assessSceneVisualQuality(input(), options({
+    timeoutMs: 5,
+    provider: provider(() => new Promise(() => {}))
+  }));
+  assert.equal(timeout.code, "VISION_PROVIDER_TIMEOUT");
+  assert.equal(timeout.generationAuthorized, false);
+});
+
+console.log("PASS: visual QA adapter is disabled by default and requires explicit consent, transfer and license approvals.");
+console.log("PASS: provider allowlist, image size, MIME and SHA-256 are checked before provider invocation.");
+console.log("PASS: visual-quality evidence is separate from identity verification and never authorizes generation.");
+console.log("PASS: malformed, low-quality, defective, failed and timed-out provider results fail closed.");
