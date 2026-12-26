@@ -19,6 +19,8 @@ jobs:
           node-version: 22
       - name: Parse Worker JavaScript
         run: node --check worker.js
+      - name: Exercise default-closed media generation firewall
+        run: node --test tests/worker-generation-cost-firewall.test.mjs
       - name: Parse producer scripts and test episode safeguards
         run: |
           node <<'NODE'
@@ -41,7 +43,19 @@ jobs:
             'Public health response must stay minimal and disclose that POST access requires the owner secret');
           assert.doesNotMatch(healthBlock, /providers:|publicFallbacks:|GROQ_API_KEY|MISTRAL_API_KEY/,
             'Public health must not reveal configured provider availability');
-          assert.match(worker, /env\.LUNA_ACCESS_TOKEN/,
+                    const generationGuardStart = worker.indexOf("// Owner-controlled cost firewall");
+          const generationGuardEnd = worker.indexOf('if (mode === "ping")', generationGuardStart);
+          assert.ok(generationGuardStart >= 0 && generationGuardEnd > generationGuardStart,
+            'Media generation cost firewall must run before any Worker mode handler');
+          const generationGuard = worker.slice(generationGuardStart, generationGuardEnd);
+          assert.match(generationGuard, /new Set\(\["image", "image_edit", "video"\]\)/,
+            'Image, reference-image edit, and video must all be protected');
+          assert.match(generationGuard, /env\.LUNA_IMAGE_GENERATION_ENABLED !== "true"/,
+            'Generation must remain disabled unless the owner explicitly opens the test flag');
+          assert.match(generationGuard, /IMAGE_GENERATION_DISABLED_BY_COST_FIREWALL/);
+          assert.match(generationGuard, /noProviderRequestStarted: true/);
+          assert.match(generationGuard, /\}, 409\)/);
+assert.match(worker, /env\.LUNA_ACCESS_TOKEN/,
             'Every Worker POST must be protected by the private owner token');
           assert.match(worker, /Access-Control-Allow-Headers": "Authorization, Content-Type"/,
             'CORS must allow the authenticated Authorization header');
@@ -344,7 +358,7 @@ jobs:
     steps:
       - name: Verify Preview health and reject a dummy token
         env:
-          PREVIEW_WORKER_URL: https://fix-worker-secret-runtime-diagnostics-orange-firefly-6434.madahisaeid200.workers.dev/
+          PREVIEW_WORKER_URL: https://b834e152-orange-firefly-6434.madahisaeid200.workers.dev/
           ALLOWED_ORIGIN: https://madahisaeid200-glitch.github.io
         run: |
           node <<'NODE'
